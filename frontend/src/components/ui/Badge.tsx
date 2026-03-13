@@ -1,0 +1,38 @@
+import { cn } from '../../lib/utils';
+
+type BadgeVariant = 'posted' | 'pending' | 'failed' | 'default' | 'blue';
+
+interface BadgeProps {
+  variant?: BadgeVariant;
+  children: React.ReactNode;
+  className?: string;
+}
+
+export function Badge({ variant = 'default', children, className }: BadgeProps) {
+  const variants: Record<BadgeVariant, string> = {
+    posted: 'bg-accent-emerald/10 text-accent-emerald border-accent-emerald/20',
+    pending: 'bg-accent-amber/10 text-accent-amber border-accent-amber/20',
+    failed: 'bg-accent-red/10 text-accent-red border-accent-red/20',
+    default: 'bg-bg-overlay text-text-secondary border-border-subtle',
+    blue: 'bg-accent-blue/10 text-accent-blue-bright border-accent-blue/20',
+  };
+
+  const dots: Partial<Record<BadgeVariant, string>> = {
+    posted: 'bg-accent-emerald',
+    pending: 'bg-accent-amber',
+    failed: 'bg-accent-red',
+  };
+
+  return (
+    <span className={cn(
+      'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium border',
+      variants[variant],
+      className
+    )}>
+      {dots[variant] && (
+        <span className={cn('w-1.5 h-1.5 rounded-full', dots[variant])} />
+      )}
+      {children}
+    </span>
+  );
+}

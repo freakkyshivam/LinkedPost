@@ -1,0 +1,48 @@
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
+import { ToastProvider } from './context/ToastContext';
+import { ProtectedRoute } from './components/ProtectedRoute';
+import { DashboardLayout } from './layouts/DashboardLayout';
+import { HomePage } from './pages/HomePage';
+import { AuthCallbackPage } from './pages/AuthCallbackPage';
+import { AuthErrorPage } from './pages/AuthErrorPage';
+import { DashboardPage } from './pages/DashboardPage';
+import { TopicsPage } from './pages/TopicsPage';
+import { PostsPage } from './pages/PostsPage';
+import { APIKeysPage } from './pages/APIKeysPage';
+import { Navbar } from './components/Navbar';
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <ToastProvider>
+          <Routes>
+            {/* Home / Landing page — visible to everyone */}
+            <Route path="/" element={<HomePage />} />
+
+            
+            <Route path="/auth/callback" element={<AuthCallbackPage />} />
+
+            {/* Auth error fallback */}
+            <Route path="/auth/error" element={<AuthErrorPage />} />
+
+            {/* Protected app routes — unauthenticated users are sent to Scalekit */}
+            <Route element={<ProtectedRoute />}>
+             
+              <Route element={<DashboardLayout />}>
+                <Route path="/dashboard" element={<DashboardPage />} />
+                <Route path="/dashboard/topics" element={<TopicsPage />} />
+                <Route path="/dashboard/posts" element={<PostsPage />} />
+                <Route path="/dashboard/keys" element={<APIKeysPage />} />
+              </Route>
+            </Route>
+
+            {/* Unknown routes → go to home page */}
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </ToastProvider>
+      </AuthProvider>
+    </BrowserRouter>
+  );
+}
