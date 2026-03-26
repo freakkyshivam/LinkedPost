@@ -21,14 +21,27 @@ api.interceptors.response.use(
   (response) => response,
 
   async (error) => {
+    const originalRequest = error.config;
+
     if (error.response) {
       const status = error.response.status;
       const message = error.response.data?.message || "Something went wrong";
 
-     
-      if (status === 401) {
-        window.location.href = `${import.meta.env.VITE_API_BASE_URL}/auth/login`;
-        return;  
+      if (status === 401 && !originalRequest._retry) {
+        originalRequest._retry = true;
+
+        try {
+          // ✅ explicitly call with full path and credentials
+          await api.post('/auth/refresh', {}, { withCredentials: true });
+          
+          // ✅ small delay to ensure cookie is set before retry
+          await new Promise((resolve) => setTimeout(resolve, 100));
+          
+          return api(originalRequest);
+        } catch (refreshError) {
+          window.location.href = '/login';
+          return;
+        }
       }
 
       throw new Error(message);

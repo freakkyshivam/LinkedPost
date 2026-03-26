@@ -1,193 +1,110 @@
+import type { Request, Response } from "express";
+import { google } from "googleapis";
+import crypto from "node:crypto";
+import session from "express-session";
+import axios from "axios";
 
-import type { Request, Response } from 'express'
-import crypto from 'node:crypto'
-import {scalekit, REDIRECT_URI} from '../../config/scalekit.js'
- 
-import db from '../../db/db.js';
-import users from '../../db/schema/user_schema.js'
+import db from "../../db/db.js";
+import users from "../../db/schema/user_schema.js";
 
-import { eq } from 'drizzle-orm';
+import { eq } from "drizzle-orm";
 
-export const login = (req: Request, res: Response) => {
-  const state = crypto.randomBytes(32).toString('hex');
+import url from "node:url";
 
-  req.session.oauthState = state;
-  req.session.save((err) => {
-    if (err) {
-      console.error('Session save error:', err);
-      return res.status(500).json({ error: 'Session error' });
-    }
+const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
+const scopes = ["openid", "profile", "email"];
+const oauthClient = new google.auth.OAuth2({
+  client_id: process.env.GOOGLE_CLIENT_ID!,
+  client_secret: process.env.GOOGLE_CLIENT_SECRET!,
+  redirectUri: process.env.GOOGLE_REDIRECT_URI!,
+});
 
-    const authUrl = scalekit.getAuthorizationUrl(REDIRECT_URI, {
-      scopes: ['openid', 'profile', 'email', 'offline_access'],
-      state,
-      prompt: 'login',
-    });
-
-    res.redirect(authUrl);
-  });
-};
-
-export const register = (req: Request, res: Response) => {
-  const state = crypto.randomBytes(32).toString('hex');
+export const initiateGoogle = (req: Request, res: Response) => {
+  const state = crypto.randomBytes(32).toString("hex");
 
   req.session.oauthState = state;
-  req.session.save(async (err) => {
-    if (err) return res.status(500).json({ error: 'Session error' });
 
-    try {
-      const org = await scalekit.organization.createOrganization( 'My Organization');
-
-    if(!org){
-      return res.status(400).json({
-        success : false,
-        msg :  "Failed to create org"
-      })
-    }
-      req.session.pendingOrgId = org?.organization?.id as string;
-
-      const authUrl = scalekit.getAuthorizationUrl(REDIRECT_URI, {
-        scopes: ['openid', 'profile', 'email', 'offline_access'],
-        state,
-        prompt: 'create',
-        organizationId: org?.organization?.id as string,   
-      });
-
-      res.redirect(authUrl);
-    } catch (err) {
-      console.error('Org creation failed:', err);
-      return res.status(500).json({ error: 'Failed to create organization' });
-    }
+  const athorizationUrl = oauthClient.generateAuthUrl({
+    access_type: "offline",
+    state: state,
+    scope: scopes,
+    include_granted_scopes: true,
   });
+  res.redirect(athorizationUrl);
 };
 
-export const callback = async (req: Request, res: Response) => {
-  const { code, state, error, error_description } = req.query as Record<string, string | undefined>;
-
-  
-  if (error) {
-    return res.redirect(`/login?error=${encodeURIComponent(error_description ?? 'unknown_error')}`);
-  }
-
- 
-  if (!code || !state) {
-    return res.status(400).json({ error: 'Missing code or state parameter' });
-  }
- 
-  
-
-  if (!req.session.oauthState || state !== req.session.oauthState) {
-    return res.status(403).json({ error: 'Invalid state parameter' });
-  }
+export const googleCallback = async (req: Request, res: Response) => {
+  const clientUrl = process.env.CLIENT_URL ?? "http://localhost:5173";
 
   try {
-    const authResult = await scalekit.authenticateWithCode(code, REDIRECT_URI);
+    const q = url.parse(req.url, true).query;
 
-     
-    const { user, accessToken, refreshToken } = authResult;
+    if (q.error) {
+      console.log("Error", q.error);
+    } else if (q.state !== req.session.oauthState) {
+      console.log("State mismatch. Possible CSRF attack");
+      res.end("State mismatch. Possible CSRF attack");
+    } else {
+      const code = Array.isArray(q.code) ? q.code[0] : q.code;
 
-    req.session.user = user;
+      if (!code) {
+        return res.redirect(`${clientUrl}/login?error=missing_code`);
+      }
+      const { tokens } = await oauthClient.getToken(code);
+      oauthClient.setCredentials(tokens);
 
-    const [existingUser] = await db
-  .select()
-  .from(users)
-  .where(eq(users.email, authResult.user.email))
-  .limit(1);
+      const oauth2 = google.oauth2({ version: "v2", auth: oauthClient });
+      const { data } = await oauth2.userinfo.get();
 
- 
+      if (!data.email) {
+        return res.status(400).json({
+          success: false,
+          msg: "Google not provided email in response",
+        });
+      }
 
- if (existingUser) {
-       
-      res.cookie('access_token', accessToken, {
-        httpOnly: false,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        maxAge: 5 * 60 * 1000,
+      const name = data.name || data.given_name || data.email;
+      await db
+        .insert(users)
+        .values({
+          name: name,
+          email: data.email,
+          google_id: data.id,
+          avatar: data.picture,
+        })
+        .onConflictDoUpdate({
+          target: users.email,
+          set: {
+            google_id: data.id,
+            avatar: data.picture,
+          },
+        });
+
+      return res.status(201).json({
+        success: false,
+        msg: "User created",
       });
-
-      res.cookie('refresh_token', refreshToken, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        path: '/auth/refresh',
-        maxAge: 30 * 24 * 60 * 60 * 1000,
-      });
-
-      return req.session.save((err) => {
-        if (err) return res.status(500).json({ error: 'Session save error' });
-        return res.redirect(`${process.env.CLIENT_URL}/dashboard`);
-      });
+      // access_token
+      // sid
+      // refresh_token
     }
-  const orgId = req.session.pendingOrgId ?? "";
-    await db.insert(users).values({
-      name : user.name,
-      email : user.email,
-      scalekit_key : user.id,
-      scalekit_org_id :  orgId,
-      updated_at : new Date()
-    })
-     
-    delete req.session.pendingOrgId
-
- res.cookie('access_token', accessToken, {
-      httpOnly: false,        
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 5 * 60 * 1000, 
-    });
-
-    
-    res.cookie('refresh_token', refreshToken, {
-      httpOnly: true,                   
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/auth/refresh',             
-      maxAge: 30 * 24 * 60 * 60 * 1000,  
-    })
-
-    req.session.save((err) => {
-      if (err) return res.status(500).json({ error: 'Session save error' });
-      res.redirect(`${process.env.CLIENT_URL}/dashboard`);
-    });
-  } catch (err) {
-    console.error('Code exchange failed:', err);
-    res.redirect('/login?error=auth_failed');
+  } catch (error) {
+    console.error("Google OAuth error:", error);
+    return res.redirect(`${clientUrl}/login?error=auth_failed`);
   }
 };
 
-export const refreshToken = async (req: Request, res: Response) => {
-  const token = req.cookies?.refresh_token;
+export const linkedinCallback = (req: Request, res: Response) => {};
 
-  if (!token) {
-    return res.status(401).json({ error: 'No refresh token found' });
-  }
+export const initiateLinkedIn = (req: Request, res: Response) => {};
 
-  try {
-    const result = await scalekit.refreshAccessToken(token)
-
-    res.cookie('access_token', result.accessToken, {
-      httpOnly: false,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 5 * 60 * 1000,
-    });
-
-    return res.json({ message: 'Token refreshed' });
-  } catch (err) {
-  
-    res.clearCookie('access_token');
-    res.clearCookie('refresh_token');
-    return res.status(401).json({ error: 'Session expired, please login again' });
-  }
-};
+export const refreshToken = async (req: Request, res: Response) => {};
 
 export const logout = (req: Request, res: Response) => {
   req.session.destroy(() => {
-    res.clearCookie('connect.sid');
-    res.clearCookie('access_token');
-    res.clearCookie('refresh_token', { path: '/auth/refresh' });  
-    res.redirect('/');
+    res.clearCookie("connect.sid");
+    res.clearCookie("access_token");
+    res.clearCookie("refresh_token", { path: "/auth/refresh" });
+    res.redirect("/");
   });
 };
-
- 

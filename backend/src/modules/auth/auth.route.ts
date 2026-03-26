@@ -1,11 +1,12 @@
 import express from 'express'
-import { login,register,callback,logout,refreshToken } from './auth.controller.js'
+import { initiateGoogle, googleCallback,initiateLinkedIn, linkedinCallback, logout,refreshToken } from './auth.controller.js'
 
 const router = express.Router();
 
-router.get('/login', login)
-router.get('/register', register)
-router.get('/callback', callback)
+router.get('/google', initiateGoogle);           
+router.get('/google/callback', googleCallback);  
+router.get('/linkedin', initiateLinkedIn);
+router.get('/linkedin/callback', linkedinCallback);
 router.get('/logout', logout)
 router.post('/refresh', refreshToken)
 

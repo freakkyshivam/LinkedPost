@@ -9,9 +9,13 @@ import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Spinner, EmptyState } from '../components/ui/Spinner';
 import type { Topic } from '../types';
+import api from '../services/api';
 
 const schema = z.object({
   name: z.string().min(2, 'Topic must be at least 2 characters').max(80, 'Too long'),
+  expiry_till: z.number({ invalid_type_error: 'Please enter number of days' })
+    .min(1, 'Minimum 1 day')
+    .max(365, 'Maximum 365 days'),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -25,6 +29,7 @@ export function TopicsPage() {
   const {
     register,
     handleSubmit,
+    watch,
     reset,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({ resolver: zodResolver(schema) });
@@ -52,22 +57,28 @@ export function TopicsPage() {
 
   const onSubmit = async (data: FormValues) => {
     try {
-      const topic = await topicService.createTopic({ name: data.name });
-      setTopics(prev => [topic, ...prev]);
+      console.log(data);
+      
+      await api.post('/api/user/topics',{
+        topics_name : data.name,
+        expiry_till : data.expiry_till
+      })
+      // const topic = await topicService.createTopic({ name: data.name });
+      // setTopics(prev => [topic, ...prev]);
       reset();
       toast('Topic added successfully', 'success');
     } catch {
       // Mock
-      const mockTopic: Topic = {
-        id: Math.random().toString(36).slice(2),
-        name: data.name,
-        userId: 'u1',
-        createdAt: new Date().toISOString(),
-        postCount: 0,
-      };
-      setTopics(prev => [mockTopic, ...prev]);
-      reset();
-      toast('Topic added successfully', 'success');
+      // const mockTopic: Topic = {
+      //   id: Math.random().toString(36).slice(2),
+      //   name: data.name,
+      //   userId: 'u1',
+      //   createdAt: new Date().toISOString(),
+      //   postCount: 0,
+      // };
+      // setTopics(prev => [mockTopic, ...prev]);
+      // reset();
+      // toast('Topic added successfully', 'success');
     }
   };
 
@@ -102,24 +113,50 @@ export function TopicsPage() {
       </div>
 
       {/* Add form */}
-      <div className="animate-slide-up opacity-0" style={{ animationFillMode: 'forwards', animationDelay: '100ms' }}>
-        <form onSubmit={handleSubmit(onSubmit)} className="bg-bg-surface border border-border-subtle rounded-xl p-5">
-          <p className="text-xs font-semibold text-text-secondary uppercase tracking-wider mb-4">Add New Topic</p>
-          <div className="flex gap-3">
-            <div className="flex-1">
-              <Input
-                placeholder="e.g. AI & Machine Learning, Leadership Tips..."
-                error={errors.name?.message}
-                {...register('name')}
-              />
-            </div>
-            <Button type="submit" isLoading={isSubmitting} className="shrink-0">
-              <Plus className="w-4 h-4" />
-              Add
-            </Button>
-          </div>
-        </form>
+     <div className="animate-slide-up opacity-0" style={{ animationFillMode: 'forwards', animationDelay: '100ms' }}>
+  <form onSubmit={handleSubmit(onSubmit)} className="bg-bg-surface border border-border-subtle rounded-xl p-5">
+    <p className="text-xs font-semibold text-text-secondary uppercase tracking-wider mb-4">Add New Topic</p>
+    <div className="flex gap-3">
+      <div className="flex-1">
+        <Input
+          placeholder="e.g. AI & Machine Learning, Leadership Tips..."
+          error={errors.name?.message}
+          {...register('name')}
+        />
       </div>
+
+      {/* Days input */}
+      <div className="w-36">
+        <Input
+          type="number"
+          min={1}
+          max={365}
+          placeholder="Days active"
+          error={errors.expiry_till?.message}
+          {...register('expiry_till', {
+            valueAsNumber: true,
+            min: { value: 1, message: 'Min 1 day' },
+            max: { value: 365, message: 'Max 365 days' },
+          })}
+        />
+      </div>
+
+      <Button type="submit" isLoading={isSubmitting} className="shrink-0">
+        <Plus className="w-4 h-4" />
+        Add
+      </Button>
+    </div>
+
+    {/* Helper text */}
+    <p className="text-xs text-text-secondary mt-2">
+      Posts for this topic will be generated for the next{' '}
+      <span className="text-text-primary font-medium">
+        {watch('expiry_till') ? `${watch('expiry_till')} day(s)` : 'N days'}
+      </span>{' '}
+      from today.
+    </p>
+  </form>
+</div>
 
       {/* Topics list */}
       <div className="animate-slide-up opacity-0" style={{ animationFillMode: 'forwards', animationDelay: '200ms' }}>

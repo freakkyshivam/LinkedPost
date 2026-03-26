@@ -2,8 +2,9 @@ import express from 'express'
 import cors from 'cors'
 import authRouter from './modules/auth/auth.route.js'
 import session from 'express-session'
-import { requireSession, requireToken } from './shared/middlewares/auth.middleware.js';
+ 
 import cookieParser from 'cookie-parser';
+import userRouter from './modules/user/routes/user.routes.js'
 const app = express();
 
 app.use(cors({
@@ -34,30 +35,17 @@ app.use(
   })
 );
 
-app.use('/auth', authRouter)
+app.use('/api/auth', authRouter)
+app.use('/api/user',userRouter)
 
 app.get('/', (req, res)=>{
     res.send("Server is running")
 })
-
-// Protected page routes (session-based)
-app.get('/dashboard', requireSession, (req, res) => {
-  const user = (req.session as any).user;
-  res.json({ message: `Welcome ${user?.name}!`, user });
-});
+ 
 
  
  
-app.get('/api/me', requireSession, (req, res) => {
  
-  const user = (req.session as any).user;
-  
-  if (!user) {
-    return res.status(401).json({ error: 'Not authenticated' });
-  }
-
-  res.json({ user });
-});
 
 
 export default app
