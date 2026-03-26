@@ -1,8 +1,8 @@
 import express from 'express'
 import cors from 'cors'
-import authRouter from './src/routes/auth/auth.route.js'
+import authRouter from './modules/auth/auth.route.js'
 import session from 'express-session'
-import { requireSession, requireToken } from './src/middlewares/auth.middleware.js';
+import { requireSession, requireToken } from './shared/middlewares/auth.middleware.js';
 import cookieParser from 'cookie-parser';
 const app = express();
 

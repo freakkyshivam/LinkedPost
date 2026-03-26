@@ -2,9 +2,6 @@
 import type { Request, Response } from 'express'
 import crypto from 'node:crypto'
 import {scalekit, REDIRECT_URI} from '../../config/scalekit.js'
-import { log } from 'node:console';
-
-
  
 
 export const login = (req: Request, res: Response) => {
@@ -57,8 +54,7 @@ export const callback = async (req: Request, res: Response) => {
     return res.status(400).json({ error: 'Missing code or state parameter' });
   }
  
-  console.log('Returned state :', state);
-  console.log('Session state  :', req.session.oauthState);
+  
 
   if (!req.session.oauthState || state !== req.session.oauthState) {
     return res.status(403).json({ error: 'Invalid state parameter' });

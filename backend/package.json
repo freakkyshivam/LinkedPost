@@ -7,9 +7,13 @@
   "type": "module",
   "main": "server.js",
   "scripts": {
-    "dev": "tsx --watch server.ts",
+    "dev": "tsx --watch src/server.ts",
     "build": "tsc",
-    "start": "node dist/server.ts"
+    "start": "node dist/server.ts",
+    "debug": "node --import tsx --inspect src/server.ts",
+    "db:push": "npx drizzle-kit push",
+    "test": "vitest",
+    "test:run": "vitest run"
   },
   "dependencies": {
     "@scalekit-sdk/node": "^2.4.0",
@@ -20,7 +24,9 @@
     "express": "^5.2.1",
     "express-session": "^1.19.0",
     "helmet": "^8.1.0",
-    "pg": "^8.20.0"
+    "pg": "^8.20.0",
+    "postgres": "^3.4.8",
+    "zod": "^4.3.6"
   },
   "devDependencies": {
     "@types/cookie-parser": "^1.4.10",
@@ -30,8 +36,9 @@
     "@types/node": "^25.5.0",
     "@types/pg": "^8.20.0",
     "drizzle-kit": "^0.31.10",
-    "ts-node": "^10.9.2",
+    "tsconfig-paths": "^4.2.0",
     "tsx": "^4.21.0",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.1"
   }
 }

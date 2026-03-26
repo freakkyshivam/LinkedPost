@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from "express";
-import { scalekit } from '../config/scalekit.js';
+import { scalekit } from '../../config/scalekit.js';
 
  
 export function requireSession(req: Request, res: Response, next: NextFunction) {
