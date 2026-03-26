@@ -2,7 +2,7 @@ import {uuid, text, varchar,pgTable, timestamp} from 'drizzle-orm/pg-core'
  
 
 export const users = pgTable('users',{
-    uuid : uuid().primaryKey().defaultRandom(),
+    id : uuid().primaryKey().defaultRandom().notNull(),
     
     name : varchar("name", {length:255}).notNull(),
     email : varchar("email",{length : 75}).notNull().unique(),
