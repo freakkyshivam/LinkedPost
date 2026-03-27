@@ -1,62 +1,60 @@
 import type { Request, Response } from "express";
-import { google } from "googleapis";
+ 
 import crypto from "node:crypto";
-import session from "express-session";
-import axios from "axios";
-
-import db from "../../db/db.js";
-import users from "../../db/schema/user_schema.js";
-
-import { eq } from "drizzle-orm";
-
 import url from "node:url";
 
-const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
-const scopes = ["openid", "profile", "email"];
-const oauthClient = new google.auth.OAuth2({
-  client_id: process.env.GOOGLE_CLIENT_ID!,
-  client_secret: process.env.GOOGLE_CLIENT_SECRET!,
-  redirectUri: process.env.GOOGLE_REDIRECT_URI!,
-});
+import { env } from "../../config/env.js";
 
+import { oauthClient, scopes,getGoogleUser } from "./google.strategy.js";
+import { saveUser } from "./save_user_in_db.js";
+import { saveSessions } from "./auth.utils.js";
+ 
 export const initiateGoogle = (req: Request, res: Response) => {
   const state = crypto.randomBytes(32).toString("hex");
 
-  req.session.oauthState = state;
-
-  const athorizationUrl = oauthClient.generateAuthUrl({
+  const authorizationUrl = oauthClient.generateAuthUrl({
     access_type: "offline",
     state: state,
     scope: scopes,
     include_granted_scopes: true,
   });
-  res.redirect(athorizationUrl);
+  req.session.oauthState = state;
+  req.session.save((err) => {   
+  if(err) return res.status(500).json({ error: 'Session error' });
+  res.redirect(authorizationUrl);
+});
+ 
 };
 
 export const googleCallback = async (req: Request, res: Response) => {
-  const clientUrl = process.env.CLIENT_URL ?? "http://localhost:5173";
+  const clientUrl = env.CLIENT_URL ?? "http://localhost:5173";
 
   try {
     const q = url.parse(req.url, true).query;
 
     if (q.error) {
       console.log("Error", q.error);
+      return res.redirect(`${clientUrl}/login?error=${q.error}`);
     } else if (q.state !== req.session.oauthState) {
       console.log("State mismatch. Possible CSRF attack");
-      res.end("State mismatch. Possible CSRF attack");
+     return res.status(403).end("State mismatch. Possible CSRF attack");
     } else {
       const code = Array.isArray(q.code) ? q.code[0] : q.code;
 
       if (!code) {
         return res.redirect(`${clientUrl}/login?error=missing_code`);
       }
-      const { tokens } = await oauthClient.getToken(code);
-      oauthClient.setCredentials(tokens);
+     
+      const data = await getGoogleUser(code)
 
-      const oauth2 = google.oauth2({ version: "v2", auth: oauthClient });
-      const { data } = await oauth2.userinfo.get();
+      if(!data){
+        return res.status(400).json({
+          success : false,
+          msg : "Google not provided any data"
+        })
+      }
 
-      if (!data.email) {
+      if (!data?.email) {
         return res.status(400).json({
           success: false,
           msg: "Google not provided email in response",
@@ -64,29 +62,16 @@ export const googleCallback = async (req: Request, res: Response) => {
       }
 
       const name = data.name || data.given_name || data.email;
-      await db
-        .insert(users)
-        .values({
-          name: name,
-          email: data.email,
-          google_id: data.id,
-          avatar: data.picture,
-        })
-        .onConflictDoUpdate({
-          target: users.email,
-          set: {
-            google_id: data.id,
-            avatar: data.picture,
-          },
-        });
-
-      return res.status(201).json({
-        success: false,
-        msg: "User created",
-      });
-      // access_token
-      // sid
-      // refresh_token
+    
+      const user = await saveUser(
+         name,
+         data.email,
+         data.picture ?? "",
+        data.id ?? undefined,
+      )
+      if(!user) return;
+       await saveSessions(user, req, res);
+      return res.redirect(`${clientUrl}/dashboard`);
     }
   } catch (error) {
     console.error("Google OAuth error:", error);

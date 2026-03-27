@@ -1,11 +1,16 @@
 import express from 'express'
+ import 'dotenv/config'
 import cors from 'cors'
 import authRouter from './modules/auth/auth.route.js'
 import session from 'express-session'
  
 import cookieParser from 'cookie-parser';
 import userRouter from './modules/user/routes/user.routes.js'
+import { env } from './config/env.js';
+
 const app = express();
+
+
 
 app.use(cors({
   origin: [
@@ -24,12 +29,12 @@ app.use(express.json());
 app.use(cookieParser())
 app.use(
   session({
-    secret: process.env.SESSION_SECRET!,
+    secret: env.SESSION_SECRET!,
     resave: false,
     saveUninitialized: false,
     cookie: {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      secure: env.NODE_ENV === 'production',
       maxAge: 7 * 24 * 60 * 60 * 1000,
     },
   })
@@ -42,10 +47,5 @@ app.get('/', (req, res)=>{
     res.send("Server is running")
 })
  
-
- 
- 
- 
-
 
 export default app

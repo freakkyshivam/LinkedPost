@@ -1,33 +1,46 @@
-// src/config/env.ts
-import { z } from "zod";
+ import { z } from "zod";
+ import 'dotenv/config'
 
 const envSchema = z.object({
- 
+  // Server
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
   PORT: z.coerce.number().default(3000),
+  SERVER_URL: z.string().url(),
+  CLIENT_URL: z.string().url(),
 
- 
+  // Database
   DATABASE_URL: z.string().url("DATABASE_URL must be a valid URL"),
- 
-  SCALEKIT_ENV_URL: z.string().url(),
-  SCALEKIT_CLIENT_ID: z.string().min(1),
-  SCALEKIT_CLIENT_SECRET: z.string().min(1),
- 
-  JWT_SECRET: z.string().min(32, "JWT_SECRET must be at least 32 characters"),
-  JWT_EXPIRES_IN: z.string().default("7d"),
+
+  // Session
+  SESSION_SECRET: z.string().min(32, "SESSION_SECRET must be at least 32 characters"),
+
+  // JWT
+  JWT_ACCESS_SECRET: z.string().min(32),
+  JWT_REFRESH_SECRET: z.string().min(32),
+  JWT_ACCESS_SECRET_EXPIRY: z.string().default("10min"),
+  JWT_REFRESH_SECRET_EXPIRY: z.string().default("30d"),
+
+  // Google OAuth
+  GOOGLE_CLIENT_ID: z.string().min(1),
+  GOOGLE_CLIENT_SECRET: z.string().min(1),
+  GOOGLE_REDIRECT_URI: z.string().url(),
+
+  // LinkedIn OAuth
+  LINKEDIN_CLIENT_ID: z.string().min(1),
+  LINKEDIN_CLIENT_SECRET: z.string().min(1),
+  LINKEDIN_REDIRECT_URI: z.string().url(),
 });
- 
+
 const parsed = envSchema.safeParse(process.env);
 
 if (!parsed.success) {
   console.error("❌ Invalid environment variables:");
   console.error(parsed.error.flatten().fieldErrors);
-  process.exit(1);         
+  process.exit(1);
 }
 
 export const env = parsed.data;
 
- 
 export const isDev  = env.NODE_ENV === "development";
 export const isProd = env.NODE_ENV === "production";
 export const isTest = env.NODE_ENV === "test";
