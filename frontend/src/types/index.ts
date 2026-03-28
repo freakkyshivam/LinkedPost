@@ -11,36 +11,21 @@ export interface AuthState {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  token: string | null;
-}
-
-export interface LoginCredentials {
-  email: string;
-  password: string;
-}
-
-export interface RegisterCredentials {
-  name: string;
-  email: string;
-  password: string;
-}
-
-export interface AuthResponse {
-  user: User;
-  token: string;
 }
 
 // Topic Types
 export interface Topic {
   id: string;
-  name: string;
-  userId: string;
-  createdAt: string;
-  postCount?: number;
+  topic_name: string;
+  user_id: string;
+  expiry_till : string;
+  created_at: string;
+  post_count?: number;
 }
 
 export interface CreateTopicPayload {
-  name: string;
+  topic_name: string;
+  expiry_till : number
 }
 
 // Post Types

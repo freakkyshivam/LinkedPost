@@ -19,17 +19,16 @@ import { Button } from "../components/ui/Button";
 import { Navbar } from "../components/Navbar";
 
 export function HomePage() {
-  const { isAuthenticated, redirectToLogin ,redirectToRegister} = useAuth();
+  const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
- 
   const handleGetStarted = () => {
-  if (isAuthenticated) {
-    navigate("/dashboard");
-  } else {
-    redirectToRegister();  
-  }
-};
+    if (isAuthenticated) {
+      navigate("/dashboard");
+    } else {
+      navigate("/login");
+    }
+  };
 
   return (
     <div className="min-h-screen bg-bg-base overflow-hidden">
@@ -73,7 +72,7 @@ export function HomePage() {
 
       <Navbar/>
 
-      {/* ───────── Hero Section ───────── */}
+    
       <section className="relative pt-20 pb-28 px-6">
         {/* Background glow effects */}
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[500px] bg-glow-blue pointer-events-none" />

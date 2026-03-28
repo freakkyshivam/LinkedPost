@@ -9,7 +9,7 @@ import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Spinner, EmptyState } from '../components/ui/Spinner';
 import type { Topic } from '../types';
-import api from '../services/api';
+ 
 
 const schema = z.object({
   name: z.string().min(2, 'Topic must be at least 2 characters').max(80, 'Too long'),
@@ -42,14 +42,8 @@ export function TopicsPage() {
     try {
       const data = await topicService.getTopics();
       setTopics(data);
-    } catch {
-      // Mock data
-      setTopics([
-        { id: '1', name: 'AI & Machine Learning', userId: 'u1', createdAt: new Date().toISOString(), postCount: 12 },
-        { id: '2', name: 'Leadership & Management', userId: 'u1', createdAt: new Date().toISOString(), postCount: 8 },
-        { id: '3', name: 'Career Development', userId: 'u1', createdAt: new Date().toISOString(), postCount: 15 },
-        { id: '4', name: 'Product Management', userId: 'u1', createdAt: new Date().toISOString(), postCount: 5 },
-      ]);
+    } catch(error) {
+      console.error("Topics fetch error", error)
     } finally {
       setIsLoading(false);
     }
@@ -57,28 +51,15 @@ export function TopicsPage() {
 
   const onSubmit = async (data: FormValues) => {
     try {
-      console.log(data);
-      
-      await api.post('/api/user/topics',{
-        topics_name : data.name,
+      await topicService.createTopic({
+         topic_name : data.name,
         expiry_till : data.expiry_till
       })
-      // const topic = await topicService.createTopic({ name: data.name });
-      // setTopics(prev => [topic, ...prev]);
+      
       reset();
       toast('Topic added successfully', 'success');
-    } catch {
-      // Mock
-      // const mockTopic: Topic = {
-      //   id: Math.random().toString(36).slice(2),
-      //   name: data.name,
-      //   userId: 'u1',
-      //   createdAt: new Date().toISOString(),
-      //   postCount: 0,
-      // };
-      // setTopics(prev => [mockTopic, ...prev]);
-      // reset();
-      // toast('Topic added successfully', 'success');
+    } catch(error) {
+      console.error("Topic add error ",error);
     }
   };
 
@@ -196,14 +177,17 @@ export function TopicsPage() {
                     <Hash className="w-4 h-4" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-text-primary truncate">{topic.name}</p>
+                    <p className="text-sm font-medium text-text-primary truncate">{topic.topic_name}</p>
                     <p className="text-xs text-text-muted">
-                      {topic.postCount ?? 0} posts generated
+                      {topic.post_count ?? 0} posts generated
+                    </p>
+                     <p className="text-xs text-text-muted">
+                      Expired in {new Date(topic.expiry_till).toLocaleString()}
                     </p>
                   </div>
                   <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                     <button
-                      onClick={() => handleDelete(topic.id, topic.name)}
+                      onClick={() => handleDelete(topic.id, topic.topic_name)}
                       disabled={deletingId === topic.id}
                       className="w-8 h-8 flex items-center justify-center rounded-lg text-text-dim hover:text-accent-red hover:bg-accent-red/10 transition-all duration-150 disabled:opacity-50"
                     >

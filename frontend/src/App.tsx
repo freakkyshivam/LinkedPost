@@ -6,6 +6,8 @@ import { DashboardLayout } from './layouts/DashboardLayout';
 import { HomePage } from './pages/HomePage';
 import { AuthCallbackPage } from './pages/AuthCallbackPage';
 import { AuthErrorPage } from './pages/AuthErrorPage';
+import { ActiveSessionPage } from './pages/ActiveSessionPage';
+import { LoginPage } from './pages/LoginPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { TopicsPage } from './pages/TopicsPage';
 import { PostsPage } from './pages/PostsPage';
@@ -21,13 +23,18 @@ export default function App() {
             {/* Home / Landing page — visible to everyone */}
             <Route path="/" element={<HomePage />} />
 
-            
+            {/* Login page — choose Google or LinkedIn */}
+            <Route path="/login" element={<LoginPage />} />
+
             <Route path="/auth/callback" element={<AuthCallbackPage />} />
 
             {/* Auth error fallback */}
             <Route path="/auth/error" element={<AuthErrorPage />} />
 
-            {/* Protected app routes — unauthenticated users are sent to Scalekit */}
+            {/* Active session conflict */}
+            <Route path="/auth/active-session" element={<ActiveSessionPage />} />
+
+            {/* Protected app routes — unauthenticated users are redirected to OAuth provider */}
             <Route element={<ProtectedRoute />}>
              
               <Route element={<DashboardLayout />}>

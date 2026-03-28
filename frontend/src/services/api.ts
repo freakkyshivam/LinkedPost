@@ -1,22 +1,23 @@
 import axios from "axios";
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:3000";
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:3000";
 
 export const api = axios.create({
   baseURL: API_BASE_URL,
   headers: {
     "Content-Type": "application/json",
   },
-  withCredentials: true,  
+  withCredentials: true,
 });
 
- 
 api.interceptors.request.use((config) => {
- 
   return config;
 });
 
- 
+let isRefreshing = false;
+let queue: Array<{ resolve: Function; reject: Function }> = [];
+
 api.interceptors.response.use(
   (response) => response,
 
@@ -28,18 +29,30 @@ api.interceptors.response.use(
       const message = error.response.data?.message || "Something went wrong";
 
       if (status === 401 && !originalRequest._retry) {
-        originalRequest._retry = true;
+        if (isRefreshing) {
+          return new Promise((resolve, reject) => {
+            queue.push({ resolve, reject });
+          })
+            .then(() => api(originalRequest))
+            .catch((err) => Promise.reject(err));
+        }
 
+        originalRequest._retry = true;
+        isRefreshing = true;
         try {
-          // ✅ explicitly call with full path and credentials
-          await api.post('/auth/refresh', {}, { withCredentials: true });
-          
-          // ✅ small delay to ensure cookie is set before retry
-          await new Promise((resolve) => setTimeout(resolve, 100));
-          
+          await api.post("/api/auth/refresh", {}, { withCredentials: true });
+
+          isRefreshing = false;
+          queue.forEach(({ resolve }) => resolve());
+          queue = [];
+
+          console.log("Token rotated");
           return api(originalRequest);
         } catch (refreshError) {
-          window.location.href = '/login';
+          isRefreshing = false;
+          queue.forEach(({ reject }) => reject(refreshError));
+          queue = [];
+          window.location.href = "/";
           return;
         }
       }
@@ -48,7 +61,7 @@ api.interceptors.response.use(
     }
 
     throw new Error("Network error — please check your connection");
-  }
+  },
 );
 
 export default api;

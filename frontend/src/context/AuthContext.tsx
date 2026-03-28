@@ -1,34 +1,34 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { scalekitAuth, type ScalekitUser } from '../services/scalekitAuth';
+import { authService, type AuthUser } from '../services/authService';
 
 interface AuthContextValue {
-  user: ScalekitUser | null;
+  user: AuthUser | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  redirectToLogin: () => void;
-  redirectToRegister: () => void;  
+  redirectToGoogle: () => void;
+  redirectToLinkedIn: () => void;
   logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<ScalekitUser | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    scalekitAuth.getSession()
+    authService.getSession()
       .then(setUser)
-      .catch(() => setUser(null))  
+      .catch(() => setUser(null))
       .finally(() => setIsLoading(false));
   }, []);
 
-  const redirectToLogin = () => scalekitAuth.redirectToLogin();
-  const redirectToRegister = () => scalekitAuth.redirectToRegister(); 
+  const redirectToGoogle = () => authService.redirectToGoogle();
+  const redirectToLinkedIn = () => authService.redirectToLinkedIn();
 
   const logout = async () => {
     setUser(null);
-    await scalekitAuth.logout();
+    await authService.logout();
   };
 
   return (
@@ -36,11 +36,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       isAuthenticated: !!user,
       isLoading,
-      redirectToLogin,
-      redirectToRegister,  
+      redirectToGoogle,
+      redirectToLinkedIn,
       logout,
     }}>
-      
       {isLoading ? null : children}
     </AuthContext.Provider>
   );

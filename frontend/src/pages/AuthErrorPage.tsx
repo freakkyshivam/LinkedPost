@@ -4,10 +4,9 @@ import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/ui/Button';
 
 export function AuthErrorPage() {
-  const { redirectToLogin } = useAuth();
+  const { redirectToGoogle } = useAuth();
   const navigate = useNavigate();
 
- 
   const params = new URLSearchParams(window.location.search);
   const errorMessage = params.get('error_description') ?? params.get('error');
 
@@ -21,11 +20,10 @@ export function AuthErrorPage() {
           Authentication Failed
         </h1>
         <p className="text-sm text-text-muted mb-8 leading-relaxed">
-   
           {errorMessage ?? 'Something went wrong during sign-in. This is usually temporary — please try again.'}
         </p>
         <div className="flex flex-col gap-2 w-full">
-          <Button onClick={redirectToLogin} size="lg" className="w-full">
+          <Button onClick={redirectToGoogle} size="lg" className="w-full">
             <RefreshCw className="w-4 h-4" />
             Try Again
           </Button>

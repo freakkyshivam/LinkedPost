@@ -1,20 +1,15 @@
-import { useEffect, useRef } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { PageLoader } from './ui/Spinner';
 
 export function ProtectedRoute() {
-  const { isAuthenticated, isLoading, redirectToLogin } = useAuth();
-  const redirected = useRef(false);  
+  const { isAuthenticated, isLoading } = useAuth();
 
-  useEffect(() => {
-    if (!isLoading && !isAuthenticated && !redirected.current) {
-      redirected.current = true;  
-      redirectToLogin();
-    }
-  }, [isLoading, isAuthenticated, redirectToLogin]);
- 
-  if (isLoading || !isAuthenticated) return <PageLoader />;
+  // Still checking session — show spinner
+  if (isLoading) return <PageLoader />;
+
+  // Session check done, user not authenticated — redirect to login
+  if (!isAuthenticated) return <Navigate to="/login" replace />;
 
   return <Outlet />;
 }

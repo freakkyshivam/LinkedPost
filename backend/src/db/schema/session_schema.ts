@@ -2,7 +2,7 @@ import {pgTable, varchar, uuid, text, timestamp} from 'drizzle-orm/pg-core'
 import users from './user_schema.js'
 
 export const sessions = pgTable('sessions', {
-    id : uuid().primaryKey().defaultRandom().notNull(),
+    sid : text("session_id").primaryKey().notNull(),
 
     refresh_token : text("refresh_token").notNull(),
 

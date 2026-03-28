@@ -6,7 +6,7 @@ import db from '../../db/db.js';
 import { sessions } from '../../db/schema/session_schema.js';
  import type { Request, Response } from 'express';
  import type { InferSelectModel } from 'drizzle-orm';
-
+import crypto from 'node:crypto'
  export type IUser = InferSelectModel<typeof users>;
 
 export const generateAccessToken = (id: string, email: string) => {
@@ -25,13 +25,19 @@ export const generateRefreshToken = (id : string)=>{
     })
 }
 
+export const generateSid = ()=>{
+    return crypto.randomBytes(32).toString('hex')
+}
+
  export const saveSessions = async (user : IUser, req:Request, res : Response)=>{
     const access_token = generateAccessToken(user.id, user.email);
     const refresh_token = generateRefreshToken(user.id);
+    const sid = generateSid();
 
     const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
 
     const [session] = await db.insert(sessions).values({
+        sid,
         user_id : user.id,
         refresh_token : refresh_token,
         expires_at : expiresAt,
@@ -43,16 +49,25 @@ export const generateRefreshToken = (id : string)=>{
   throw new Error('Failed to create session')  
 }
 
-    res.cookie("access_token", access_token,{
+    saveCookies(req, res, access_token, session.sid)
+    
+ }
+
+ export const saveCookies = async (req : Request, res : Response, access_token : string, sid : string)=>{
+    try {
+        res.cookie("access_token", access_token,{
         httpOnly : false,
         secure : env.NODE_ENV === 'production',
         sameSite :  'lax' ,
         maxAge : 15 * 60 * 1000
     })
-    res.cookie("sid", session.id,{
+    res.cookie("sid", sid,{
         httpOnly : true,
         secure : env.NODE_ENV === 'production',
         sameSite : 'lax' ,
         maxAge : 30 * 24* 60 * 60 *  1000
     })
+    } catch (error) {
+        console.error(error)
+    }
  }

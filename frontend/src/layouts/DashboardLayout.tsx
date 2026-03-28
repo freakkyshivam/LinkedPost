@@ -22,7 +22,7 @@ export function DashboardLayout() {
 
   const handleLogout = async () => {
     toast('Signing out...', 'info');
-    await logout(); // scalekitAuth.logout() redirects to Scalekit — nothing runs after
+    await logout();
   };
 
   const initials = user?.name

@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 import { topicValidators } from "../../../shared/validators/topic.validator.js";
 import db from "../../../db/db.js";
 import { topics } from "../../../db/index.js";
+import { and, eq } from "drizzle-orm";
 export const addTopic= async(req:Request, res : Response):Promise<void>=>{
     try {
         
@@ -14,12 +15,11 @@ export const addTopic= async(req:Request, res : Response):Promise<void>=>{
             })
             return ;
         }
-
-        const validationResult = await topicValidators.safeParseAsync(req.body);
-        console.log(validationResult);
         
+        const validationResult = await topicValidators.safeParseAsync(req.body);
+            
         if(!validationResult.success){
-            console.log(validationResult.error);
+         
             
             res.status(400).json({
                 success : false,
@@ -59,7 +59,74 @@ export const addTopic= async(req:Request, res : Response):Promise<void>=>{
         console.error("Topic add error ", error);
         res.status(500).json({
             success : false,
-            msg : "Topic add error"
+            msg : "Internal server error"
+        })
+    }
+}
+
+
+export const getAllTopics = async (req : Request, res : Response)=>{
+    try {
+        if(!req?.user?.id){
+            return res.status(401).json({
+                success : false,
+                msg : "Unauthorized"
+            })
+        }
+
+        const results = await db.select().from(topics).where(eq(topics.user_id, req.user.id));
+
+        if(!results){
+            return res.status(204).json({
+                success : false,
+                msg : "No topics found"
+            })
+        }
+        return res.status(200).json(
+            results
+        )
+    } catch (error) {
+        console.error("Topic fetch error ", error);
+        res.status(500).json({
+            success : false,
+            msg : "Internal server error"
+        })
+    }
+}
+
+export const deleteTopic = async (req : Request, res : Response)=>{
+    try {
+        if(!req?.user?.id){
+            return res.status(401).json({
+                success : false,
+                msg : "Unauthorized"
+            })
+        }
+
+        const {id} = req.params;
+
+        if(!id){
+            return res.status(400).json({
+                success : false,
+                msg : "Topic id is required"
+            })
+        }
+
+        await db.delete(topics)
+        .where(
+            and(
+                eq(topics.user_id,req.user.id), 
+                eq(topics.id, id as string)
+            ));
+        return res.status(200).json({
+            success : false,
+            msg : "Topic deleted"
+        })
+    } catch (error) {
+        console.error("Topic delete error ", error);
+        res.status(500).json({
+            success : false,
+            msg : "Internal server error"
         })
     }
 }
