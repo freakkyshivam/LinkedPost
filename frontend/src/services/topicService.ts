@@ -5,9 +5,7 @@ import type { Topic, CreateTopicPayload } from "../types";
 export const topicService = {
   
   async getTopics(): Promise<Topic[]> {
-    const {data} = await api.get("/api/user/topics");
-    console.log(data);
-    
+    const {data} = await api.get("/api/user/topics"); 
     return data;
   },
 

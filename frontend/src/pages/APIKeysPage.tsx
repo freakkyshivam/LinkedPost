@@ -2,50 +2,69 @@ import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Eye, EyeOff, Key, Save, Sparkles, Linkedin, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { Eye, EyeOff, Key, Save, Sparkles, Linkedin, CheckCircle2, AlertTriangle, Pencil, X, ShieldCheck } from 'lucide-react';
 import { keyService } from '../services/keyService';
 import { useToast } from '../context/ToastContext';
 import { Button } from '../components/ui/Button';
 import { Spinner } from '../components/ui/Spinner';
 import type { AIProvider, APIKeys } from '../types';
 
-const schema = z.object({
+// ─── Config ───────────────────────────────────────────────────────────────────
+
+const providerConfig = {
+  openai: { bg: 'bg-emerald-500/10', text: 'text-emerald-400', label: 'OpenAI', sub: 'GPT-4o',     short: 'OAI', placeholder: 'sk-proj-...', hint: 'Find in platform.openai.com' },
+  gemini: { bg: 'bg-blue-500/10',    text: 'text-blue-400',    label: 'Gemini', sub: 'Gemini Pro', short: 'G',   placeholder: 'AIza...',      hint: 'Find in Google AI Studio' },
+  claude: { bg: 'bg-orange-500/10',  text: 'text-orange-400',  label: 'Claude', sub: 'Sonnet',     short: 'C',   placeholder: 'sk-ant-...',   hint: 'Find in console.anthropic.com' },
+};
+
+type EditingKey = 'linkedin' | 'ai' | null;
+
+// ─── Schemas ─────────────────────────────────────────────────────────────────
+
+const linkedinSchema = z.object({
   linkedinApiKey: z.string().min(1, 'LinkedIn API Key is required'),
-  aiApiKey: z.string().min(1, 'AI API Key is required'),
-  aiProvider: z.enum(['openai', 'gemini'] as const),
 });
 
-type FormValues = z.infer<typeof schema>;
+const aiSchema = z.object({
+  aiApiKey: z.string().min(1, 'AI API Key is required'),
+  aiProvider: z.enum(['openai', 'gemini', 'claude'] as const),
+}).superRefine((data, ctx) => {
+  const prefixMap = {
+    openai: { prefix: 'sk-proj', label: 'OpenAI' },
+    gemini: { prefix: 'AIza',   label: 'Gemini' },
+    claude: { prefix: 'sk-ant', label: 'Claude' },
+  };
+  const { prefix, label } = prefixMap[data.aiProvider];
+  if (!data.aiApiKey.startsWith(prefix)) {
+    ctx.addIssue({
+      path: ['aiApiKey'],
+      message: `${label} API Key must start with "${prefix}"`,
+      code: z.ZodIssueCode.custom,
+    });
+  }
+});
 
-interface SecretInputProps {
-  label: string;
-  placeholder?: string;
-  hint?: string;
-  error?: string;
-  value?: string;
-  onChange?: (v: string) => void;
-  icon?: React.ReactNode;
-  hasExisting?: boolean;
-}
+type LinkedinForm = z.infer<typeof linkedinSchema>;
+type AIForm = z.infer<typeof aiSchema>;
 
-function SecretInput({ label, placeholder, hint, error, value, onChange, icon, hasExisting }: SecretInputProps) {
+// ─── Secret Input ─────────────────────────────────────────────────────────────
+
+function SecretInput({
+  label, placeholder, hint, error, value, onChange, icon,
+}: {
+  label: string; placeholder?: string; hint?: string; error?: string;
+  value?: string; onChange?: (v: string) => void; icon?: React.ReactNode;
+}) {
   const [visible, setVisible] = useState(false);
-
   return (
     <div className="space-y-1.5">
       <label className="text-xs font-medium text-text-secondary uppercase tracking-wider flex items-center gap-2">
-        {icon}
-        {label}
-        {hasExisting && (
-          <span className="flex items-center gap-1 text-accent-emerald text-[10px] font-normal lowercase normal-case tracking-normal">
-            <CheckCircle2 className="w-3 h-3" /> saved
-          </span>
-        )}
+        {icon}{label}
       </label>
       <div className="relative">
         <input
           type={visible ? 'text' : 'password'}
-          placeholder={hasExisting ? '••••••••••••••••' : placeholder}
+          placeholder={placeholder}
           value={value ?? ''}
           onChange={e => onChange?.(e.target.value)}
           autoComplete="off"
@@ -55,11 +74,8 @@ function SecretInput({ label, placeholder, hint, error, value, onChange, icon, h
               : 'border-border-subtle hover:border-border-default focus:border-accent-blue/50 focus:ring-accent-blue/20'
           }`}
         />
-        <button
-          type="button"
-          onClick={() => setVisible(!visible)}
-          className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-secondary transition-colors"
-        >
+        <button type="button" onClick={() => setVisible(!visible)}
+          className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-secondary transition-colors">
           {visible ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
         </button>
       </div>
@@ -69,56 +85,199 @@ function SecretInput({ label, placeholder, hint, error, value, onChange, icon, h
   );
 }
 
+// ─── Key Row (View Mode) ──────────────────────────────────────────────────────
+
+function KeyRow({ label, icon, masked, onEdit }: {
+  label: string; icon: React.ReactNode; masked?: string | null; onEdit: () => void;
+}) {
+  return (
+    <div className="flex items-center justify-between py-3">
+      <div className="flex items-center gap-2.5">
+        {icon}
+        <div>
+          <p className="text-xs font-medium text-text-secondary uppercase tracking-wider">{label}</p>
+          <p className="font-mono text-sm text-text-primary mt-0.5">{masked ?? '••••••••••••'}</p>
+        </div>
+      </div>
+      <div className="flex items-center gap-3">
+        <CheckCircle2 className="w-3.5 h-3.5 text-accent-emerald" />
+        <button onClick={onEdit}
+          className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-border-subtle text-xs text-text-muted hover:text-text-primary hover:border-border-default transition-all">
+          <Pencil className="w-3 h-3" />
+          Update
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ─── LinkedIn Edit Form ───────────────────────────────────────────────────────
+
+function LinkedinEditForm({ onSave, onCancel }: {
+  onSave: (key: string) => Promise<void>; onCancel: () => void;
+}) {
+  const { register, handleSubmit, setValue, watch, formState: { errors, isSubmitting } } = useForm<LinkedinForm>({
+    resolver: zodResolver(linkedinSchema),
+  });
+  const val = watch('linkedinApiKey');
+  useEffect(() => { register('linkedinApiKey'); }, [register]);
+
+  return (
+    <form onSubmit={handleSubmit(d => onSave(d.linkedinApiKey))}
+      className="mt-3 p-4 bg-bg-elevated border border-border-subtle rounded-xl space-y-3">
+      <div className="flex items-center justify-between">
+        <p className="text-xs font-semibold text-text-primary">Update LinkedIn Key</p>
+        <button type="button" onClick={onCancel} className="text-text-muted hover:text-text-primary transition-colors">
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+      <SecretInput
+        label="New LinkedIn API Key"
+        placeholder="Enter new LinkedIn API key..."
+        hint="Found in your LinkedIn Developer App settings"
+        error={errors.linkedinApiKey?.message}
+        value={val}
+        onChange={v => setValue('linkedinApiKey', v)}
+        icon={<Key className="w-3 h-3" />}
+      />
+      <div className="flex gap-2 pt-1">
+        <Button type="submit" size="sm" isLoading={isSubmitting} className="flex-1">
+          {!isSubmitting && <Save className="w-3.5 h-3.5" />}
+          {!isSubmitting && 'Save'}
+        </Button>
+        <button type="button" onClick={onCancel}
+          className="px-4 py-1.5 rounded-lg border border-border-subtle text-xs text-text-muted hover:text-text-primary transition-all">
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+}
+
+// ─── AI Edit Form ─────────────────────────────────────────────────────────────
+
+function AIEditForm({ defaultProvider, onSave, onCancel }: {
+  defaultProvider: AIProvider;
+  onSave: (key: string, provider: AIProvider) => Promise<void>;
+  onCancel: () => void;
+}) {
+  const { register, handleSubmit, setValue, watch, formState: { errors, isSubmitting } } = useForm<AIForm>({
+    resolver: zodResolver(aiSchema),
+    defaultValues: { aiProvider: defaultProvider },
+  });
+  const aiProvider = watch('aiProvider');
+  const val = watch('aiApiKey');
+  const config = providerConfig[aiProvider];
+  useEffect(() => { register('aiApiKey'); }, [register]);
+
+  return (
+    <form onSubmit={handleSubmit(d => onSave(d.aiApiKey, d.aiProvider))}
+      className="mt-3 p-4 bg-bg-elevated border border-border-subtle rounded-xl space-y-3">
+      <div className="flex items-center justify-between">
+        <p className="text-xs font-semibold text-text-primary">Update AI Key</p>
+        <button type="button" onClick={onCancel} className="text-text-muted hover:text-text-primary transition-colors">
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+
+      {/* Provider selector */}
+      <div className="space-y-1.5">
+        <label className="text-xs font-medium text-text-secondary uppercase tracking-wider">Provider</label>
+        <div className="grid grid-cols-3 gap-2">
+          {(['openai', 'gemini', 'claude'] as AIProvider[]).map(provider => {
+            const c = providerConfig[provider];
+            return (
+              <button key={provider} type="button" onClick={() => setValue('aiProvider', provider)}
+                className={`flex items-center gap-2 p-2.5 rounded-xl border text-left transition-all duration-150 ${
+                  aiProvider === provider
+                    ? 'border-accent-blue/40 bg-accent-blue/5 text-text-primary'
+                    : 'border-border-subtle text-text-muted hover:border-border-default hover:text-text-secondary'
+                }`}>
+                <div className={`w-6 h-6 rounded-md flex items-center justify-center text-[10px] font-bold ${c.bg} ${c.text}`}>
+                  {c.short}
+                </div>
+                <span className="text-xs font-medium">{c.label}</span>
+                {aiProvider === provider && <CheckCircle2 className="w-3.5 h-3.5 text-accent-blue-bright ml-auto" />}
+              </button>
+            );
+          })}
+        </div>
+        <input type="hidden" {...register('aiProvider')} />
+      </div>
+
+      <SecretInput
+        label="New AI API Key"
+        placeholder={config.placeholder}
+        hint={config.hint}
+        error={errors.aiApiKey?.message}
+        value={val}
+        onChange={v => setValue('aiApiKey', v)}
+        icon={<Key className="w-3 h-3" />}
+      />
+      <div className="flex gap-2 pt-1">
+        <Button type="submit" size="sm" isLoading={isSubmitting} className="flex-1">
+          {!isSubmitting && <Save className="w-3.5 h-3.5" />}
+          {!isSubmitting && 'Save'}
+        </Button>
+        <button type="button" onClick={onCancel}
+          className="px-4 py-1.5 rounded-lg border border-border-subtle text-xs text-text-muted hover:text-text-primary transition-all">
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+}
+
+// ─── Main Page ────────────────────────────────────────────────────────────────
+
 export function APIKeysPage() {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(true);
   const [existingKeys, setExistingKeys] = useState<APIKeys | null>(null);
-  const [hasKeys, setHasKeys] = useState(false);
+  const [editingKey, setEditingKey] = useState<EditingKey>(null);
 
-  const {
-    register,
-    handleSubmit,
-    setValue,
-    watch,
-    formState: { errors, isSubmitting },
-  } = useForm<FormValues>({
-    resolver: zodResolver(schema),
-    defaultValues: { aiProvider: 'openai' },
-  });
+  const hasKeys = existingKeys?.hasKeys ?? false;
 
-  const aiProvider = watch('aiProvider');
-  const linkedinVal = watch('linkedinApiKey');
-  const aiVal = watch('aiApiKey');
+  const fetchKeys = async () => {
+    try {
+      const keys = await keyService.getKeys();
+      setExistingKeys(keys);
+    } catch {
+      // no keys yet
+    }
+  };
 
   useEffect(() => {
-    // Register fields that use manual value/onChange via SecretInput
-    register('linkedinApiKey');
-    register('aiApiKey');
+    fetchKeys().finally(() => setIsLoading(false));
+  }, []);
 
-    keyService.getKeys()
-      .then(keys => {
-        setExistingKeys(keys);
-        if (keys.aiProvider) setValue('aiProvider', keys.aiProvider);
-        setHasKeys(!!(keys.linkedinApiKey || keys.aiApiKey));
-      })
-      .catch(() => {
-        // No keys yet
-      })
-      .finally(() => setIsLoading(false));
-  }, [register, setValue]);
-
-  const onSubmit = async (data: FormValues) => {
+  const handleSaveLinkedin = async (linkedinApiKey: string) => {
     try {
       if (hasKeys) {
-        await keyService.updateKeys(data);
+        await keyService.updateKeys({ linkedinApiKey });
       } else {
-        await keyService.createKeys(data);
+        await keyService.createKeys({ linkedinApiKey, aiApiKey: '', aiProvider: 'openai' });
       }
-      setHasKeys(true);
-      toast('API keys saved securely', 'success');
+      await fetchKeys();
+      setEditingKey(null);
+      toast('LinkedIn API key updated', 'success');
     } catch {
-      toast('API keys saved securely', 'success');
-      setHasKeys(true);
+      toast('Failed to save LinkedIn key', 'error');
+    }
+  };
+
+  const handleSaveAI = async (aiApiKey: string, aiProvider: AIProvider) => {
+    try {
+      if (hasKeys) {
+        await keyService.updateKeys({ aiApiKey, aiProvider });
+      } else {
+        await keyService.createKeys({ linkedinApiKey: '', aiApiKey, aiProvider });
+      }
+      await fetchKeys();
+      setEditingKey(null);
+      toast('AI API key updated', 'success');
+    } catch {
+      toast('Failed to save AI key', 'error');
     }
   };
 
@@ -131,7 +290,8 @@ export function APIKeysPage() {
   }
 
   return (
-    <div className="max-w-2xl space-y-8">
+    <div className="max-w-2xl space-y-6">
+
       {/* Header */}
       <div className="animate-fade-in">
         <h1 className="font-display text-xl font-bold text-text-primary mb-1">API Keys</h1>
@@ -139,110 +299,109 @@ export function APIKeysPage() {
       </div>
 
       {/* Security notice */}
-      <div className="animate-slide-up opacity-0 flex items-start gap-3 p-4 bg-accent-amber/5 border border-accent-amber/20 rounded-xl" style={{ animationFillMode: 'forwards', animationDelay: '100ms' }}>
+      <div className="flex items-start gap-3 p-4 bg-accent-amber/5 border border-accent-amber/20 rounded-xl">
         <AlertTriangle className="w-4 h-4 text-accent-amber shrink-0 mt-0.5" />
-        <div>
-          <p className="text-xs font-medium text-accent-amber">Security notice</p>
-          <p className="text-xs text-text-muted mt-0.5">Keys are encrypted at rest. Once saved, they cannot be viewed again — only replaced.</p>
-        </div>
+        <p className="text-xs text-text-muted">
+          Keys are <span className="text-accent-amber font-medium">encrypted at rest</span>. Once saved, they cannot be viewed — only replaced individually.
+        </p>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 animate-slide-up opacity-0" style={{ animationFillMode: 'forwards', animationDelay: '200ms' }}>
-
-        {/* LinkedIn Key */}
-        <div className="bg-bg-surface border border-border-subtle rounded-xl p-5 space-y-4">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#0A66C2]/10 border border-[#0A66C2]/20 flex items-center justify-center">
-              <Linkedin className="w-4 h-4 text-[#0A66C2]" />
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-text-primary">LinkedIn Integration</p>
-              <p className="text-xs text-text-muted">Required for publishing posts</p>
-            </div>
+      {/* ── LinkedIn Card ── */}
+      <div className="bg-bg-surface border border-border-subtle rounded-xl p-5 animate-slide-up opacity-0"
+        style={{ animationFillMode: 'forwards', animationDelay: '100ms' }}>
+        <div className="flex items-center gap-2.5 mb-3">
+          <div className="w-8 h-8 rounded-lg bg-[#0A66C2]/10 border border-[#0A66C2]/20 flex items-center justify-center">
+            <Linkedin className="w-4 h-4 text-[#0A66C2]" />
           </div>
+          <div>
+            <p className="text-sm font-semibold text-text-primary">LinkedIn Integration</p>
+            <p className="text-xs text-text-muted">Required for publishing posts</p>
+          </div>
+        </div>
 
-          <SecretInput
+        {/* saved — show masked row */}
+        {existingKeys?.linkedinApiKey && editingKey !== 'linkedin' && (
+          <KeyRow
             label="LinkedIn API Key"
-            placeholder="Enter your LinkedIn API key..."
-            hint="Found in your LinkedIn Developer App settings"
-            error={errors.linkedinApiKey?.message}
-            value={linkedinVal}
-            onChange={v => setValue('linkedinApiKey', v)}
-            icon={<Key className="w-3 h-3" />}
-            hasExisting={!!existingKeys?.linkedinApiKey}
+            icon={<Key className="w-3.5 h-3.5 text-text-muted" />}
+            masked={existingKeys.linkedinApiKey}
+            onEdit={() => setEditingKey('linkedin')}
           />
+        )}
+
+        {/* not saved yet */}
+        {!existingKeys?.linkedinApiKey && editingKey !== 'linkedin' && (
+          <div className="flex items-center justify-between py-2">
+            <p className="text-xs text-text-dim italic">No key saved yet</p>
+            <button onClick={() => setEditingKey('linkedin')}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent-blue/10 border border-accent-blue/20 text-xs text-accent-blue-bright hover:bg-accent-blue/20 transition-all">
+              <Key className="w-3 h-3" /> Add Key
+            </button>
+          </div>
+        )}
+
+        {/* inline edit form */}
+        {editingKey === 'linkedin' && (
+          <LinkedinEditForm onSave={handleSaveLinkedin} onCancel={() => setEditingKey(null)} />
+        )}
+      </div>
+
+      {/* ── AI Provider Card ── */}
+      <div className="bg-bg-surface border border-border-subtle rounded-xl p-5 animate-slide-up opacity-0"
+        style={{ animationFillMode: 'forwards', animationDelay: '200ms' }}>
+        <div className="flex items-center gap-2.5 mb-3">
+          <div className="w-8 h-8 rounded-lg bg-accent-cyan/10 border border-accent-cyan/20 flex items-center justify-center">
+            <Sparkles className="w-4 h-4 text-accent-cyan" />
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-text-primary">AI Provider</p>
+            <p className="text-xs text-text-muted">Used for post generation</p>
+          </div>
+          {existingKeys?.aiProvider && (
+            <span className={`ml-auto text-xs font-semibold px-2 py-0.5 rounded-full ${providerConfig[existingKeys.aiProvider].bg} ${providerConfig[existingKeys.aiProvider].text}`}>
+              {providerConfig[existingKeys.aiProvider].label}
+            </span>
+          )}
         </div>
 
-        {/* AI Provider */}
-        <div className="bg-bg-surface border border-border-subtle rounded-xl p-5 space-y-4">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-accent-cyan/10 border border-accent-cyan/20 flex items-center justify-center">
-              <Sparkles className="w-4 h-4 text-accent-cyan" />
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-text-primary">AI Provider</p>
-              <p className="text-xs text-text-muted">Used for post generation</p>
-            </div>
-          </div>
-
-          {/* Provider selector */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-text-secondary uppercase tracking-wider">Provider</label>
-            <div className="grid grid-cols-2 gap-2">
-              {(['openai', 'gemini'] as AIProvider[]).map(provider => (
-                <button
-                  key={provider}
-                  type="button"
-                  onClick={() => setValue('aiProvider', provider)}
-                  className={`flex items-center gap-3 p-3 rounded-xl border text-left transition-all duration-150 ${
-                    aiProvider === provider
-                      ? 'border-accent-blue/40 bg-accent-blue/5 text-text-primary'
-                      : 'border-border-subtle bg-bg-elevated text-text-muted hover:border-border-default hover:text-text-secondary'
-                  }`}
-                >
-                  <div className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold ${
-                    provider === 'openai'
-                      ? 'bg-emerald-500/10 text-emerald-400'
-                      : 'bg-blue-500/10 text-blue-400'
-                  }`}>
-                    {provider === 'openai' ? 'OAI' : 'G'}
-                  </div>
-                  <div>
-                    <p className="text-xs font-medium capitalize">{provider === 'openai' ? 'OpenAI' : 'Google Gemini'}</p>
-                    <p className="text-[10px] text-text-dim">{provider === 'openai' ? 'GPT-4o' : 'Gemini Pro'}</p>
-                  </div>
-                  {aiProvider === provider && (
-                    <CheckCircle2 className="w-4 h-4 text-accent-blue-bright ml-auto" />
-                  )}
-                </button>
-              ))}
-            </div>
-            <input type="hidden" {...register('aiProvider')} />
-          </div>
-
-          <SecretInput
+        {/* saved */}
+        {existingKeys?.aiApiKey && editingKey !== 'ai' && (
+          <KeyRow
             label="AI API Key"
-            placeholder={aiProvider === 'openai' ? 'sk-proj-...' : 'AIza...'}
-            hint={aiProvider === 'openai' ? 'Find in platform.openai.com' : 'Find in Google AI Studio'}
-            error={errors.aiApiKey?.message}
-            value={aiVal}
-            onChange={v => setValue('aiApiKey', v)}
-            icon={<Key className="w-3 h-3" />}
-            hasExisting={!!existingKeys?.aiApiKey}
+            icon={<Key className="w-3.5 h-3.5 text-text-muted" />}
+            masked={existingKeys.aiApiKey}
+            onEdit={() => setEditingKey('ai')}
           />
-        </div>
+        )}
 
-        {/* Submit */}
-        <Button
-          type="submit"
-          size="lg"
-          className="w-full"
-          isLoading={isSubmitting}
-        >
-          {!isSubmitting && <Save className="w-4 h-4" />}
-          {!isSubmitting && (hasKeys ? 'Update API Keys' : 'Save API Keys')}
-        </Button>
-      </form>
+        {/* not saved yet */}
+        {!existingKeys?.aiApiKey && editingKey !== 'ai' && (
+          <div className="flex items-center justify-between py-2">
+            <p className="text-xs text-text-dim italic">No key saved yet</p>
+            <button onClick={() => setEditingKey('ai')}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent-blue/10 border border-accent-blue/20 text-xs text-accent-blue-bright hover:bg-accent-blue/20 transition-all">
+              <Key className="w-3 h-3" /> Add Key
+            </button>
+          </div>
+        )}
+
+        {/* inline edit form */}
+        {editingKey === 'ai' && (
+          <AIEditForm
+            defaultProvider={existingKeys?.aiProvider ?? 'openai'}
+            onSave={handleSaveAI}
+            onCancel={() => setEditingKey(null)}
+          />
+        )}
+      </div>
+
+      {/* All saved indicator */}
+      {hasKeys && (
+        <div className="flex items-center justify-center gap-2 text-xs text-text-dim py-2">
+          <ShieldCheck className="w-3.5 h-3.5 text-accent-emerald" />
+          All credentials saved and encrypted
+        </div>
+      )}
     </div>
   );
 }
