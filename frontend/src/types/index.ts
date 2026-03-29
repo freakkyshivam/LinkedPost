@@ -83,3 +83,9 @@ export interface PaginatedResponse<T> {
   page: number;
   limit: number;
 }
+
+export interface session {
+ device: string,   
+      ip: string,
+      started: string,
+}

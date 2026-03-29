@@ -5,7 +5,7 @@ import type { StringValue } from 'ms';
 import db from '../../db/db.js';
 import { sessions } from '../../db/schema/session_schema.js';
  import type { Request, Response } from 'express';
- import type { InferSelectModel } from 'drizzle-orm';
+ import { eq, type InferSelectModel } from 'drizzle-orm';
 import crypto from 'node:crypto'
  export type IUser = InferSelectModel<typeof users>;
 
@@ -29,29 +29,36 @@ export const generateSid = ()=>{
     return crypto.randomBytes(32).toString('hex')
 }
 
- export const saveSessions = async (user : IUser, req:Request, res : Response)=>{
-    const access_token = generateAccessToken(user.id, user.email);
-    const refresh_token = generateRefreshToken(user.id);
-    const sid = generateSid();
+export const saveSessions = async (user: IUser, req: Request, res: Response) => {
+  const [existingSession] = await db
+    .select()
+    .from(sessions)
+    .where(eq(sessions.user_id, user.id));
 
-    const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+  if (existingSession) {
+    return { hasActiveSession: true, session: existingSession }
+  }
 
-    const [session] = await db.insert(sessions).values({
-        sid,
-        user_id : user.id,
-        refresh_token : refresh_token,
-        expires_at : expiresAt,
-        user_agent : req.headers['user-agent'],
-        ip : req.ip
-    }).returning();
+  const access_token = generateAccessToken(user.id, user.email);
+  const refresh_token = generateRefreshToken(user.id);
+  const sid = generateSid();
+  const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
 
-    if(!session){
-  throw new Error('Failed to create session')  
+  const [session] = await db.insert(sessions).values({
+    sid,
+    user_id: user.id,
+    refresh_token,
+    expires_at: expiresAt,
+    user_agent: req.headers['user-agent'],
+    ip: req.ip
+  }).returning();
+
+  if (!session) throw new Error('Failed to create session');
+
+  saveCookies(req, res, access_token, session.sid)
+
+  return { hasActiveSession: false, session }  
 }
-
-    saveCookies(req, res, access_token, session.sid)
-    
- }
 
  export const saveCookies = async (req : Request, res : Response, access_token : string, sid : string)=>{
     try {

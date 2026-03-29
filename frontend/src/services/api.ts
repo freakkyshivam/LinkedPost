@@ -53,6 +53,7 @@ api.interceptors.response.use(
           queue.forEach(({ reject }) => reject(refreshError));
           queue = [];
           window.location.href = "/";
+          
           return;
         }
       }

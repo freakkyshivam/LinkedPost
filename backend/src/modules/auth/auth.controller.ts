@@ -80,7 +80,14 @@ export const googleCallback = async (req: Request, res: Response) => {
         data.id ?? undefined,
       );
       if (!user) return;
-      await saveSessions(user, req, res);
+      const result = await saveSessions(user, req, res);
+
+      if(result?.hasActiveSession){
+        req.session.pendingUserId = user.id
+        req.session.save((resolve)=>req.session.save(resolve));
+        return res.redirect(`${clientUrl}/auth/active-session`)
+      }
+
       return res.redirect(`${clientUrl}/dashboard`);
     }
   } catch (error) {
@@ -170,10 +177,70 @@ export const refreshToken = async (req: Request, res: Response) => {
 
 export const logout = async (req: Request, res: Response) => {
   await db.delete(sessions).where(eq(sessions.sid, req?.cookies?.sid));
-  
+
   req.session.destroy(() => {
     res.clearCookie("sid");
     res.clearCookie("access_token");
     res.redirect("/");
   });
+};
+
+ 
+export const getActiveSession = async (req: Request, res: Response) => {
+  const userId = req?.session?.pendingUserId;
+  
+  
+  if (!userId) {
+      return res.status(403).json({ success: false, msg: 'No pending login' });  
+    }
+
+  const [session] = await db
+    .select()
+    .from(sessions)
+    .where(eq(sessions.user_id, userId))
+    .limit(1);
+
+  if (!session) {
+    return res.status(404).json({ success: false, msg: 'No active session found' });
+  }
+ 
+  
+  return res.json({
+    success: true,
+    data: {
+      device: session.user_agent,   
+      ip: session.ip,
+      started: session.created_at,
+    }
+  });
+};
+ 
+ export const terminateOther = async (req: Request, res: Response) => {
+  try {
+    const userId = req.session.pendingUserId;
+
+     if (!userId) {
+      return res.status(403).json({ success: false, msg: 'No pending login' });  
+    }
+
+   
+    await db.delete(sessions).where(eq(sessions.user_id, userId));
+
+    const [user] = await db.select().from(users).where(eq(users.id, userId));
+
+    if (!user) {
+      return res.status(404).json({ success: false, msg: 'User not found' });
+    }
+
+    delete req.session.pendingUserId;
+
+    
+    await saveSessions(user, req, res);
+ 
+    return res.redirect(`${env.CLIENT_URL}/dashboard`);
+
+  } catch (error) {
+    console.error('terminateOther error:', error);
+    return res.status(500).json({ success: false, msg: 'Internal server error' });
+  }
 };

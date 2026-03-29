@@ -6,6 +6,6 @@ declare module 'express-session' {
     user: any;
     accessToken: string;
     refreshToken: string;
-     pendingOrgId?: string;
+     pendingUserId?: string;
   }
 }

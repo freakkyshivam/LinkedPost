@@ -1,5 +1,6 @@
 import axios from "axios";
 import api from "./api";
+import { session } from "@/types";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:3000";
 
@@ -47,4 +48,24 @@ export const authService = {
     const user = await this.getSession();
     return user !== null;
   },
+
+  async getActiveSession() : Promise<session | null> {
+    try {
+      const {data} = await api.get('/api/auth/active-session',{withCredentials : true});
+     
+      
+      return data.data;
+    } catch (error) {
+      console.error(error);
+      return null;
+    }
+  },
+
+  async terminateOtherSession(){
+    try {
+      const {data} = await api.post('/api/auth/terminate-other',{}, {withCredentials : true})
+    } catch (error) {
+      console.error(error)
+    }
+  }
 };

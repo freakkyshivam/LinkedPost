@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { authService, type AuthUser } from '../services/authService';
+import { session } from '@/types';
 
 interface AuthContextValue {
   user: AuthUser | null;
@@ -8,6 +9,7 @@ interface AuthContextValue {
   redirectToGoogle: () => void;
   redirectToLinkedIn: () => void;
   logout: () => Promise<void>;
+ 
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -31,6 +33,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await authService.logout();
   };
 
+  
+
   return (
     <AuthContext.Provider value={{
       user,
@@ -39,6 +43,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       redirectToGoogle,
       redirectToLinkedIn,
       logout,
+      
     }}>
       {isLoading ? null : children}
     </AuthContext.Provider>
