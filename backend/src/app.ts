@@ -54,7 +54,7 @@ app.get('/', (req, res)=>{
 app.get('/test', async (req, res)=>{
   
 const p = prompt("Backend development",2,"#60Backend","Beginner","developer/student");
-const respons = await generateContentUsingGemini(p,"AIzaSyBncNhJSLxX78MBnvwgVa7Vc5fzqkT2Z4k")
+const respons = await generateContentUsingGemini(p,"")
     res.json({
       respons
     })
