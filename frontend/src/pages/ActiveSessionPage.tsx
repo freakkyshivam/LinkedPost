@@ -10,15 +10,11 @@ export function ActiveSessionPage() {
   
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
-  
-
   const [activeSession, setActiveSession] = useState<session | null>(null);
 
   const fetchSession = async ()=>{
     try {
       const res = await authService.getActiveSession();
-
-      
       setActiveSession(res)
     } catch (error) {
       console.error(error);

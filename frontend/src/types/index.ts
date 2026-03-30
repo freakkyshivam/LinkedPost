@@ -28,6 +28,25 @@ export interface CreateTopicPayload {
   expiry_till : number
 }
 
+// Scheduler Types
+export interface TopicSchedule {
+  id: string;
+  topicId: string;
+  topicName: string;
+  frequency: 'daily' | 'weekly' | 'custom';
+  time: string; // e.g., '09:00'
+  daysOfWeek?: number[]; // 0-6 for Sunday-Saturday if weekly/custom
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface CreateSchedulePayload {
+  topicId: string;
+  frequency: 'daily' | 'weekly' | 'custom';
+  time: string;
+  daysOfWeek?: number[];
+}
+
 // Post Types
 export type PostStatus = 'posted' | 'pending' | 'failed';
 

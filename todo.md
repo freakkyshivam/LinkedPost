@@ -79,12 +79,12 @@
 - [x] `crypto.test.ts` (encrypt, decrypt, maskKey)
 - [x] `auth.routes.test.ts` (Google redirect)
 - [x] `validators.test.ts` (KeysValidators, topicValidators)
-- [ ] `requireToken.test.ts`
-  - [ ] No token → 401
-  - [ ] No sid → 401
-  - [ ] Expired token → 401
-  - [ ] Invalid token → 401
-  - [ ] Valid token + session → passes
+- [x] `requireToken.test.ts`
+  - [x] No token → 401
+  - [x] No sid → 401
+  - [x] Expired token → 401
+  - [x] Invalid token → 401
+  - [x] Valid token + session → passes
 - [ ] `keys.routes.test.ts`
   - [ ] No token → 401
   - [ ] Wrong AI key prefix → 400

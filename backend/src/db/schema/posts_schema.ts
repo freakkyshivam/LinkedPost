@@ -17,6 +17,8 @@ export const posts = pgTable("posts", {
 
     posted_at : timestamp("posted_at", {withTimezone : true}).notNull(),
 
+    schedule_time : timestamp("schedult_time", {withTimezone :true}).notNull(),
+
     status : statusEnum("post_status").notNull().default("pending"),
 
     created_at : timestamp("created_at", {withTimezone : true}).defaultNow(),

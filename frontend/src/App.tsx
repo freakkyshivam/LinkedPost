@@ -11,6 +11,7 @@ import { LoginPage } from './pages/LoginPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { TopicsPage } from './pages/TopicsPage';
 import { PostsPage } from './pages/PostsPage';
+import { SchedulerPage } from './pages/SchedulerPage';
 import { APIKeysPage } from './pages/APIKeysPage';
 import { Navbar } from './components/Navbar';
 
@@ -40,6 +41,7 @@ export default function App() {
               <Route element={<DashboardLayout />}>
                 <Route path="/dashboard" element={<DashboardPage />} />
                 <Route path="/dashboard/topics" element={<TopicsPage />} />
+                <Route path="/dashboard/scheduler" element={<SchedulerPage />} />
                 <Route path="/dashboard/posts" element={<PostsPage />} />
                 <Route path="/dashboard/keys" element={<APIKeysPage />} />
               </Route>
