@@ -29,7 +29,7 @@ import { eq } from 'drizzle-orm';
     if(!session){
         return res.status(401).json({
             success : false,
-            msg : "Np session found"
+            msg : "No session found"
         })
     }
 

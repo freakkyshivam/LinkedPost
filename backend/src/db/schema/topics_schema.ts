@@ -7,6 +7,8 @@ export const topics = pgTable("topics",{
 
     topic_name : varchar("topic_name").notNull(),
 
+    series_name : varchar("series_name").notNull(),
+    
     user_id: uuid("user_id").references(()=> users.id).notNull(),
 
     expiry_till : timestamp("expiry_till").notNull(),

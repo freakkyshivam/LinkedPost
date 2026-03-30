@@ -1,4 +1,6 @@
 import express from 'express'
+import type { Request, Response, NextFunction } from 'express'
+
  import 'dotenv/config'
 import cors from 'cors'
 import authRouter from './modules/auth/auth.route.js'
@@ -7,6 +9,9 @@ import session from 'express-session'
 import cookieParser from 'cookie-parser';
 import userRouter from './modules/user/routes/user.routes.js'
 import { env } from './config/env.js';
+
+import { prompt } from './modules/automation/constant/content-prompt.js'
+import generateContentUsingGemini from './modules/automation/service/ai/content-generartion.service.js'
 
 const app = express();
 
@@ -45,6 +50,33 @@ app.use('/api/user',userRouter)
 
 app.get('/', (req, res)=>{
     res.send("Server is running")
+})
+app.get('/test', async (req, res)=>{
+  
+const p = prompt("Backend development",2,"#60Backend","Beginner","developer/student");
+const respons = await generateContentUsingGemini(p,"AIzaSyBncNhJSLxX78MBnvwgVa7Vc5fzqkT2Z4k")
+    res.json({
+      respons
+    })
+})
+
+app.get('/test-error', (req, res, next) => {
+  next(new Error('Test error'))  // manually trigger error handler
+})
+
+app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
+  console.error('─────────────────────────────────')
+  console.error('🔴 Error:', err.message)
+  console.error('📍 Route:', req.method, req.originalUrl)
+  console.error('📦 Body:', req.body)
+  console.error('🔑 User:', (req as any).user?.id ?? 'unauthenticated')
+  console.error('📚 Stack:', err.stack)
+  console.error('─────────────────────────────────')
+
+  return res.status(500).json({
+    success: false,
+    msg: err.message ?? 'Internal server error',
+  })
 })
  
 

@@ -10,19 +10,22 @@ import {
   refreshToken,
 } from "./auth.controller.js";
 
+import { asyncHandler } from "../../shared/utils/asyncHandler.js";
+
 const router = express.Router();
 
-router.get("/google", initiateGoogle);
-router.get("/google/callback", googleCallback);
+ 
+router.get("/google", initiateGoogle);                           
+router.get("/google/callback", asyncHandler(googleCallback));
 
-router.get("/linkedin", initiateLinkedIn);
-router.get("/linkedin/callback", linkedinCallback);
+router.get("/linkedin", initiateLinkedIn);                      
+router.get("/linkedin/callback", asyncHandler(linkedinCallback));
 
-router.get("/logout", logout);
+router.get("/logout", asyncHandler(logout));
 
-router.get("/active-session", getActiveSession);
-router.post("/terminate-other", terminateOther);
+router.get("/active-session", asyncHandler(getActiveSession));
+router.post("/terminate-other", asyncHandler(terminateOther));
 
-router.post("/refresh", refreshToken);
+router.post("/refresh", asyncHandler(refreshToken));
 
 export default router;

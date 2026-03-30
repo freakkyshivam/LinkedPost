@@ -96,9 +96,16 @@ export const googleCallback = async (req: Request, res: Response) => {
   }
 };
 
-export const linkedinCallback = (req: Request, res: Response) => {};
 
-export const initiateLinkedIn = (req: Request, res: Response) => {};
+export const initiateLinkedIn = (req: Request, res: Response) => {
+  
+};
+
+export const linkedinCallback = async (req: Request, res: Response) => {
+  
+};
+
+
 
 export const refreshToken = async (req: Request, res: Response) => {
   try {
@@ -216,7 +223,7 @@ export const getActiveSession = async (req: Request, res: Response) => {
 };
  
  export const terminateOther = async (req: Request, res: Response) => {
-  try {
+   
     const userId = req.session.pendingUserId;
 
      if (!userId) {
@@ -239,8 +246,4 @@ export const getActiveSession = async (req: Request, res: Response) => {
  
     return res.redirect(`${env.CLIENT_URL}/dashboard`);
 
-  } catch (error) {
-    console.error('terminateOther error:', error);
-    return res.status(500).json({ success: false, msg: 'Internal server error' });
-  }
 };

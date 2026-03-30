@@ -1,21 +1,31 @@
-import express from 'express'
-import { addTopic,getAllTopics,deleteTopic } from '../controller/topic.controller.js';
-import { addKeys,getApiKey, updateKey } from '../controller/keys.controller.js';
-import { getMe } from '../controller/user.controller.js';
-import { requireToken } from '../../../shared/middlewares/auth.middleware.js';
+import express from "express";
+import {
+  addTopic,
+  getAllTopics,
+  deleteTopic,
+} from "../controller/topic.controller.js";
+import {
+  addKeys,
+  getApiKey,
+  updateKey,
+} from "../controller/keys.controller.js";
+import { getMe } from "../controller/user.controller.js";
+import { requireToken } from "../../../shared/middlewares/auth.middleware.js";
+
+import { asyncHandler } from "../../../shared/utils/asyncHandler.js";
 
 const router = express.Router();
 
-router.get('/me', requireToken, getMe);
+router.get("/me", requireToken, asyncHandler(getMe));
 
 // topics routes
-router.post('/topics', requireToken, addTopic)
-router.get('/topics', requireToken, getAllTopics);
-router.delete('/topics/:id', requireToken, deleteTopic);
+router.post("/topics", requireToken, asyncHandler(addTopic));
+router.get("/topics", requireToken, asyncHandler(getAllTopics));
+router.delete("/topics/:id", requireToken, asyncHandler(deleteTopic));
 
 //keys routes
-router.post('/keys',requireToken,addKeys);
-router.get('/keys',requireToken,getApiKey);
-router.patch('/keys',requireToken,updateKey);
+router.post("/keys", requireToken, asyncHandler(addKeys));
+router.get("/keys", requireToken, asyncHandler(getApiKey));
+router.patch("/keys", requireToken, asyncHandler(updateKey));
 
 export default router;
