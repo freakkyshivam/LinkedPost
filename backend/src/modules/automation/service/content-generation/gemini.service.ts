@@ -34,7 +34,6 @@ export default async function generateContentUsingGemini(prompt : string, key : 
   let fileIndex = 0;
   let arr=[]
   for await (const chunk of response) {
-    console.log(chunk.text);
     arr.push(chunk.text)
   }
   return arr;

@@ -11,8 +11,9 @@ import userRouter from './modules/user/routes/user.routes.js'
 import { env } from './config/env.js';
 
 import { prompt } from './modules/automation/constant/content-prompt.js'
-import generateContentUsingGemini from './modules/automation/service/ai/content-generartion.service.js'
-
+import generateContentUsingGemini from './modules/automation/service/content-generation/gemini.service.js'
+import generateContentUsingOpenai from './modules/automation/service/content-generation/openai.service.js'
+import generateContentUsingClaude from './modules/automation/service/content-generation/claude.service.js'
 const app = express();
 
 
@@ -51,10 +52,30 @@ app.use('/api/user',userRouter)
 app.get('/', (req, res)=>{
     res.send("Server is running")
 })
-app.get('/test', async (req, res)=>{
+
+app.get('/test-gemini', async (req, res)=>{
   
 const p = prompt("Backend development",2,"#60Backend","Beginner","developer/student");
-const respons = await generateContentUsingGemini(p,"")
+const respons = await generateContentUsingGemini(p,process.env.GEMINI_TEST_KEY!)
+    res.json({
+      respons
+    })
+})
+
+ 
+app.get('/test-openai', async (req, res)=>{
+  
+const p = prompt("Backend development",2,"#60Backend","Beginner","developer/student");
+const respons = await generateContentUsingOpenai(p,process.env.OPENAI_TEST_KEY!)
+    res.json({
+      respons
+    })
+})
+
+app.get('/test-claude', async (req, res)=>{
+  
+const p = prompt("Backend development",2,"#60Backend","Beginner","developer/student");
+const respons = await generateContentUsingClaude(p,process.env.CLAUDE_TEST_KEY!)
     res.json({
       respons
     })

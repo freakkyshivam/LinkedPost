@@ -17,6 +17,7 @@
     "test:run": "vitest run"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.80.0",
     "@google/genai": "^1.47.0",
     "axios": "^1.13.6",
     "cookie-parser": "^1.4.7",
@@ -31,6 +32,7 @@
     "mime": "^4.1.0",
     "node-cron": "^4.2.1",
     "nodemon": "^3.1.14",
+    "openai": "^6.33.0",
     "pg": "^8.20.0",
     "postgres": "^3.4.8",
     "zod": "^4.3.6"
