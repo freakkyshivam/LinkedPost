@@ -11,6 +11,7 @@ import userRouter from './modules/user/routes/user.routes.js'
 import { env } from './config/env.js';
 // src/app.ts
 import './config/redis.js'  
+import './modules/automation/queue/worker.js'
 
 const app = express();
 
