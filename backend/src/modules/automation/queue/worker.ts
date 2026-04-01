@@ -1,5 +1,8 @@
 import { Worker, type Job } from "bullmq";
 import redis from "../../../config/redis.js";
+import { generateContent } from '../service/ai/content-generation.service.js'
+import db from '../../../db/db.js'
+import { posts } from '../../../db/index.js'
 
 export interface PostJobData {
   userId: string
@@ -8,16 +11,27 @@ export interface PostJobData {
   aiProvider: string
   encryptedAiKey: string
   encryptedLinkedinKey: string
+  seriesName : string,
+  dayNumber : number
 }
 
 const worker = new Worker('post-generation', async (job : Job<PostJobData>)=>{
-    console.log(`🔄 Processing job ${job.id} for topic: ${job.data.topicName}`)
+    const { userId, topicId, topicName, aiProvider, encryptedAiKey, seriesName, dayNumber } = job.data
 
-   // steps will go here:
-  // 1. decrypt keys
-  // 2. generate content
-  // 3. publish to LinkedIn
-  // 4. save post to DB
+  console.log(`🔄 Generating post for topic: ${topicName}`)
+
+  // 1. generate content
+  const content = await generateContent(topicName,seriesName,dayNumber, aiProvider, encryptedAiKey, userId)
+
+  // 2. save to DB as pending
+  await db.insert(posts).values({
+    user_id:  userId,
+    topic_id: topicId,
+    content,
+    status:   'pending',
+  })
+
+  console.log(`✅ Post generated for topic: ${topicName}`)
 
 
 },{connection : redis});
