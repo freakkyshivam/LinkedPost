@@ -12,7 +12,7 @@ import { env } from './config/env.js';
 // src/app.ts
 import './config/redis.js'  
 import './modules/automation/queue/worker.js'
-
+import { startSchedular } from './modules/automation/schedular/schedular.service.js'
 const app = express();
 
 
@@ -74,5 +74,6 @@ app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
   })
 })
  
+startSchedular();
 
 export default app

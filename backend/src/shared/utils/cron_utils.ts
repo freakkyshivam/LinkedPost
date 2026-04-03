@@ -30,19 +30,47 @@ export const toHumanReadable = (option: ScheduleOption): string => {
   return map[option]
 }
 
-export const getNextRunTime = (cronExpression: string): Date => {
-  const now = new Date()
-  const parts = cronExpression.split(' ')  // "0 9 * * *" → ["0", "9", "*", "*", "*"]
-
-  const minute = parts[0] !== '*' ? parseInt(parts[0]!) : now.getMinutes()
-  const hour   = parts[1] !== '*' ? parseInt(parts[1]!) : now.getHours()
-
+export const getNextRunTime = (
+  hour: number,
+  minute: number,
+  scheduleOption: string
+): Date => {
+  const now  = new Date()
   const next = new Date()
+
   next.setHours(hour, minute, 0, 0)
 
- 
-  if (next <= now) {
-    next.setDate(next.getDate() + 1)
+  switch (scheduleOption) {
+    case 'daily':
+      // if time passed today → tomorrow
+      if (next <= now) next.setDate(next.getDate() + 1)
+      break
+
+    case 'every_2_days':
+      // if time passed today → 2 days from now
+      if (next <= now) next.setDate(next.getDate() + 2)
+      else next.setDate(next.getDate() + 1)  // still add 1 since it hasn't run yet today
+      break
+
+    case 'weekly':
+      // next Monday
+      const daysUntilMonday = (8 - now.getDay()) % 7 || 7
+      next.setDate(now.getDate() + daysUntilMonday)
+      next.setHours(hour, minute, 0, 0)
+      break
+
+    case 'weekdays':
+      // next weekday (Mon-Fri)
+      next.setDate(next.getDate() + 1)
+      while (next.getDay() === 0 || next.getDay() === 6) {
+        next.setDate(next.getDate() + 1)  // skip Saturday and Sunday
+      }
+      next.setHours(hour, minute, 0, 0)
+      break
+
+    default:
+      // fallback — tomorrow
+      if (next <= now) next.setDate(next.getDate() + 1)
   }
 
   return next

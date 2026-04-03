@@ -41,7 +41,7 @@ export const setScheduler = async (req: Request, res: Response) => {
     }
 
     const cron_time = toCronExpression(schedule_option, hour, minute);
-    const nextRun = getNextRunTime(cron_time);
+    const nextRun = getNextRunTime(hour,minute,schedule_option);
 
     await db
       .insert(scheduler)
