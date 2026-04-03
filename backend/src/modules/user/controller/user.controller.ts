@@ -1,7 +1,8 @@
 import type { Request, Response } from 'express';
 import db from '../../../db/db.js';
-import { users } from '../../../db/index.js';
+import { scheduler, topics, users } from '../../../db/index.js';
 import { eq } from 'drizzle-orm';
+import { toHumanReadable } from '../../../shared/utils/cron_utils.js';
 
 export const getMe = async (req: Request, res: Response) => {
   try {
@@ -31,3 +32,42 @@ export const getMe = async (req: Request, res: Response) => {
     return res.status(500).json({ success: false, msg: 'Internal server error' });
   }
 };
+
+
+export const getAllSchedule = async (req : Request, res : Response)=>{
+  if(!req.user?.id){
+    return res.status(401).json({
+      success : false,
+      msg : "Unauthorized"
+    });
+  }
+
+  
+
+   const results = await db.
+   select({
+    id : scheduler.id,
+    topicId :topics.id,
+    topicName : topics.topic_name,
+    schedule_option : scheduler.schedule_option,
+    time : scheduler.next_run_time,
+    hour : scheduler.hour,
+    minute : scheduler.minute,
+    isActive : scheduler.is_active
+   }).
+   from(scheduler)
+   .leftJoin(topics,eq(topics.id, scheduler.topic_id))
+   .where(eq(scheduler.user_id, req.user.id));
+
+   if(results.length === 0){
+    return res.status(204).json({
+      success : true,
+      msg : "No schedular found"
+    });
+   }
+
+   return res.status(200).json({
+    success : true,
+    results
+   })
+}

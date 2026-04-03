@@ -9,7 +9,7 @@ import {
   getApiKey,
   updateKey,
 } from "../controller/keys.controller.js";
-import { getMe } from "../controller/user.controller.js";
+import { getAllSchedule, getMe } from "../controller/user.controller.js";
 import { requireToken } from "../../../shared/middlewares/auth.middleware.js";
 
 import { asyncHandler } from "../../../shared/utils/asyncHandler.js";
@@ -27,5 +27,8 @@ router.delete("/topics/:id", requireToken, asyncHandler(deleteTopic));
 router.post("/keys", requireToken, asyncHandler(addKeys));
 router.get("/keys", requireToken, asyncHandler(getApiKey));
 router.patch("/keys", requireToken, asyncHandler(updateKey));
+
+//schedular
+router.get('/schedule', requireToken, asyncHandler(getAllSchedule))
 
 export default router;

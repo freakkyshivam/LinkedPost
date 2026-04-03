@@ -42,26 +42,22 @@
 ---
 
 ## 🤖 AI Post Generation
-- [ ] Connect AI provider using user's saved key (Gemini / OpenAI / Claude)
-- [ ] Decrypt user's AI key before use
-- [ ] Build prompt using user's topics
-- [ ] Generate post content
-- [ ] Save generated post to DB (draft status)
-- [ ] `POST /api/user/posts/generate`
-- [ ] `GET  /api/user/posts`
-- [ ] `GET  /api/user/posts/:id`
-- [ ] `PATCH /api/user/posts/:id` (edit content)
-- [ ] `DELETE /api/user/posts/:id`
+- [x] Connect AI provider using user's saved key (Gemini / OpenAI / Claude)
+- [x] Decrypt user's AI key before use
+- [x] Build prompt using user's topics
+- [x] Generate post content
+- [x] Save generated post to DB (draft status)
+ 
 
 ---
 
 ## ⏰ Post Scheduling
-- [ ] Add `scheduled_at` field to posts table
-- [ ] User picks date/time to publish
-- [ ] Setup job scheduler (node-cron or BullMQ)
-- [ ] Scheduler checks every minute for due posts
-- [ ] `POST /api/user/posts/:id/schedule`
-- [ ] `DELETE /api/user/posts/:id/schedule` (unschedule)
+- [x] Add `scheduled_at` field to posts table
+- [x] User picks date/time to publish
+- [x] Setup job scheduler (node-cron or BullMQ)
+- [x] Scheduler checks every minute for due posts
+- [x] `POST /api/user/posts/:id/schedule`
+- [x] `DELETE /api/user/posts/:id/schedule` (unschedule)
 
 ---
 

@@ -7,7 +7,7 @@ export default async function generateContentUsingGemini(
   const ai = new GoogleGenAI({ apiKey: key })
 
   const response = await ai.models.generateContentStream({
-    model: 'gemini-2.0-flash',  // ✅ correct model
+    model: 'gemini-2.0-flash',  
     contents: [
       {
         role: 'user',

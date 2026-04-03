@@ -3,9 +3,10 @@ import type { TopicSchedule, CreateSchedulePayload } from '../types';
 
 export const schedulerService = {
   async getSchedules(): Promise<TopicSchedule[]> {
-    // Backend doesn't currently provide a route to fetch all schedules.
-    // Returning an empty array prevents UI failures until it's implemented.
-    return [];
+     const {data} = await api.get('/api/user/schedule');
+     console.log(data);
+     
+    return data.results;
   },
 
   async createSchedule(payload: CreateSchedulePayload): Promise<any> {
