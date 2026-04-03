@@ -82,3 +82,25 @@ export const setScheduler = async (req: Request, res: Response) => {
 };
 
 
+export const removeSchedule = async (req: Request, res: Response) => {
+
+    if(!req.user?.id){
+        return res.status(401).json({
+            success : false,
+            msg : "Unauthorized"
+        })
+    }
+
+  const topicId  = req.params['id'] as string;
+
+  await db.update(scheduler)
+    .set({ is_active: false })
+    .where(
+      and(
+        eq(scheduler.topic_id, topicId),
+        eq(scheduler.user_id, req.user.id)
+      )
+    )
+
+  return res.json({ success: true, msg: 'Schedule removed' })
+}
