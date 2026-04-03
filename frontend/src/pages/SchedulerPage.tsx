@@ -14,33 +14,18 @@ import type { TopicSchedule } from '../types';
 
 const schema = z.object({
   topicId: z.string().min(1, 'Please select a topic'),
-  frequency: z.enum(['daily', 'weekly', 'custom']),
+  schedule_option: z.enum(["daily", "every_2_days", "weekly", "weekdays"]),
   time: z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, 'Valid time required (HH:MM)'),
-  daysOfWeek: z.array(z.number()).optional(),
-}).refine(
-  (data) => {
-    if ((data.frequency === 'weekly' || data.frequency === 'custom') && (!data.daysOfWeek || data.daysOfWeek.length === 0)) {
-      return false;
-    }
-    return true;
-  },
-  {
-    message: 'Please select at least one day',
-    path: ['daysOfWeek']
-  }
-);
+});
 
 type FormValues = z.infer<typeof schema>;
 
-const DAYS_OF_WEEK = [
-  { value: 0, label: 'Sun' },
-  { value: 1, label: 'Mon' },
-  { value: 2, label: 'Tue' },
-  { value: 3, label: 'Wed' },
-  { value: 4, label: 'Thu' },
-  { value: 5, label: 'Fri' },
-  { value: 6, label: 'Sat' },
-];
+const SCHEDULE_LABELS: Record<string, string> = {
+  daily: 'Daily',
+  every_2_days: 'Every 2 Days',
+  weekly: 'Weekly',
+  weekdays: 'Weekdays'
+};
 
 export function SchedulerPage() {
   const { toast } = useToast();
@@ -60,14 +45,12 @@ export function SchedulerPage() {
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
-      frequency: 'daily',
+      schedule_option: 'daily',
       time: '09:00',
-      daysOfWeek: [],
     }
   });
 
-  const frequency = watch('frequency');
-  const selectedDays = watch('daysOfWeek') || [];
+  const schedule_option = watch('schedule_option');
 
   useEffect(() => {
     fetchData();
@@ -91,18 +74,39 @@ export function SchedulerPage() {
 
   const onSubmit = async (data: FormValues) => {
     try {
-      const newSchedule = await schedulerService.createSchedule({
+      const [hourStr, minuteStr] = data.time.split(':');
+      const hour = parseInt(hourStr, 10);
+      const minute = parseInt(minuteStr, 10);
+
+      await schedulerService.createSchedule({
         topicId: data.topicId,
-        frequency: data.frequency,
-        time: data.time,
-        daysOfWeek: data.frequency !== 'daily' ? data.daysOfWeek : undefined,
+        schedule_option: data.schedule_option,
+        hour,
+        minute
       });
 
-      setSchedules(prev => [...prev, newSchedule]);
+      const topicDetails = topics.find(t => t.id === data.topicId);
+
+      const newSchedule: TopicSchedule = {
+        id: data.topicId,
+        topicId: data.topicId,
+        topicName: topicDetails?.topic_name || 'Unknown Topic',
+        schedule_option: data.schedule_option,
+        time: data.time,
+        hour, 
+        minute,
+        isActive: true,
+      };
+
+      setSchedules(prev => {
+        // remove existing schedule for this topic so it acts like upsert locally
+        const existingRemoved = prev.filter(s => s.topicId !== data.topicId);
+        return [...existingRemoved, newSchedule];
+      });
+
       reset({
-        frequency: 'daily',
+        schedule_option: 'daily',
         time: '09:00',
-        daysOfWeek: [],
       });
       toast('Schedule created successfully', 'success');
     } catch (error) {
@@ -111,11 +115,12 @@ export function SchedulerPage() {
     }
   };
 
-  const handleToggle = async (id: string, currentState: boolean) => {
+  const handleToggle = async (id: string, currentState: boolean, schedule?: TopicSchedule) => {
     setTogglingId(id);
     try {
-      await schedulerService.toggleSchedule(id, !currentState);
-      setSchedules(prev => prev.map(s => s.id === id ? { ...s, isActive: !currentState } : s));
+      const newActiveState = !currentState;
+      await schedulerService.toggleSchedule(id, newActiveState, schedule);
+      setSchedules(prev => prev.map(s => s.id === id ? { ...s, isActive: newActiveState } : s));
       toast(currentState ? 'Schedule paused' : 'Schedule resumed', 'success');
     } catch (error) {
        toast('Failed to toggle schedule', 'error');
@@ -137,19 +142,7 @@ export function SchedulerPage() {
     }
   };
 
-  const toggleDay = (day: number) => {
-    if (selectedDays.includes(day)) {
-      setValue('daysOfWeek', selectedDays.filter(d => d !== day), { shouldValidate: true });
-    } else {
-      setValue('daysOfWeek', [...selectedDays, day].sort(), { shouldValidate: true });
-    }
-  };
-
-  const formatDays = (days?: number[]) => {
-    if (!days || days.length === 0) return '';
-    if (days.length === 7) return 'Every day';
-    return days.map(d => DAYS_OF_WEEK.find(day => day.value === d)?.label).join(', ');
-  };
+  // Removed days formatter since it's no longer needed
 
   return (
     <div className="max-w-4xl space-y-8">
@@ -180,15 +173,17 @@ export function SchedulerPage() {
               {errors.topicId && <p className="text-xs text-accent-red mt-1">{errors.topicId.message}</p>}
             </div>
 
-            {/* Frequency Select */}
+            {/* Schedule Option Select */}
             <div className="space-y-1.5 flex flex-col">
               <label className="text-sm font-medium text-text-primary">Frequency</label>
               <select
-                 {...register('frequency')}
+                 {...register('schedule_option')}
                  className="w-full flex h-10 w-full items-center justify-between rounded-lg border border-border-subtle bg-bg-base px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-accent-blue/50 focus:border-accent-blue/50 disabled:cursor-not-allowed disabled:opacity-50 appearance-none"
               >
                 <option value="daily">Daily</option>
-                <option value="weekly">Weekly / Custom Days</option>
+                <option value="every_2_days">Every 2 Days</option>
+                <option value="weekdays">Weekdays (Mon-Fri)</option>
+                <option value="weekly">Weekly</option>
               </select>
             </div>
           </div>
@@ -209,32 +204,8 @@ export function SchedulerPage() {
                {errors.time && <p className="text-[10px] text-accent-red leading-tight">{errors.time.message}</p>}
             </div>
 
-            {/* Days Selection (if weekly/custom) */}
-            {frequency !== 'daily' && (
-              <div className="space-y-1.5 flex-1 min-w-0">
-                 <label className="text-sm font-medium text-text-primary">Days of Week</label>
-                 <div className="flex gap-2 flex-wrap">
-                   {DAYS_OF_WEEK.map(day => {
-                     const isSelected = selectedDays.includes(day.value);
-                     return (
-                       <button
-                         key={day.value}
-                         type="button"
-                         onClick={() => toggleDay(day.value)}
-                         className={`h-10 px-3 md:px-4 rounded-lg text-sm font-medium transition-colors border ${
-                           isSelected 
-                             ? 'bg-accent-blue/10 text-accent-blue-bright border-accent-blue/30' 
-                             : 'bg-bg-base text-text-muted border-border-subtle hover:border-border-default hover:text-text-secondary'
-                         }`}
-                       >
-                         {day.label}
-                       </button>
-                     );
-                   })}
-                 </div>
-                 {errors.daysOfWeek && <p className="text-xs text-accent-red mt-1">{errors.daysOfWeek.message}</p>}
-              </div>
-            )}
+            {/* Empty spacer since Days Selection is removed */}
+            <div className="flex-1 min-w-0" />
           </div>
 
           <div className="pt-2 flex justify-end">
@@ -291,18 +262,12 @@ export function SchedulerPage() {
                   </div>
 
                   <div className="flex-1 min-w-0 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                     <div>
+                      <div>
                        <p className={`text-sm font-semibold truncate ${isPused ? 'text-text-secondary' : 'text-text-primary'}`}>
                          {schedule.topicName}
                        </p>
                        <div className="flex items-center gap-1.5 text-xs text-text-muted mt-1">
-                         <span className="capitalize">{schedule.frequency}</span>
-                         {schedule.frequency !== 'daily' && (
-                           <>
-                             <span>•</span>
-                             <span className="truncate">{formatDays(schedule.daysOfWeek)}</span>
-                           </>
-                         )}
+                         <span>{SCHEDULE_LABELS[schedule.schedule_option] || schedule.schedule_option}</span>
                        </div>
                      </div>
                      <div className="sm:flex sm:items-center">
@@ -315,7 +280,7 @@ export function SchedulerPage() {
 
                   <div className="flex items-center gap-2 ml-4">
                      <button
-                        onClick={() => handleToggle(schedule.id, schedule.isActive)}
+                        onClick={() => handleToggle(schedule.id, schedule.isActive, schedule)}
                         disabled={togglingId === schedule.id}
                         title={schedule.isActive ? "Pause schedule" : "Resume schedule"}
                         className={`w-9 h-9 flex items-center justify-center rounded-lg transition-all duration-150 border disabled:opacity-50 ${

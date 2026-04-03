@@ -8,8 +8,9 @@ import session from 'express-session'
  
 import cookieParser from 'cookie-parser';
 import userRouter from './modules/user/routes/user.routes.js'
+import schedularRouter from './modules/automation/routes/automation.routes.js'
 import { env } from './config/env.js';
-// src/app.ts
+ 
 import './config/redis.js'  
 import './modules/automation/queue/worker.js'
 import { startSchedular } from './modules/automation/schedular/schedular.service.js'
@@ -47,6 +48,7 @@ app.use(
 
 app.use('/api/auth', authRouter)
 app.use('/api/user',userRouter)
+app.use('/api/automation',schedularRouter)
 
 app.get('/', (req, res)=>{
     res.send("Server is running")

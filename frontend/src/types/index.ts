@@ -28,23 +28,24 @@ export interface CreateTopicPayload {
   expiry_till : number
 }
 
-// Scheduler Types
+export type ScheduleOption = "daily" | "every_2_days" | "weekly" | "weekdays";
+
 export interface TopicSchedule {
-  id: string;
+  id: string; // will just use topicId as the unique id on frontend
   topicId: string;
   topicName: string;
-  frequency: 'daily' | 'weekly' | 'custom';
+  schedule_option: ScheduleOption;
   time: string; // e.g., '09:00'
-  daysOfWeek?: number[]; // 0-6 for Sunday-Saturday if weekly/custom
+  hour: number;
+  minute: number;
   isActive: boolean;
-  createdAt: string;
 }
 
 export interface CreateSchedulePayload {
   topicId: string;
-  frequency: 'daily' | 'weekly' | 'custom';
-  time: string;
-  daysOfWeek?: number[];
+  schedule_option: ScheduleOption;
+  hour: number;
+  minute: number;
 }
 
 // Post Types
