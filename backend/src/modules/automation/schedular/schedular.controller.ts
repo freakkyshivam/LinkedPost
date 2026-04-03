@@ -1,0 +1,84 @@
+import type { Request, Response } from "express";
+import { scheduler } from "../../../db/schema/schedular_schema.js";
+import { topics } from "../../../db/index.js";
+import db from "../../../db/db.js";
+import {
+  toCronExpression,
+  getNextRunTime,
+  toHumanReadable
+} from "../../../shared/utils/cron_utils.js";
+
+import { eq, and } from "drizzle-orm";
+
+export const setScheduler = async (req: Request, res: Response) => {
+  try {
+    if (!req.user?.id) {
+      return res.status(401).json({
+        success: false,
+        msg: "Unauthorized",
+      });
+    }
+   const topicId = req.params['id'] as string
+
+    if (!topicId) {
+      return res.status(400).json({
+        success: false,
+        msg: "Topic id is required",
+      });
+    }
+
+    const { schedule_option, hour, minute } = req.body;
+
+    const validOptions = ["daily", "every_2_days", "weekly", "weekdays"];
+    if (!validOptions.includes(schedule_option)) {
+      return res
+        .status(400)
+        .json({ success: false, msg: "Invalid schedule option" });
+    }
+
+    if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+      return res.status(400).json({ success: false, msg: "Invalid time" });
+    }
+
+    const cron_time = toCronExpression(schedule_option, hour, minute);
+    const nextRun = getNextRunTime(cron_time);
+
+    await db
+      .insert(scheduler)
+      .values({
+        user_id: req.user.id,
+        topic_id: topicId,
+        cron_time,
+        schedule_option,
+        hour,
+        minute,
+        is_active: true,
+        next_run_time: nextRun,
+      })
+      .onConflictDoUpdate({
+        target: scheduler.topic_id,
+        set: {
+          cron_time,
+          schedule_option,
+          hour,
+          minute,
+          is_active: true,
+          next_run_time: nextRun,
+        },
+      });
+
+      return res.json({
+    success: true,
+    msg: 'Schedule set',
+    data: {
+      schedule: toHumanReadable(schedule_option),   
+      time: `${hour}:${minute.toString().padStart(2, '0')}`,   
+      next_run: nextRun,
+    }
+  })
+  } catch (error) {
+    console.error("❌ Set schedular error ", error);
+  }
+};
+
+
