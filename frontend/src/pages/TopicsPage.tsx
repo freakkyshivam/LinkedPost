@@ -58,8 +58,10 @@ export function TopicsPage() {
       
       reset();
       toast('Topic added successfully', 'success');
+      await loadTopics();
     } catch(error) {
       console.error("Topic add error ",error);
+      toast('Failed to add topic', 'error');
     }
   };
 
@@ -86,18 +88,18 @@ export function TopicsPage() {
   ];
 
   return (
-    <div className="max-w-3xl space-y-8">
+    <div className="max-w-3xl space-y-6 sm:space-y-8">
       {/* Header */}
       <div className="animate-fade-in">
-        <h1 className="font-display text-xl font-bold text-text-primary mb-1">Topics</h1>
-        <p className="text-sm text-text-muted">Define content categories for your AI-generated posts.</p>
+        <h1 className="font-display text-lg sm:text-xl font-bold text-text-primary mb-1">Topics</h1>
+        <p className="text-xs sm:text-sm text-text-muted">Define content categories for your AI-generated posts.</p>
       </div>
 
       {/* Add form */}
      <div className="animate-slide-up opacity-0" style={{ animationFillMode: 'forwards', animationDelay: '100ms' }}>
-  <form onSubmit={handleSubmit(onSubmit)} className="bg-bg-surface border border-border-subtle rounded-xl p-5">
-    <p className="text-xs font-semibold text-text-secondary uppercase tracking-wider mb-4">Add New Topic</p>
-    <div className="flex gap-3">
+  <form onSubmit={handleSubmit(onSubmit)} className="bg-bg-surface border border-border-subtle rounded-xl p-4 sm:p-5">
+    <p className="text-xs font-semibold text-text-secondary uppercase tracking-wider mb-3 sm:mb-4">Add New Topic</p>
+    <div className="flex flex-col sm:flex-row gap-3">
       <div className="flex-1">
         <Input
           placeholder="e.g. AI & Machine Learning, Leadership Tips..."
@@ -107,7 +109,7 @@ export function TopicsPage() {
       </div>
 
       {/* Days input */}
-      <div className="w-36">
+      <div className="w-full sm:w-36">
         <Input
           type="number"
           min={1}
@@ -122,14 +124,14 @@ export function TopicsPage() {
         />
       </div>
 
-      <Button type="submit" isLoading={isSubmitting} className="shrink-0">
+      <Button type="submit" isLoading={isSubmitting} className="shrink-0 w-full sm:w-auto">
         <Plus className="w-4 h-4" />
         Add
       </Button>
     </div>
 
     {/* Helper text */}
-    <p className="text-xs text-text-secondary mt-2">
+    <p className="text-[11px] sm:text-xs text-text-secondary mt-2">
       Posts for this topic will be generated for the next{' '}
       <span className="text-text-primary font-medium">
         {watch('expiry_till') ? `${watch('expiry_till')} day(s)` : 'N days'}
@@ -142,10 +144,10 @@ export function TopicsPage() {
       {/* Topics list */}
       <div className="animate-slide-up opacity-0" style={{ animationFillMode: 'forwards', animationDelay: '200ms' }}>
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-sm font-semibold text-text-secondary">
+          <h2 className="text-xs sm:text-sm font-semibold text-text-secondary">
             Your Topics
             {topics.length > 0 && (
-              <span className="ml-2 text-xs font-normal text-text-muted bg-bg-overlay border border-border-subtle px-2 py-0.5 rounded-full">
+              <span className="ml-2 text-[10px] sm:text-xs font-normal text-text-muted bg-bg-overlay border border-border-subtle px-2 py-0.5 rounded-full">
                 {topics.length}
               </span>
             )}
@@ -171,21 +173,21 @@ export function TopicsPage() {
               return (
                 <div
                   key={topic.id}
-                  className="group flex items-center gap-4 p-4 bg-bg-surface border border-border-subtle rounded-xl hover:border-border-default transition-all duration-150"
+                  className="group flex items-center gap-3 sm:gap-4 p-3 sm:p-4 bg-bg-surface border border-border-subtle rounded-xl hover:border-border-default transition-all duration-150"
                 >
-                  <div className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 ${colorClass}`}>
-                    <Hash className="w-4 h-4" />
+                  <div className={`w-8 h-8 sm:w-9 sm:h-9 rounded-lg border flex items-center justify-center shrink-0 ${colorClass}`}>
+                    <Hash className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-text-primary truncate">{topic.topic_name}</p>
-                    <p className="text-xs text-text-muted">
+                    <p className="text-xs sm:text-sm font-medium text-text-primary truncate">{topic.topic_name}</p>
+                    <p className="text-[10px] sm:text-xs text-text-muted">
                       {topic.post_count ?? 0} posts generated
                     </p>
-                     <p className="text-xs text-text-muted">
-                      Expired in {new Date(topic.expiry_till).toLocaleString()}
+                     <p className="text-[10px] sm:text-xs text-text-muted">
+                      Expires {new Date(topic.expiry_till).toLocaleDateString()}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="flex items-center gap-2 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
                     <button
                       onClick={() => handleDelete(topic.id, topic.topic_name)}
                       disabled={deletingId === topic.id}

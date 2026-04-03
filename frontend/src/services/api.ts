@@ -52,9 +52,11 @@ api.interceptors.response.use(
           isRefreshing = false;
           queue.forEach(({ reject }) => reject(refreshError));
           queue = [];
-          window.location.href = "/";
+          if (window.location.pathname !== "/login" && window.location.pathname !== "/") {
+            window.location.href = "/login";
+          }
           
-          return;
+          return Promise.reject(refreshError);
         }
       }
 

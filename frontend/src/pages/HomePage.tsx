@@ -88,14 +88,14 @@ export function HomePage() {
           </div>
 
           {/* Main Heading */}
-          <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold text-text-primary leading-tight mb-6 animate-slide-up">
+          <h1 className="font-display text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold text-text-primary leading-tight mb-6 animate-slide-up">
             Grow Your LinkedIn
             <br />
             <span className="text-gradient">On Autopilot</span>
           </h1>
 
           {/* Subtitle */}
-          <p className="text-base sm:text-lg text-text-muted max-w-2xl mx-auto mb-10 leading-relaxed animate-slide-up opacity-0" style={{ animationDelay: "100ms", animationFillMode: "forwards" }}>
+          <p className="text-sm sm:text-base md:text-lg text-text-muted max-w-2xl mx-auto mb-8 sm:mb-10 leading-relaxed animate-slide-up opacity-0 px-2" style={{ animationDelay: "100ms", animationFillMode: "forwards" }}>
             Generate engaging, AI-crafted posts tailored to your topics.
             Schedule and publish to LinkedIn automatically — 
             all from one beautiful dashboard.
@@ -117,20 +117,20 @@ export function HomePage() {
           </div>
 
           {/* Social proof mini bar */}
-          <div className="flex items-center justify-center gap-6 mt-14 animate-slide-up opacity-0" style={{ animationDelay: "400ms", animationFillMode: "forwards" }}>
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-accent-emerald" />
-              <span className="text-xs text-text-muted">No credit card required</span>
-            </div>
-            <div className="w-px h-4 bg-border-subtle" />
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-accent-emerald" />
-              <span className="text-xs text-text-muted">Set up in 2 minutes</span>
+          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-6 mt-10 sm:mt-14 animate-slide-up opacity-0" style={{ animationDelay: "400ms", animationFillMode: "forwards" }}>
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-accent-emerald" />
+              <span className="text-[11px] sm:text-xs text-text-muted">No credit card required</span>
             </div>
             <div className="w-px h-4 bg-border-subtle hidden sm:block" />
-            <div className="hidden sm:flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-accent-emerald" />
-              <span className="text-xs text-text-muted">Cancel anytime</span>
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-accent-emerald" />
+              <span className="text-[11px] sm:text-xs text-text-muted">Set up in 2 minutes</span>
+            </div>
+            <div className="w-px h-4 bg-border-subtle hidden sm:block" />
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-accent-emerald" />
+              <span className="text-[11px] sm:text-xs text-text-muted">Cancel anytime</span>
             </div>
           </div>
         </div>
@@ -293,40 +293,40 @@ export function HomePage() {
               </div>
 
               {/* Social Links */}
-              <div className="flex items-center justify-center sm:justify-start gap-3 mt-6 pt-6 border-t border-border-subtle sm:ml-[104px]">
+              <div className="grid grid-cols-2 sm:flex sm:items-center sm:justify-start gap-2 sm:gap-3 mt-6 pt-6 border-t border-border-subtle sm:ml-[104px]">
                 <a
                   href="https://github.com/freakkyshivam"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-bg-overlay border border-border-subtle text-text-muted hover:text-text-primary hover:border-border-default hover:bg-bg-elevated transition-all duration-200 group/link"
+                  className="flex items-center justify-center sm:justify-start gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-bg-overlay border border-border-subtle text-text-muted hover:text-text-primary hover:border-border-default hover:bg-bg-elevated transition-all duration-200 group/link"
                 >
                   <Github className="w-4 h-4 group-hover/link:text-text-primary" />
-                  <span className="text-xs font-medium">GitHub</span>
+                  <span className="text-[11px] sm:text-xs font-medium">GitHub</span>
                 </a>
                 <a
                   href="https://linkedin.com/in/freakkyshivam"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-bg-overlay border border-border-subtle text-text-muted hover:text-[#0A66C2] hover:border-[#0A66C2]/30 hover:bg-[#0A66C2]/5 transition-all duration-200 group/link"
+                  className="flex items-center justify-center sm:justify-start gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-bg-overlay border border-border-subtle text-text-muted hover:text-[#0A66C2] hover:border-[#0A66C2]/30 hover:bg-[#0A66C2]/5 transition-all duration-200 group/link"
                 >
                   <Linkedin className="w-4 h-4 group-hover/link:text-[#0A66C2]" />
-                  <span className="text-xs font-medium">LinkedIn</span>
+                  <span className="text-[11px] sm:text-xs font-medium">LinkedIn</span>
                 </a>
                 <a
                   href="https://freakkyshivam.in"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-bg-overlay border border-border-subtle text-text-muted hover:text-accent-emerald hover:border-accent-emerald/30 hover:bg-accent-emerald/5 transition-all duration-200 group/link"
+                  className="flex items-center justify-center sm:justify-start gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-bg-overlay border border-border-subtle text-text-muted hover:text-accent-emerald hover:border-accent-emerald/30 hover:bg-accent-emerald/5 transition-all duration-200 group/link"
                 >
                   <Globe className="w-4 h-4 group-hover/link:text-accent-emerald" />
-                  <span className="text-xs font-medium">Portfolio</span>
+                  <span className="text-[11px] sm:text-xs font-medium">Portfolio</span>
                 </a>
                 <a
                   href="mailto:skc722768@gmail.com"
-                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-bg-overlay border border-border-subtle text-text-muted hover:text-accent-amber hover:border-accent-amber/30 hover:bg-accent-amber/5 transition-all duration-200 group/link"
+                  className="flex items-center justify-center sm:justify-start gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-bg-overlay border border-border-subtle text-text-muted hover:text-accent-amber hover:border-accent-amber/30 hover:bg-accent-amber/5 transition-all duration-200 group/link"
                 >
                   <Mail className="w-4 h-4 group-hover/link:text-accent-amber" />
-                  <span className="text-xs font-medium">Email</span>
+                  <span className="text-[11px] sm:text-xs font-medium">Email</span>
                 </a>
               </div>
             </div>

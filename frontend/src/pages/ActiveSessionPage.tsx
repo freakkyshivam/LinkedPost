@@ -24,7 +24,7 @@ export function ActiveSessionPage() {
  
  useEffect(()=>{
   fetchSession()
- })
+ }, [])
   
   const device = activeSession?.device || 'Chrome • Windows';
   const ip = activeSession?.ip || '192.168.1.1';
@@ -85,10 +85,10 @@ export function ActiveSessionPage() {
 
           {/* Heading — centered, full-width */}
           <div className="text-center mb-12 animate-slide-up">
-            <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-text-primary leading-tight mb-4">
+            <h1 className="font-display text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold text-text-primary leading-tight mb-4">
               Session Already Active
             </h1>
-            <p className="text-base sm:text-lg text-text-muted leading-relaxed max-w-lg mx-auto">
+            <p className="text-sm sm:text-base md:text-lg text-text-muted leading-relaxed max-w-lg mx-auto">
               Your account is currently in use on another device. You can end that session and continue here.
             </p>
           </div>

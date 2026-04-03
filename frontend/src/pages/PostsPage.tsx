@@ -81,28 +81,28 @@ export function PostsPage() {
   };
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="max-w-3xl space-y-5 sm:space-y-6">
       {/* Header */}
       <div className="animate-fade-in">
-        <h1 className="font-display text-xl font-bold text-text-primary mb-1">Posts</h1>
-        <p className="text-sm text-text-muted">Your LinkedIn post history and scheduled content.</p>
+        <h1 className="font-display text-lg sm:text-xl font-bold text-text-primary mb-1">Posts</h1>
+        <p className="text-xs sm:text-sm text-text-muted">Your LinkedIn post history and scheduled content.</p>
       </div>
 
       {/* Filter tabs */}
       <div className="animate-slide-up opacity-0" style={{ animationFillMode: 'forwards', animationDelay: '100ms' }}>
-        <div className="flex items-center gap-1 p-1 bg-bg-surface border border-border-subtle rounded-xl w-fit">
+        <div className="flex items-center gap-1 p-1 bg-bg-surface border border-border-subtle rounded-xl w-full sm:w-fit overflow-x-auto">
           {statusFilters.map(({ label, value }) => (
             <button
               key={value}
               onClick={() => setFilter(value)}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+              className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium transition-all whitespace-nowrap flex-1 sm:flex-none justify-center ${
                 filter === value
                   ? 'bg-bg-elevated border border-border-default text-text-primary shadow-sm'
                   : 'text-text-muted hover:text-text-secondary'
               }`}
             >
               {label}
-              <span className={`text-[10px] px-1.5 py-0.5 rounded-md ${
+              <span className={`text-[10px] px-1 sm:px-1.5 py-0.5 rounded-md ${
                 filter === value ? 'bg-accent-blue/10 text-accent-blue-bright' : 'bg-bg-overlay text-text-dim'
               }`}>
                 {counts[value]}
@@ -153,31 +153,31 @@ function PostCard({ post, index }: { post: Post; index: number }) {
 
   return (
     <div
-      className="bg-bg-surface border border-border-subtle rounded-xl p-5 hover:border-border-default transition-all duration-150 animate-slide-up opacity-0"
+      className="bg-bg-surface border border-border-subtle rounded-xl p-4 sm:p-5 hover:border-border-default transition-all duration-150 animate-slide-up opacity-0"
       style={{ animationFillMode: 'forwards', animationDelay: `${(index + 1) * 60}ms` }}
     >
       {/* Meta row */}
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5 text-xs text-text-muted">
-            <Hash className="w-3 h-3" />
-            <span className="text-text-secondary font-medium">{post.topicName}</span>
+      <div className="flex items-center justify-between mb-2 sm:mb-3 gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+          <div className="flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-xs text-text-muted">
+            <Hash className="w-3 h-3 shrink-0" />
+            <span className="text-text-secondary font-medium truncate">{post.topicName}</span>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <Badge variant={post.status}>{post.status}</Badge>
         </div>
       </div>
 
       {/* Content */}
       <div className="relative">
-        <p className={`text-sm text-text-secondary leading-relaxed whitespace-pre-line ${!expanded && isLong ? 'line-clamp-3' : ''}`}>
+        <p className={`text-xs sm:text-sm text-text-secondary leading-relaxed whitespace-pre-line ${!expanded && isLong ? 'line-clamp-3' : ''}`}>
           {post.content}
         </p>
         {isLong && (
           <button
             onClick={() => setExpanded(!expanded)}
-            className="text-xs text-accent-blue-bright hover:text-accent-blue mt-1.5 transition-colors"
+            className="text-[11px] sm:text-xs text-accent-blue-bright hover:text-accent-blue mt-1.5 transition-colors"
           >
             {expanded ? 'Show less' : 'Read more'}
           </button>
@@ -185,9 +185,9 @@ function PostCard({ post, index }: { post: Post; index: number }) {
       </div>
 
       {/* Footer */}
-      <div className="flex items-center gap-1.5 mt-4 pt-3 border-t border-border-subtle">
-        <Calendar className="w-3 h-3 text-text-dim" />
-        <span className="text-xs text-text-dim">{timeStr}</span>
+      <div className="flex items-center gap-1.5 mt-3 sm:mt-4 pt-2.5 sm:pt-3 border-t border-border-subtle">
+        <Calendar className="w-3 h-3 text-text-dim shrink-0" />
+        <span className="text-[10px] sm:text-xs text-text-dim">{timeStr}</span>
       </div>
     </div>
   );

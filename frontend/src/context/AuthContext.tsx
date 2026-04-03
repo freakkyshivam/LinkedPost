@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { authService, type AuthUser } from '../services/authService';
 import { session } from '@/types';
+import { PageLoader } from '../components/ui/Spinner';
 
 interface AuthContextValue {
   user: AuthUser | null;
@@ -45,7 +46,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       logout,
       
     }}>
-      {isLoading ? null : children}
+      {isLoading ? <PageLoader /> : children}
     </AuthContext.Provider>
   );
 }

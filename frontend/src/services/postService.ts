@@ -12,7 +12,7 @@ export const postService = {
    * Makes a GET request to: /api/user/posts
    */
   async getPosts(): Promise<Post[]> {
-    const response = await api.get("/user/posts");
+    const response = await api.get("/api/user/posts");
     return response.data;
   },
 
@@ -21,7 +21,7 @@ export const postService = {
    * Makes a GET request to: /api/user/posts/:id
    */
   async getPost(id: string): Promise<Post> {
-    const response = await api.get(`/user/posts/${id}`);
+    const response = await api.get(`/api/user/posts/${id}`);
     return response.data;
   },
 };

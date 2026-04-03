@@ -183,7 +183,7 @@ function AIEditForm({ defaultProvider, onSave, onCancel }: {
       {/* Provider selector */}
       <div className="space-y-1.5">
         <label className="text-xs font-medium text-text-secondary uppercase tracking-wider">Provider</label>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           {(['openai', 'gemini', 'claude'] as AIProvider[]).map(provider => {
             const c = providerConfig[provider];
             return (
@@ -294,20 +294,20 @@ export function APIKeysPage() {
 
       {/* Header */}
       <div className="animate-fade-in">
-        <h1 className="font-display text-xl font-bold text-text-primary mb-1">API Keys</h1>
-        <p className="text-sm text-text-muted">Configure your LinkedIn and AI provider credentials.</p>
+        <h1 className="font-display text-lg sm:text-xl font-bold text-text-primary mb-1">API Keys</h1>
+        <p className="text-xs sm:text-sm text-text-muted">Configure your LinkedIn and AI provider credentials.</p>
       </div>
 
       {/* Security notice */}
-      <div className="flex items-start gap-3 p-4 bg-accent-amber/5 border border-accent-amber/20 rounded-xl">
+      <div className="flex items-start gap-2.5 sm:gap-3 p-3 sm:p-4 bg-accent-amber/5 border border-accent-amber/20 rounded-xl">
         <AlertTriangle className="w-4 h-4 text-accent-amber shrink-0 mt-0.5" />
-        <p className="text-xs text-text-muted">
+        <p className="text-[11px] sm:text-xs text-text-muted">
           Keys are <span className="text-accent-amber font-medium">encrypted at rest</span>. Once saved, they cannot be viewed — only replaced individually.
         </p>
       </div>
 
       {/* ── LinkedIn Card ── */}
-      <div className="bg-bg-surface border border-border-subtle rounded-xl p-5 animate-slide-up opacity-0"
+      <div className="bg-bg-surface border border-border-subtle rounded-xl p-4 sm:p-5 animate-slide-up opacity-0"
         style={{ animationFillMode: 'forwards', animationDelay: '100ms' }}>
         <div className="flex items-center gap-2.5 mb-3">
           <div className="w-8 h-8 rounded-lg bg-[#0A66C2]/10 border border-[#0A66C2]/20 flex items-center justify-center">
@@ -347,7 +347,7 @@ export function APIKeysPage() {
       </div>
 
       {/* ── AI Provider Card ── */}
-      <div className="bg-bg-surface border border-border-subtle rounded-xl p-5 animate-slide-up opacity-0"
+      <div className="bg-bg-surface border border-border-subtle rounded-xl p-4 sm:p-5 animate-slide-up opacity-0"
         style={{ animationFillMode: 'forwards', animationDelay: '200ms' }}>
         <div className="flex items-center gap-2.5 mb-3">
           <div className="w-8 h-8 rounded-lg bg-accent-cyan/10 border border-accent-cyan/20 flex items-center justify-center">

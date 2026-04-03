@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { CalendarClock, Plus, Trash2, Clock, CalendarIcon, Play, Square } from 'lucide-react';
+import { CalendarClock, Plus, Trash2, Clock, Play, Square } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
@@ -38,8 +38,6 @@ export function SchedulerPage() {
   const {
     register,
     handleSubmit,
-    watch,
-    setValue,
     reset,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
@@ -49,8 +47,6 @@ export function SchedulerPage() {
       time: '09:00',
     }
   });
-
-  const schedule_option = watch('schedule_option');
 
   useEffect(() => {
     fetchData();
@@ -99,7 +95,6 @@ export function SchedulerPage() {
       };
 
       setSchedules(prev => {
-        // remove existing schedule for this topic so it acts like upsert locally
         const existingRemoved = prev.filter(s => s.topicId !== data.topicId);
         return [...existingRemoved, newSchedule];
       });
@@ -142,43 +137,41 @@ export function SchedulerPage() {
     }
   };
 
-  // Removed days formatter since it's no longer needed
-
   return (
-    <div className="max-w-4xl space-y-8">
+    <div className="max-w-4xl space-y-6 sm:space-y-8">
       {/* Header */}
       <div className="animate-fade-in">
-        <h1 className="font-display text-xl font-bold text-text-primary mb-1">Scheduler</h1>
-        <p className="text-sm text-text-muted">Automate when topics generate and publish posts.</p>
+        <h1 className="font-display text-lg sm:text-xl font-bold text-text-primary mb-1">Scheduler</h1>
+        <p className="text-xs sm:text-sm text-text-muted">Automate when topics generate and publish posts.</p>
       </div>
 
       {/* Add Form */}
       <div className="animate-slide-up opacity-0" style={{ animationFillMode: 'forwards', animationDelay: '100ms' }}>
-        <form onSubmit={handleSubmit(onSubmit)} className="bg-bg-surface border border-border-subtle rounded-xl p-5 space-y-5">
+        <form onSubmit={handleSubmit(onSubmit)} className="bg-bg-surface border border-border-subtle rounded-xl p-4 sm:p-5 space-y-4 sm:space-y-5">
           <p className="text-xs font-semibold text-text-secondary uppercase tracking-wider">New Schedule</p>
           
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 border-b border-border-subtle pb-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 border-b border-border-subtle pb-4 sm:pb-5">
             {/* Topic Select */}
             <div className="space-y-1.5 flex flex-col">
-              <label className="text-sm font-medium text-text-primary">Target Topic</label>
+              <label className="text-xs sm:text-sm font-medium text-text-primary">Target Topic</label>
               <select
                 {...register('topicId')}
-                className="w-full flex h-10 w-full items-center justify-between rounded-lg border border-border-subtle bg-bg-base px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-accent-blue/50 focus:border-accent-blue/50 disabled:cursor-not-allowed disabled:opacity-50 appearance-none"
+                className="flex h-10 w-full items-center justify-between rounded-lg border border-border-subtle bg-bg-base px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-accent-blue/50 focus:border-accent-blue/50 disabled:cursor-not-allowed disabled:opacity-50 appearance-none"
               >
                 <option value="">Select a topic...</option>
                 {topics.map(t => (
                   <option key={t.id} value={t.id}>{t.topic_name}</option>
                 ))}
               </select>
-              {errors.topicId && <p className="text-xs text-accent-red mt-1">{errors.topicId.message}</p>}
+              {errors.topicId && <p className="text-[11px] sm:text-xs text-accent-red mt-1">{errors.topicId.message}</p>}
             </div>
 
             {/* Schedule Option Select */}
             <div className="space-y-1.5 flex flex-col">
-              <label className="text-sm font-medium text-text-primary">Frequency</label>
+              <label className="text-xs sm:text-sm font-medium text-text-primary">Frequency</label>
               <select
                  {...register('schedule_option')}
-                 className="w-full flex h-10 w-full items-center justify-between rounded-lg border border-border-subtle bg-bg-base px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-accent-blue/50 focus:border-accent-blue/50 disabled:cursor-not-allowed disabled:opacity-50 appearance-none"
+                 className="flex h-10 w-full items-center justify-between rounded-lg border border-border-subtle bg-bg-base px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-accent-blue/50 focus:border-accent-blue/50 disabled:cursor-not-allowed disabled:opacity-50 appearance-none"
               >
                 <option value="daily">Daily</option>
                 <option value="every_2_days">Every 2 Days</option>
@@ -188,28 +181,27 @@ export function SchedulerPage() {
             </div>
           </div>
 
-          <div className="flex gap-4">
+          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
             {/* Time Select */}
-            <div className="space-y-1.5 w-32 shrink-0">
-               <label className="text-sm font-medium text-text-primary">Time (24h)</label>
+            <div className="space-y-1.5 w-full sm:w-32 shrink-0">
+               <label className="text-xs sm:text-sm font-medium text-text-primary">Time (24h)</label>
                <div className="relative">
                  <Clock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
                  <Input 
                    type="time" 
                    className="pl-9 w-full" 
                    {...register('time')} 
-                   error={errors.time?.message ? '' : undefined}
+                   error={errors.time?.message}
                  />
                </div>
                {errors.time && <p className="text-[10px] text-accent-red leading-tight">{errors.time.message}</p>}
             </div>
 
-            {/* Empty spacer since Days Selection is removed */}
             <div className="flex-1 min-w-0" />
           </div>
 
-          <div className="pt-2 flex justify-end">
-             <Button type="submit" isLoading={isSubmitting} disabled={isLoading || topics.length === 0}>
+          <div className="pt-1 sm:pt-2 flex justify-end">
+             <Button type="submit" isLoading={isSubmitting} disabled={isLoading || topics.length === 0} className="w-full sm:w-auto">
                 <Plus className="w-4 h-4" />
                 Add Schedule
               </Button>
@@ -220,10 +212,10 @@ export function SchedulerPage() {
       {/* Schedules List */}
       <div className="animate-slide-up opacity-0" style={{ animationFillMode: 'forwards', animationDelay: '200ms' }}>
          <div className="flex items-center justify-between mb-3">
-          <h2 className="text-sm font-semibold text-text-secondary">
+          <h2 className="text-xs sm:text-sm font-semibold text-text-secondary">
             Active Schedules
             {schedules.length > 0 && (
-              <span className="ml-2 text-xs font-normal text-text-muted bg-bg-overlay border border-border-subtle px-2 py-0.5 rounded-full">
+              <span className="ml-2 text-[10px] sm:text-xs font-normal text-text-muted bg-bg-overlay border border-border-subtle px-2 py-0.5 rounded-full">
                 {schedules.length}
               </span>
             )}
@@ -245,45 +237,47 @@ export function SchedulerPage() {
         ) : (
           <div className="grid gap-3">
             {schedules.map(schedule => {
-              const isPused = !schedule.isActive;
+              const isPaused = !schedule.isActive;
               return (
                 <div
                   key={schedule.id}
-                  className={`group flex items-center p-4 border rounded-xl transition-all duration-150 ${
-                    isPused 
+                  className={`group flex flex-col sm:flex-row sm:items-center p-3 sm:p-4 border rounded-xl transition-all duration-150 ${
+                    isPaused 
                       ? 'bg-bg-base border-border-subtle opacity-75' 
                       : 'bg-bg-surface border-border-subtle hover:border-border-default'
                   }`}
                 >
-                  <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 border mr-4 ${
-                     isPused ? 'bg-bg-overlay border-border-subtle text-text-muted' : 'bg-accent-emerald/10 border-accent-emerald/20 text-accent-emerald'
-                  }`}>
-                    <CalendarClock className="w-4.5 h-4.5" />
-                  </div>
+                  {/* Top row: icon + info */}
+                  <div className="flex items-center gap-3 sm:gap-4 flex-1 min-w-0">
+                    <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center shrink-0 border ${
+                       isPaused ? 'bg-bg-overlay border-border-subtle text-text-muted' : 'bg-accent-emerald/10 border-accent-emerald/20 text-accent-emerald'
+                    }`}>
+                      <CalendarClock className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+                    </div>
 
-                  <div className="flex-1 min-w-0 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                       <p className={`text-sm font-semibold truncate ${isPused ? 'text-text-secondary' : 'text-text-primary'}`}>
-                         {schedule.topicName}
-                       </p>
-                       <div className="flex items-center gap-1.5 text-xs text-text-muted mt-1">
-                         <span>{SCHEDULE_LABELS[schedule.schedule_option] || schedule.schedule_option}</span>
-                       </div>
-                     </div>
-                     <div className="sm:flex sm:items-center">
-                        <div className="flex items-center gap-1.5 text-sm font-medium bg-bg-base border border-border-subtle px-2.5 py-1 rounded-md text-text-secondary inline-flex">
-                          <Clock className="w-3.5 h-3.5 text-text-muted" />
+                    <div className="flex-1 min-w-0">
+                      <p className={`text-xs sm:text-sm font-semibold truncate ${isPaused ? 'text-text-secondary' : 'text-text-primary'}`}>
+                        {schedule.topicName}
+                      </p>
+                      <div className="flex items-center gap-2 flex-wrap mt-0.5">
+                        <span className="text-[11px] sm:text-xs text-text-muted">
+                          {SCHEDULE_LABELS[schedule.schedule_option] || schedule.schedule_option}
+                        </span>
+                        <div className="flex items-center gap-1 text-[11px] sm:text-sm font-medium bg-bg-base border border-border-subtle px-2 py-0.5 rounded-md text-text-secondary">
+                          <Clock className="w-3 h-3 text-text-muted" />
                           {schedule.time}
                         </div>
-                     </div>
+                      </div>
+                    </div>
                   </div>
 
-                  <div className="flex items-center gap-2 ml-4">
+                  {/* Actions */}
+                  <div className="flex items-center gap-2 mt-3 sm:mt-0 sm:ml-4 self-end sm:self-center">
                      <button
                         onClick={() => handleToggle(schedule.id, schedule.isActive, schedule)}
                         disabled={togglingId === schedule.id}
                         title={schedule.isActive ? "Pause schedule" : "Resume schedule"}
-                        className={`w-9 h-9 flex items-center justify-center rounded-lg transition-all duration-150 border disabled:opacity-50 ${
+                        className={`w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-lg transition-all duration-150 border disabled:opacity-50 ${
                           schedule.isActive 
                            ? 'text-accent-amber border-border-subtle hover:bg-accent-amber/10 hover:border-accent-amber/20' 
                            : 'text-accent-emerald border-border-subtle hover:bg-accent-emerald/10 hover:border-accent-emerald/20'
@@ -291,7 +285,7 @@ export function SchedulerPage() {
                       >
                          {togglingId === schedule.id 
                             ? <Spinner size="sm" />
-                            : schedule.isActive ? <Square className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current" />
+                            : schedule.isActive ? <Square className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-current" /> : <Play className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-current" />
                          }
                       </button>
 
@@ -299,11 +293,11 @@ export function SchedulerPage() {
                       onClick={() => handleDelete(schedule.id)}
                       disabled={deletingId === schedule.id}
                       title="Delete schedule"
-                      className="w-9 h-9 flex items-center justify-center rounded-lg text-text-dim border border-transparent hover:text-accent-red hover:bg-accent-red/10 hover:border-accent-red/20 transition-all duration-150 disabled:opacity-50"
+                      className="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-lg text-text-dim border border-transparent hover:text-accent-red hover:bg-accent-red/10 hover:border-accent-red/20 transition-all duration-150 disabled:opacity-50"
                     >
                       {deletingId === schedule.id
                         ? <Spinner size="sm" />
-                        : <Trash2 className="w-4 h-4" />
+                        : <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                       }
                     </button>
                   </div>
