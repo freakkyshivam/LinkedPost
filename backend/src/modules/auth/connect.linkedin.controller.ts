@@ -1,6 +1,8 @@
 import type { Request, Response } from "express";
 import crypto from 'node:crypto'
 import { env } from "../../config/env.js";
+import { saveLinkedinToken } from "./save_linkedin_tokens.js";
+import axios from "axios";
 
 export const initiateLinkedInConnect = (req:Request, res : Response)=>{
 
@@ -28,4 +30,57 @@ export const initiateLinkedInConnect = (req:Request, res : Response)=>{
     if (err) return res.status(500).json({ error: 'Session error' })
     res.redirect(`https://www.linkedin.com/oauth/v2/authorization?${params}`)
   })
+}
+
+export const linkedinConnectCallback = async (req : Request, res : Response)=>{
+    
+
+    const clientUrl = env.CLIENT_URL;
+
+    try {
+        
+        const {code, state, error} = req.query as Record<string, string | undefined>;
+
+        if(error){
+            return res.redirect(`${clientUrl}/dashboard/settings?error=${error}`)
+        }
+
+        if (!code || !state) {
+      return res.redirect(`${clientUrl}/settings?error=missing_params`)
+    }
+
+    if (!req.session.oauthState || state !== req.session.oauthState) {
+      return res.redirect(`${clientUrl}/dashboard/settings?error=state_mismatch`)
+    }
+
+     const userId = req.session.pendingUserId
+         if (!userId) {
+      return res.redirect(`${clientUrl}/settings?error=no_pending_user`)
+    }
+        const tokenResponse = await axios.post(
+      'https://www.linkedin.com/oauth/v2/accessToken',
+      new URLSearchParams({
+        grant_type:    'authorization_code',
+        code,
+        redirect_uri:  env.LINKEDIN_CONNECT_REDIRECT_URI,
+        client_id:     env.LINKEDIN_CLIENT_ID,
+        client_secret: env.LINKEDIN_CLIENT_SECRET,
+      }),
+      { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }
+    )
+
+    const { access_token, expires_in } = tokenResponse.data
+    const expiresAt = new Date(Date.now() + expires_in * 1000)
+
+    await saveLinkedinToken(userId, access_token, expiresAt)
+
+     delete req.session.pendingUserId
+    delete req.session.oauthState
+
+    return res.redirect(`${clientUrl}/settings?linkedin=connected`)
+
+    } catch (error) {
+        console.error('LinkedIn connect error:', error)
+    return res.redirect(`${clientUrl}/settings?error=connect_failed`)
+    }
 }
