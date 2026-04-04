@@ -1,86 +1,117 @@
 import type { Request, Response } from "express";
-import crypto from 'node:crypto'
+import crypto from "node:crypto";
 import { env } from "../../config/env.js";
 import { saveLinkedinToken } from "./save_linkedin_tokens.js";
 import axios from "axios";
+import db from "../../db/db.js";
+import { users } from "../../db/index.js";
+import { eq } from "drizzle-orm";
 
-export const initiateLinkedInConnect = (req:Request, res : Response)=>{
+export const initiateLinkedInConnect = (req: Request, res: Response) => {
+  if (!req.user?.id) {
+    return res.status(401).json({
+      success: false,
+      msg: "Unauthorized",
+    });
+  }
 
-    if(!req.user?.id){
-        return res.status(401).json({
-            success : false,
-            msg : "Unauthorized"
-        })
-    }
+  const state = crypto.randomBytes(32).toString("hex");
+  req.session.oauthState = state;
 
-    const state = crypto.randomBytes(32).toString('hex');
-    req.session.oauthState = state;
+  req.session.pendingUserId = req.user.id;
 
-    req.session.pendingUserId = req.user?.id;
-
-    const params = new URLSearchParams({
-    response_type: 'code',
-    client_id:     env.LINKEDIN_CLIENT_ID,
-    redirect_uri:  env.LINKEDIN_CONNECT_REDIRECT_URI,  // different from login callback
+  const params = new URLSearchParams({
+    response_type: "code",
+    client_id: env.LINKEDIN_CLIENT_ID,
+    redirect_uri: env.LINKEDIN_CONNECT_REDIRECT_URI, // different from login callback
     state,
-    scope:         'openid profile email w_member_social',
+    scope: "openid profile email w_member_social",
   });
 
-   req.session.save((err) => {
-    if (err) return res.status(500).json({ error: 'Session error' })
-    res.redirect(`https://www.linkedin.com/oauth/v2/authorization?${params}`)
-  })
-}
+  req.session.save((err) => {
+    if (err) return res.status(500).json({ error: "Session error" });
+    res.redirect(`https://www.linkedin.com/oauth/v2/authorization?${params}`);
+  });
+};
 
-export const linkedinConnectCallback = async (req : Request, res : Response)=>{
-    
+export const linkedinConnectCallback = async (req: Request, res: Response) => {
+  const clientUrl = env.CLIENT_URL;
+     const settingsUrl = `${clientUrl}/dashboard/settings`
 
-    const clientUrl = env.CLIENT_URL;
+  try {
+    const { code, state, error } = req.query as Record<
+      string,
+      string | undefined
+    >;
 
-    try {
-        
-        const {code, state, error} = req.query as Record<string, string | undefined>;
+    if (error) {
+      return res.redirect(`${settingsUrl}?error=${error}`)
+    }
 
-        if(error){
-            return res.redirect(`${clientUrl}/dashboard/settings?error=${error}`)
-        }
-
-        if (!code || !state) {
-      return res.redirect(`${clientUrl}/settings?error=missing_params`)
+    if (!code || !state) {
+      return res.redirect(`${settingsUrl}?error=missing_params`)
     }
 
     if (!req.session.oauthState || state !== req.session.oauthState) {
-      return res.redirect(`${clientUrl}/dashboard/settings?error=state_mismatch`)
+      return res.redirect(`${settingsUrl}?error=state_mismatch`)
     }
 
-     const userId = req.session.pendingUserId
-         if (!userId) {
-      return res.redirect(`${clientUrl}/settings?error=no_pending_user`)
+    const userId = req.session.pendingUserId;
+    if (!userId) {
+      return res.redirect(`${settingsUrl}?error=no_pending_user`)
     }
-        const tokenResponse = await axios.post(
-      'https://www.linkedin.com/oauth/v2/accessToken',
+    const tokenResponse = await axios.post(
+      "https://www.linkedin.com/oauth/v2/accessToken",
       new URLSearchParams({
-        grant_type:    'authorization_code',
+        grant_type: "authorization_code",
         code,
-        redirect_uri:  env.LINKEDIN_CONNECT_REDIRECT_URI,
-        client_id:     env.LINKEDIN_CLIENT_ID,
+        redirect_uri: env.LINKEDIN_CONNECT_REDIRECT_URI,
+        client_id: env.LINKEDIN_CLIENT_ID,
         client_secret: env.LINKEDIN_CLIENT_SECRET,
       }),
-      { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }
-    )
+      { headers: { "Content-Type": "application/x-www-form-urlencoded" } },
+    );
 
-    const { access_token, expires_in } = tokenResponse.data
-    const expiresAt = new Date(Date.now() + expires_in * 1000)
+    const { access_token, expires_in } = tokenResponse.data;
+    const expiresAt = new Date(Date.now() + expires_in * 1000);
 
-    await saveLinkedinToken(userId, access_token, expiresAt)
+    const userInfoResponse = await axios.get(
+      "https://api.linkedin.com/v2/userinfo",
+      {
+        headers: { Authorization: `Bearer ${access_token}` },
+      },
+    );
 
-     delete req.session.pendingUserId
-    delete req.session.oauthState
+    const { email: linkedinEmail } = userInfoResponse.data;
 
-    return res.redirect(`${clientUrl}/settings?linkedin=connected`)
+    const [currentUser] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1);
 
-    } catch (error) {
-        console.error('LinkedIn connect error:', error)
-    return res.redirect(`${clientUrl}/settings?error=connect_failed`)
+    if (currentUser?.email !== linkedinEmail) {
+      return res.redirect(
+        `${settingsUrl}?error=email_mismatch&msg=LinkedIn email does not match your account email`,
+      );
     }
-}
+
+    await saveLinkedinToken(userId, access_token, expiresAt);
+
+    await db
+      .update(users)
+      .set({ linkedin_id: userInfoResponse.data.sub })
+      .where(eq(users.id, userId));
+
+    await new Promise<void>((resolve, reject) => {
+  delete req.session.pendingUserId
+  delete req.session.oauthState
+  req.session.save((err) => err ? reject(err) : resolve())
+})
+
+    return res.redirect(`${settingsUrl}?linkedin=connected`)
+  } catch (error) {
+    console.error("LinkedIn connect error:", error);
+    return res.redirect(`${settingsUrl}?error=connect_failed`);
+  }
+};
