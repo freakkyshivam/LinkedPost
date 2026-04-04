@@ -29,6 +29,7 @@ const envSchema = z.object({
   LINKEDIN_CLIENT_ID: z.string().min(1),
   LINKEDIN_CLIENT_SECRET: z.string().min(1),
   LINKEDIN_REDIRECT_URI: z.string().url(),
+  LINKEDIN_CONNECT_REDIRECT_URI : z.string().url(),
 });
 
 const parsed = envSchema.safeParse(process.env);
