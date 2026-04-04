@@ -24,7 +24,6 @@ import z from 'zod';
 
 
 const baseKeysSchema = z.object({
-  linkedinApiKey: z.string().min(1, { message: "LinkedIn API Key is required" }),
   aiApiKey: z.string().min(1, { message: "AI API Key is required" }),
   aiProvider: z.enum(["gemini", "openai", "claude"]),
 });
