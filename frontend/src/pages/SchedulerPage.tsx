@@ -110,12 +110,12 @@ export function SchedulerPage() {
     }
   };
 
-  const handleToggle = async (id: string, currentState: boolean, schedule?: TopicSchedule) => {
-    setTogglingId(id);
+  const handleToggle = async (topicId: string, currentState: boolean, schedule?: TopicSchedule) => {
+    setTogglingId(topicId);
     try {
       const newActiveState = !currentState;
-      await schedulerService.toggleSchedule(id, newActiveState, schedule);
-      setSchedules(prev => prev.map(s => s.id === id ? { ...s, isActive: newActiveState } : s));
+      await schedulerService.toggleSchedule(topicId, newActiveState, schedule);
+      setSchedules(prev => prev.map(s => s.topicId === topicId ? { ...s, isActive: newActiveState } : s));
       toast(currentState ? 'Schedule paused' : 'Schedule resumed', 'success');
     } catch (error) {
        toast('Failed to toggle schedule', 'error');
@@ -124,11 +124,11 @@ export function SchedulerPage() {
     }
   };
 
-  const handleDelete = async (id: string) => {
-    setDeletingId(id);
+  const handleDelete = async (topicId: string) => {
+    setDeletingId(topicId);
     try {
-      await schedulerService.deleteSchedule(id);
-      setSchedules(prev => prev.filter(s => s.id !== id));
+      await schedulerService.deleteSchedule(topicId);
+      setSchedules(prev => prev.filter(s => s.topicId !== topicId));
       toast('Schedule deleted', 'success');
     } catch (error) {
       toast('Failed to delete schedule', 'error');
@@ -214,7 +214,7 @@ export function SchedulerPage() {
          <div className="flex items-center justify-between mb-3">
           <h2 className="text-xs sm:text-sm font-semibold text-text-secondary">
             Active Schedules
-            {schedules.length > 0 && (
+            {schedules?.length > 0 && (
               <span className="ml-2 text-[10px] sm:text-xs font-normal text-text-muted bg-bg-overlay border border-border-subtle px-2 py-0.5 rounded-full">
                 {schedules.length}
               </span>
@@ -222,11 +222,11 @@ export function SchedulerPage() {
           </h2>
         </div>
 
-        {isLoading ? (
+        {isLoading  ? (
           <div className="flex items-center justify-center py-16">
             <Spinner size="md" className="text-accent-blue/40" />
           </div>
-        ) : schedules.length === 0 ? (
+        ) : schedules?.length === 0 ? (
           <div className="bg-bg-surface border border-border-subtle rounded-xl">
             <EmptyState
               icon={<CalendarClock className="w-6 h-6" />}
@@ -265,7 +265,7 @@ export function SchedulerPage() {
                         </span>
                         <div className="flex items-center gap-1 text-[11px] sm:text-sm font-medium bg-bg-base border border-border-subtle px-2 py-0.5 rounded-md text-text-secondary">
                           <Clock className="w-3 h-3 text-text-muted" />
-                          {schedule.time}
+                          {`${String(schedule.hour).padStart(2, '0')}:${String(schedule.minute).padStart(2, '0')}`}
                         </div>
                       </div>
                     </div>
@@ -274,8 +274,8 @@ export function SchedulerPage() {
                   {/* Actions */}
                   <div className="flex items-center gap-2 mt-3 sm:mt-0 sm:ml-4 self-end sm:self-center">
                      <button
-                        onClick={() => handleToggle(schedule.id, schedule.isActive, schedule)}
-                        disabled={togglingId === schedule.id}
+                        onClick={() => handleToggle(schedule.topicId, schedule.isActive, schedule)}
+                        disabled={togglingId === schedule.topicId}
                         title={schedule.isActive ? "Pause schedule" : "Resume schedule"}
                         className={`w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-lg transition-all duration-150 border disabled:opacity-50 ${
                           schedule.isActive 
@@ -283,19 +283,19 @@ export function SchedulerPage() {
                            : 'text-accent-emerald border-border-subtle hover:bg-accent-emerald/10 hover:border-accent-emerald/20'
                         }`}
                       >
-                         {togglingId === schedule.id 
+                         {togglingId === schedule.topicId 
                             ? <Spinner size="sm" />
                             : schedule.isActive ? <Square className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-current" /> : <Play className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-current" />
                          }
                       </button>
 
                     <button
-                      onClick={() => handleDelete(schedule.id)}
-                      disabled={deletingId === schedule.id}
+                      onClick={() => handleDelete(schedule.topicId)}
+                      disabled={deletingId === schedule.topicId}
                       title="Delete schedule"
                       className="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-lg text-text-dim border border-transparent hover:text-accent-red hover:bg-accent-red/10 hover:border-accent-red/20 transition-all duration-150 disabled:opacity-50"
                     >
-                      {deletingId === schedule.id
+                      {deletingId === schedule.topicId
                         ? <Spinner size="sm" />
                         : <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                       }

@@ -73,7 +73,6 @@ export interface APIKeys {
 }
 
 export interface CreateAPIKeysPayload {
-  linkedinApiKey?: string;
   aiApiKey?: string;
   aiProvider?: AIProvider;
 }

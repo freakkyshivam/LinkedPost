@@ -13,6 +13,7 @@ import { TopicsPage } from './pages/TopicsPage';
 import { PostsPage } from './pages/PostsPage';
 import { SchedulerPage } from './pages/SchedulerPage';
 import { APIKeysPage } from './pages/APIKeysPage';
+import { SettingsPage } from './pages/SettingsPage';
 import { Navbar } from './components/Navbar';
 
 export default function App() {
@@ -34,6 +35,7 @@ export default function App() {
 
             {/* Active session conflict */}
             <Route path="/auth/active-session" element={<ActiveSessionPage />} />
+            <Route path="/active-session" element={<ActiveSessionPage />} />
 
             {/* Protected app routes — unauthenticated users are redirected to OAuth provider */}
             <Route element={<ProtectedRoute />}>
@@ -44,6 +46,7 @@ export default function App() {
                 <Route path="/dashboard/scheduler" element={<SchedulerPage />} />
                 <Route path="/dashboard/posts" element={<PostsPage />} />
                 <Route path="/dashboard/keys" element={<APIKeysPage />} />
+                <Route path="/dashboard/settings" element={<SettingsPage />} />
               </Route>
             </Route>
 

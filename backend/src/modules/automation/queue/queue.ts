@@ -7,7 +7,7 @@ export const postQueue = new Queue('post-generation',{
         attempts : 3,
         backoff : {
             type : 'exponential',
-            delay : 5000,
+            delay : 60 * 1000,
         },
         removeOnComplete : true,
         removeOnFail : false,

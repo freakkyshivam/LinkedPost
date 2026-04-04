@@ -1,4 +1,4 @@
-import { pgTable, uuid, varchar, timestamp, pgEnum } from "drizzle-orm/pg-core";
+import { pgTable, uuid, varchar, timestamp, pgEnum,unique } from "drizzle-orm/pg-core";
 import users from "./user_schema.js";
 
 export const aiKeysTypeEnum = pgEnum("ai_keys_type_enum", [
@@ -24,4 +24,6 @@ export const keys = pgTable("keys", {
   updated_at: timestamp("updated_at", { withTimezone: true }).$onUpdate(
     () => new Date(),
   ),
-});
+},(table) => ([
+  unique().on(table.user_id)   
+]))

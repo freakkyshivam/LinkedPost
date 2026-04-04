@@ -202,7 +202,7 @@ export const linkedinCallback = async (req: Request, res: Response) => {
     if (result?.hasActiveSession) {
       req.session.pendingUserId = user.id;
       await new Promise((resolve) => req.session.save(resolve));
-      return res.redirect(`${clientUrl}/active-session`);
+      return res.redirect(`${clientUrl}/auth/active-session`);
     }
     return res.redirect(`${clientUrl}/dashboard`);
   } catch (error) {

@@ -21,10 +21,6 @@ type EditingKey = 'linkedin' | 'ai' | null;
 
 // ─── Schemas ─────────────────────────────────────────────────────────────────
 
-const linkedinSchema = z.object({
-  linkedinApiKey: z.string().min(1, 'LinkedIn API Key is required'),
-});
-
 const aiSchema = z.object({
   aiApiKey: z.string().min(1, 'AI API Key is required'),
   aiProvider: z.enum(['openai', 'gemini', 'claude'] as const),
@@ -44,7 +40,6 @@ const aiSchema = z.object({
   }
 });
 
-type LinkedinForm = z.infer<typeof linkedinSchema>;
 type AIForm = z.infer<typeof aiSchema>;
 
 // ─── Secret Input ─────────────────────────────────────────────────────────────
@@ -108,49 +103,6 @@ function KeyRow({ label, icon, masked, onEdit }: {
         </button>
       </div>
     </div>
-  );
-}
-
-// ─── LinkedIn Edit Form ───────────────────────────────────────────────────────
-
-function LinkedinEditForm({ onSave, onCancel }: {
-  onSave: (key: string) => Promise<void>; onCancel: () => void;
-}) {
-  const { register, handleSubmit, setValue, watch, formState: { errors, isSubmitting } } = useForm<LinkedinForm>({
-    resolver: zodResolver(linkedinSchema),
-  });
-  const val = watch('linkedinApiKey');
-  useEffect(() => { register('linkedinApiKey'); }, [register]);
-
-  return (
-    <form onSubmit={handleSubmit(d => onSave(d.linkedinApiKey))}
-      className="mt-3 p-4 bg-bg-elevated border border-border-subtle rounded-xl space-y-3">
-      <div className="flex items-center justify-between">
-        <p className="text-xs font-semibold text-text-primary">Update LinkedIn Key</p>
-        <button type="button" onClick={onCancel} className="text-text-muted hover:text-text-primary transition-colors">
-          <X className="w-4 h-4" />
-        </button>
-      </div>
-      <SecretInput
-        label="New LinkedIn API Key"
-        placeholder="Enter new LinkedIn API key..."
-        hint="Found in your LinkedIn Developer App settings"
-        error={errors.linkedinApiKey?.message}
-        value={val}
-        onChange={v => setValue('linkedinApiKey', v)}
-        icon={<Key className="w-3 h-3" />}
-      />
-      <div className="flex gap-2 pt-1">
-        <Button type="submit" size="sm" isLoading={isSubmitting} className="flex-1">
-          {!isSubmitting && <Save className="w-3.5 h-3.5" />}
-          {!isSubmitting && 'Save'}
-        </Button>
-        <button type="button" onClick={onCancel}
-          className="px-4 py-1.5 rounded-lg border border-border-subtle text-xs text-text-muted hover:text-text-primary transition-all">
-          Cancel
-        </button>
-      </div>
-    </form>
   );
 }
 
@@ -242,8 +194,9 @@ export function APIKeysPage() {
     try {
       const keys = await keyService.getKeys();
       setExistingKeys(keys);
-    } catch {
+    } catch(err) {
       // no keys yet
+      console.error(err)
     }
   };
 
@@ -251,28 +204,9 @@ export function APIKeysPage() {
     fetchKeys().finally(() => setIsLoading(false));
   }, []);
 
-  const handleSaveLinkedin = async (linkedinApiKey: string) => {
-    try {
-      if (hasKeys) {
-        await keyService.updateKeys({ linkedinApiKey });
-      } else {
-        await keyService.createKeys({ linkedinApiKey, aiApiKey: '', aiProvider: 'openai' });
-      }
-      await fetchKeys();
-      setEditingKey(null);
-      toast('LinkedIn API key updated', 'success');
-    } catch {
-      toast('Failed to save LinkedIn key', 'error');
-    }
-  };
-
   const handleSaveAI = async (aiApiKey: string, aiProvider: AIProvider) => {
     try {
-      if (hasKeys) {
-        await keyService.updateKeys({ aiApiKey, aiProvider });
-      } else {
-        await keyService.createKeys({ linkedinApiKey: '', aiApiKey, aiProvider });
-      }
+      await keyService.saveKeys({ aiApiKey, aiProvider });
       await fetchKeys();
       setEditingKey(null);
       toast('AI API key updated', 'success');
@@ -304,46 +238,6 @@ export function APIKeysPage() {
         <p className="text-[11px] sm:text-xs text-text-muted">
           Keys are <span className="text-accent-amber font-medium">encrypted at rest</span>. Once saved, they cannot be viewed — only replaced individually.
         </p>
-      </div>
-
-      {/* ── LinkedIn Card ── */}
-      <div className="bg-bg-surface border border-border-subtle rounded-xl p-4 sm:p-5 animate-slide-up opacity-0"
-        style={{ animationFillMode: 'forwards', animationDelay: '100ms' }}>
-        <div className="flex items-center gap-2.5 mb-3">
-          <div className="w-8 h-8 rounded-lg bg-[#0A66C2]/10 border border-[#0A66C2]/20 flex items-center justify-center">
-            <Linkedin className="w-4 h-4 text-[#0A66C2]" />
-          </div>
-          <div>
-            <p className="text-sm font-semibold text-text-primary">LinkedIn Integration</p>
-            <p className="text-xs text-text-muted">Required for publishing posts</p>
-          </div>
-        </div>
-
-        {/* saved — show masked row */}
-        {existingKeys?.linkedinApiKey && editingKey !== 'linkedin' && (
-          <KeyRow
-            label="LinkedIn API Key"
-            icon={<Key className="w-3.5 h-3.5 text-text-muted" />}
-            masked={existingKeys.linkedinApiKey}
-            onEdit={() => setEditingKey('linkedin')}
-          />
-        )}
-
-        {/* not saved yet */}
-        {!existingKeys?.linkedinApiKey && editingKey !== 'linkedin' && (
-          <div className="flex items-center justify-between py-2">
-            <p className="text-xs text-text-dim italic">No key saved yet</p>
-            <button onClick={() => setEditingKey('linkedin')}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent-blue/10 border border-accent-blue/20 text-xs text-accent-blue-bright hover:bg-accent-blue/20 transition-all">
-              <Key className="w-3 h-3" /> Add Key
-            </button>
-          </div>
-        )}
-
-        {/* inline edit form */}
-        {editingKey === 'linkedin' && (
-          <LinkedinEditForm onSave={handleSaveLinkedin} onCancel={() => setEditingKey(null)} />
-        )}
       </div>
 
       {/* ── AI Provider Card ── */}

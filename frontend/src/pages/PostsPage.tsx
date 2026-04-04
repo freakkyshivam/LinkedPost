@@ -5,53 +5,6 @@ import { Badge } from '../components/ui/Badge';
 import { Spinner, EmptyState } from '../components/ui/Spinner';
 import type { Post, PostStatus } from '../types';
 
-const mockPosts: Post[] = [
-  {
-    id: '1',
-    topicId: 't1',
-    topicName: 'AI & Machine Learning',
-    content: '🤖 The AI revolution isn\'t coming — it\'s already here. In the last 12 months, we\'ve seen generative AI move from labs to boardrooms. Here\'s what every professional needs to know about staying relevant:\n\n1. Learn to prompt effectively\n2. Understand AI limitations\n3. Focus on uniquely human skills\n\nThe professionals who thrive won\'t be replaced by AI — they\'ll be the ones working alongside it. What\'s your take? #AI #FutureOfWork',
-    status: 'posted',
-    postedAt: new Date(Date.now() - 2 * 3600000).toISOString(),
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: '2',
-    topicId: 't2',
-    topicName: 'Leadership',
-    content: '💡 5 counterintuitive leadership lessons I learned the hard way:\n\n1. Vulnerability builds trust faster than confidence\n2. Saying "I don\'t know" is a superpower\n3. Your job is to remove blockers, not add them\n4. Recognition > compensation for retention\n5. Culture eats strategy for breakfast (and lunch)\n\nWhich one resonates most with you?',
-    status: 'pending',
-    scheduledAt: new Date(Date.now() + 4 * 3600000).toISOString(),
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: '3',
-    topicId: 't3',
-    topicName: 'Career Development',
-    content: 'Your network is your net worth — but not in the way most people think...',
-    status: 'failed',
-    createdAt: new Date(Date.now() - 24 * 3600000).toISOString(),
-  },
-  {
-    id: '4',
-    topicId: 't1',
-    topicName: 'AI & Machine Learning',
-    content: '🚀 Just tested Claude\'s new capabilities and I\'m blown away. Here\'s a breakdown of what changed...',
-    status: 'posted',
-    postedAt: new Date(Date.now() - 48 * 3600000).toISOString(),
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: '5',
-    topicId: 't4',
-    topicName: 'Product Management',
-    content: 'The biggest PM mistake I see? Building features nobody asked for. Here\'s how to actually validate ideas before writing a single line of code...',
-    status: 'posted',
-    postedAt: new Date(Date.now() - 72 * 3600000).toISOString(),
-    createdAt: new Date().toISOString(),
-  },
-];
-
 const statusFilters: Array<{ label: string; value: PostStatus | 'all' }> = [
   { label: 'All', value: 'all' },
   { label: 'Posted', value: 'posted' },
@@ -66,8 +19,8 @@ export function PostsPage() {
 
   useEffect(() => {
     postService.getPosts()
-      .then(setPosts)
-      .catch(() => setPosts(mockPosts))
+      .then((data: any) => setPosts(Array.isArray(data) ? data : (data?.data || [])))
+      .catch(() => setPosts([]))
       .finally(() => setIsLoading(false));
   }, []);
 

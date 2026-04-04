@@ -9,6 +9,7 @@ interface AuthContextValue {
   isLoading: boolean;
   redirectToGoogle: () => void;
   redirectToLinkedIn: () => void;
+  redirectToLinkedInConnect: () => void;
   logout: () => Promise<void>;
  
 }
@@ -28,6 +29,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const redirectToGoogle = () => authService.redirectToGoogle();
   const redirectToLinkedIn = () => authService.redirectToLinkedIn();
+  const redirectToLinkedInConnect = () => authService.redirectToLinkedInConnect();
 
   const logout = async () => {
     setUser(null);
@@ -43,6 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isLoading,
       redirectToGoogle,
       redirectToLinkedIn,
+      redirectToLinkedInConnect,
       logout,
       
     }}>

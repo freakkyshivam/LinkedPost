@@ -6,7 +6,7 @@ export const schedulerService = {
      const {data} = await api.get('/api/user/schedule');
      console.log(data);
      
-    return data.results;
+    return data?.results || [];
   },
 
   async createSchedule(payload: CreateSchedulePayload): Promise<any> {

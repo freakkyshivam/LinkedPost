@@ -28,7 +28,7 @@ export function ActiveSessionPage() {
   
   const device = activeSession?.device || 'Chrome • Windows';
   const ip = activeSession?.ip || '192.168.1.1';
-  const startedAgo = (activeSession?.started)  || '2 hours ago';
+  const startedAgo = activeSession?.started ? new Date(activeSession.started).toLocaleString() : '2 hours ago';
 
   const handleForceLogin = async () => {
     setIsLoggingOut(true);

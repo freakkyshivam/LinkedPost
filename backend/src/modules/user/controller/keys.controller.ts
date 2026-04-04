@@ -34,6 +34,7 @@ export const saveKeys = async (req: Request, res: Response) => {
       ai_api_key: encryptedAiKey,
       ai_api_key_masked: aiMaskedKey,
       ai_key_type: aiProvider,
+      updated_at : new Date()
     })
     .onConflictDoUpdate({
       target: keys.user_id,

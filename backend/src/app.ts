@@ -11,8 +11,8 @@ import userRouter from './modules/user/routes/user.routes.js'
 import schedularRouter from './modules/automation/routes/automation.routes.js'
 import { env } from './config/env.js';
  
-// import './config/redis.js'  
-// import './modules/automation/queue/worker.js'
+import './config/redis.js'  
+import './modules/automation/queue/worker.js'
 import { startSchedular } from './modules/automation/schedular/schedular.service.js'
 const app = express();
 
@@ -78,6 +78,6 @@ app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
   })
 })
  
-// startSchedular();
+startSchedular();
 
 export default app

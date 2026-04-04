@@ -11,6 +11,7 @@ export interface AuthUser {
   email: string;
   avatar?: string;
   createdAt: string;
+  isLinkedInConnected?: boolean;
 }
 
 export const authService = {
@@ -24,6 +25,11 @@ export const authService = {
     window.location.href = `${API_BASE}/api/auth/linkedin`;
   },
 
+  /** Redirect to LinkedIn Connect screen */
+  redirectToLinkedInConnect() {
+    window.location.href = `${API_BASE}/api/auth/linkedin/connect`;
+  },
+
   /**
    * Check current session — uses raw axios (NOT the api instance) to avoid
    * the 401 interceptor that would trigger an infinite redirect loop for
@@ -34,7 +40,7 @@ export const authService = {
       const { data } = await axios.get(`${API_BASE}/api/user/me`, {
         withCredentials: true,
       });
-      return data?.user ?? null;
+      return data?.data ?? null;
     } catch {
       return null;
     }

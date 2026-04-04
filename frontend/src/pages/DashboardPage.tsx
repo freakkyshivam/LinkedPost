@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Hash, CalendarClock, Sparkles, Clock, ArrowUpRight,
-  TrendingUp, Activity, Zap, Key, FileText
+  TrendingUp, Activity, Zap, Key, FileText, Linkedin
 } from 'lucide-react';
 import { dashboardService, type DashboardData } from '../services/dashboardService';
 import { useAuth } from '../context/AuthContext';
@@ -145,6 +145,27 @@ export function DashboardPage() {
         </h1>
         <p className="text-xs sm:text-sm text-text-muted mt-1">Here's what's happening with your LinkedIn automation.</p>
       </div>
+
+      {/* Alert if LinkedIn not connected */}
+      {!user?.isLinkedInConnected && (
+        <div className="animate-fade-in flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-[#0A66C2]/5 border border-[#0A66C2]/20 rounded-xl" style={{ animationDelay: '50ms' }}>
+          <div className="flex items-start sm:items-center gap-3">
+            <div className="w-8 h-8 rounded-lg bg-[#0A66C2]/10 flex items-center justify-center shrink-0 border border-[#0A66C2]/20">
+              <Linkedin className="w-4 h-4 text-[#0A66C2]" />
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-[#0A66C2]">Connect your LinkedIn Account</p>
+              <p className="text-xs text-text-muted mt-0.5">LinkedIn integration is required for publishing automated posts.</p>
+            </div>
+          </div>
+          <Link
+            to="/dashboard/settings"
+            className="text-xs font-medium bg-[#0A66C2] hover:bg-[#004182] text-white px-4 py-2 rounded-lg transition-colors text-center shrink-0 border-none"
+          >
+            Connect LinkedIn
+          </Link>
+        </div>
+      )}
 
       {/* Stats grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">

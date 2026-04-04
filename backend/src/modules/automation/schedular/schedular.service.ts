@@ -28,7 +28,7 @@ export const startSchedular = async () => {
         return;
       }
 
-      console.log(`🔹Found ${dueSchedule.length} due schedult`);
+      console.log(`🔹Found ${dueSchedule.length} due schedule`);
 
       for (const schedule of dueSchedule) {
         // find topic using id
@@ -64,8 +64,10 @@ export const startSchedular = async () => {
         const [userKeys] = await db
           .select()
           .from(keys)
-          .where(eq(keys.user_id, schedule.user_id));
+          .where(eq(keys.user_id, schedule.user_id)).limit(1);
 
+          console.log("User keys",userKeys);
+          
         // check api key exists
         if (!userKeys?.ai_api_key) {
           console.warn(`⚠️ No keys for user ${schedule.user_id} — skipping`);
