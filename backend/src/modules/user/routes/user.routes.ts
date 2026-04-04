@@ -5,9 +5,9 @@ import {
   deleteTopic,
 } from "../controller/topic.controller.js";
 import {
-  addKeys,
+  saveKeys,
   getApiKey,
-  updateKey,
+   
 } from "../controller/keys.controller.js";
 import { getAllSchedule, getMe } from "../controller/user.controller.js";
 import { requireToken } from "../../../shared/middlewares/auth.middleware.js";
@@ -24,9 +24,9 @@ router.get("/topics", requireToken, asyncHandler(getAllTopics));
 router.delete("/topics/:id", requireToken, asyncHandler(deleteTopic));
 
 //keys routes
-router.post("/keys", requireToken, asyncHandler(addKeys));
+router.post("/keys", requireToken, asyncHandler(saveKeys));
 router.get("/keys", requireToken, asyncHandler(getApiKey));
-router.patch("/keys", requireToken, asyncHandler(updateKey));
+ 
 
 //schedular
 router.get('/schedule', requireToken, asyncHandler(getAllSchedule))

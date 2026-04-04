@@ -106,12 +106,10 @@
 - [x] Dashboard layout
 - [x] Topics page (add, list, delete)
 - [x] API Keys page (view masked, update individually)
-- [ ] Posts list page
-- [ ] Post editor (edit AI generated content)
-- [ ] Schedule picker UI
-- [ ] Publish button
-- [ ] Post status badges (draft / scheduled / published / failed)
-- [ ] Dashboard stats (total posts, published, scheduled)
+- [x] Posts list page
+- [x] Schedule picker UI
+- [x] Post status badges (draft / scheduled / published / failed)
+- [x] Dashboard stats (total posts, published, scheduled)
 
 ---
 

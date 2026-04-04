@@ -67,7 +67,7 @@ export const startSchedular = async () => {
           .where(eq(keys.user_id, schedule.user_id));
 
         // check api key exists
-        if (!userKeys?.ai_api_key || !userKeys?.linkedin_api_key) {
+        if (!userKeys?.ai_api_key) {
           console.warn(`⚠️ No keys for user ${schedule.user_id} — skipping`);
           continue;
         }
@@ -82,7 +82,6 @@ export const startSchedular = async () => {
           dayNumber: (topic.post_count ?? 0) + 1,
           aiProvider: userKeys.ai_key_type,
           encryptedAiKey: userKeys.ai_api_key,
-          encryptedLinkedinKey: userKeys.linkedin_api_key,
         });
 
         console.log(`✅ Job queued for topic: ${topic.topic_name}`)

@@ -10,7 +10,6 @@ export interface PostJobData {
   topicName: string
   aiProvider: string
   encryptedAiKey: string
-  encryptedLinkedinKey: string
   seriesName : string,
   dayNumber : number
 }
