@@ -82,10 +82,10 @@ export const googleCallback = async (req: Request, res: Response) => {
       if (!user) return;
       const result = await saveSessions(user, req, res);
 
-      if(result?.hasActiveSession){
-        req.session.pendingUserId = user.id
-        req.session.save((resolve)=>req.session.save(resolve));
-        return res.redirect(`${clientUrl}/auth/active-session`)
+      if (result?.hasActiveSession) {
+        req.session.pendingUserId = user.id;
+        req.session.save((resolve) => req.session.save(resolve));
+        return res.redirect(`${clientUrl}/auth/active-session`);
       }
 
       return res.redirect(`${clientUrl}/dashboard`);
@@ -96,16 +96,27 @@ export const googleCallback = async (req: Request, res: Response) => {
   }
 };
 
-
 export const initiateLinkedIn = (req: Request, res: Response) => {
-  
+  const state = crypto.randomBytes(32).toString("hex");
+  req.session.oauthState = state;
+
+  const params = new URLSearchParams({
+    response_type: "code",
+    client_id: env.LINKEDIN_CLIENT_ID,
+    redirect_uri: env.LINKEDIN_REDIRECT_URI,
+    state,
+    scope: "openid profile email w_member_social",
+  });
+
+   req.session.save((err) => {
+    if (err) return res.status(500).json({ error: 'Session error' })
+    res.redirect(`https://www.linkedin.com/oauth/v2/authorization?${params}`)
+  })
 };
 
 export const linkedinCallback = async (req: Request, res: Response) => {
   
 };
-
-
 
 export const refreshToken = async (req: Request, res: Response) => {
   try {
@@ -192,14 +203,12 @@ export const logout = async (req: Request, res: Response) => {
   });
 };
 
- 
 export const getActiveSession = async (req: Request, res: Response) => {
   const userId = req?.session?.pendingUserId;
-  
-  
+
   if (!userId) {
-      return res.status(403).json({ success: false, msg: 'No pending login' });  
-    }
+    return res.status(403).json({ success: false, msg: "No pending login" });
+  }
 
   const [session] = await db
     .select()
@@ -208,42 +217,39 @@ export const getActiveSession = async (req: Request, res: Response) => {
     .limit(1);
 
   if (!session) {
-    return res.status(404).json({ success: false, msg: 'No active session found' });
+    return res
+      .status(404)
+      .json({ success: false, msg: "No active session found" });
   }
- 
-  
+
   return res.json({
     success: true,
     data: {
-      device: session.user_agent,   
+      device: session.user_agent,
       ip: session.ip,
       started: session.created_at,
-    }
+    },
   });
 };
- 
- export const terminateOther = async (req: Request, res: Response) => {
-   
-    const userId = req.session.pendingUserId;
 
-     if (!userId) {
-      return res.status(403).json({ success: false, msg: 'No pending login' });  
-    }
+export const terminateOther = async (req: Request, res: Response) => {
+  const userId = req.session.pendingUserId;
 
-   
-    await db.delete(sessions).where(eq(sessions.user_id, userId));
+  if (!userId) {
+    return res.status(403).json({ success: false, msg: "No pending login" });
+  }
 
-    const [user] = await db.select().from(users).where(eq(users.id, userId));
+  await db.delete(sessions).where(eq(sessions.user_id, userId));
 
-    if (!user) {
-      return res.status(404).json({ success: false, msg: 'User not found' });
-    }
+  const [user] = await db.select().from(users).where(eq(users.id, userId));
 
-    delete req.session.pendingUserId;
+  if (!user) {
+    return res.status(404).json({ success: false, msg: "User not found" });
+  }
 
-    
-    await saveSessions(user, req, res);
- 
-    return res.redirect(`${env.CLIENT_URL}/dashboard`);
+  delete req.session.pendingUserId;
 
+  await saveSessions(user, req, res);
+
+  return res.redirect(`${env.CLIENT_URL}/dashboard`);
 };
