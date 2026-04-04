@@ -3,7 +3,7 @@ import db from '../../../db/db.js';
 import { scheduler, topics, users } from '../../../db/index.js';
 import { eq } from 'drizzle-orm';
 import { toHumanReadable } from '../../../shared/utils/cron_utils.js';
-
+import { linkedinTokens } from '../../../db/index.js';
 export const getMe = async (req: Request, res: Response) => {
   try {
     if (!req.user?.id) {
@@ -26,7 +26,19 @@ export const getMe = async (req: Request, res: Response) => {
       return res.status(404).json({ success: false, msg: 'User not found' });
     }
 
-    return res.json({ user });
+     const [linkedinToken] = await db
+    .select({ id: linkedinTokens.id, expires_at: linkedinTokens.expires_at })
+    .from(linkedinTokens)
+    .where(eq(linkedinTokens.user_id, req.user.id))
+    .limit(1)
+
+    return res.json({
+    success: true,
+    data: {
+      ...user,
+      isLinkedInConnected: !!linkedinToken && linkedinToken.expires_at > new Date(),
+    }
+  })
   } catch (error) {
     console.error('getMe error:', error);
     return res.status(500).json({ success: false, msg: 'Internal server error' });

@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 export const saveUser = async (
   name: string,
   email: string,
-  avatar: string,
+  avatar?: string,
   google_id?: string,
   linkedin_id?: string,
 ) => {
@@ -19,13 +19,13 @@ export const saveUser = async (
       avatar,
     })
     .onConflictDoUpdate({
-      target: users.email,
+      target: users.email,   
       set: {
-        ...(google_id && { google_id }),
+        ...(google_id   && { google_id }),
         ...(linkedin_id && { linkedin_id }),
-        avatar,
-      },
-    });
+        ...(avatar      && { avatar }),
+      }
+    })
  
   const [user] = await db
     .select()
