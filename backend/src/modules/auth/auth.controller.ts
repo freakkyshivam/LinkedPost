@@ -18,6 +18,8 @@ import { sessions, users } from "../../db/index.js";
 import db from "../../db/db.js";
 import { and, eq } from "drizzle-orm";
 import jwt from "jsonwebtoken";
+import axios from 'axios'
+import { saveLinkedinToken } from "./save_linkedin_tokens.js";
 
 export const initiateGoogle = (req: Request, res: Response) => {
   const state = crypto.randomBytes(32).toString("hex");
@@ -115,7 +117,83 @@ export const initiateLinkedIn = (req: Request, res: Response) => {
 };
 
 export const linkedinCallback = async (req: Request, res: Response) => {
-  
+
+  const clientUrl = env.CLIENT_URL;
+
+  try {
+    const {code, state, error} = req.query as Record<string, string | undefined>
+
+      if(error){
+        return res.redirect(`${clientUrl}/login?error=${error}`)
+      }
+
+      if(!code || !state){
+        return res.status(400).json({
+          success : false,
+          msg : "Missing code or state"
+        })
+      }
+
+      if(!req.session.oauthState || state !== req.session.oauthState){
+        return res.status(403).json({
+          success : false,
+          msg : "State mismatch : Possible CSRF attack"
+        })
+      }
+
+      const params = new URLSearchParams({
+  grant_type: 'authorization_code',
+  code,
+  redirect_uri: env.LINKEDIN_REDIRECT_URI,
+  client_id: env.LINKEDIN_CLIENT_ID,
+  client_secret: env.LINKEDIN_CLIENT_SECRET,
+});
+
+  const tokenResponse = await axios.post(
+    'https://www.linkedin.com/oauth/v2/accessToken',
+    params,
+    {headers : {'Content-Type' : "application/x-www-form-urlencoded"}}
+  )
+   
+  const {access_token, expires_in} = tokenResponse.data
+
+  const expiresAt = new Date(Date.now() + expires_in * 1000)
+
+  const userInfoResponse = await axios.get('https://api.linkedin.com/v2/userinfo', {
+      headers: { Authorization: `Bearer ${access_token}` }
+    })
+
+    const { sub: linkedinId, name, email, picture } = userInfoResponse.data
+
+    if (!email) {
+      return res.status(400).json({ success: false, msg: 'LinkedIn did not provide email' })
+    }
+
+    const user = await saveUser(
+      name,
+      email,
+     picture ?? "",
+     undefined,
+     linkedinId
+    )
+    if (!user) return
+
+    await saveLinkedinToken(user.id, access_token, expiresAt);
+
+      const result = await saveSessions(user, req, res)
+
+      if (result?.hasActiveSession) {
+      req.session.pendingUserId = user.id
+      await new Promise((resolve) => req.session.save(resolve))
+      return res.redirect(`${clientUrl}/active-session`)
+    }
+    return res.redirect(`${clientUrl}/dashboard`)
+
+
+  } catch (error) {
+    console.error('LinkedIn OAuth error:', error)
+    return res.redirect(`${clientUrl}/login?error=auth_failed`)
+  }
 };
 
 export const refreshToken = async (req: Request, res: Response) => {
