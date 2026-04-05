@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Plus, Trash2, Hash, Tag } from 'lucide-react';
+import { Plus, Trash2, Hash, Tag, RefreshCw } from 'lucide-react';
 import { topicService } from '../services/topicService';
 import { useToast } from '../context/ToastContext';
 import { Button } from '../components/ui/Button';
@@ -24,6 +24,7 @@ export function TopicsPage() {
   const { toast } = useToast();
   const [topics, setTopics] = useState<Topic[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const {
@@ -39,6 +40,7 @@ export function TopicsPage() {
   }, []);
 
   const loadTopics = async () => {
+    setIsRefreshing(true);
     try {
       const data = await topicService.getTopics();
       setTopics(data);
@@ -46,6 +48,7 @@ export function TopicsPage() {
       console.error("Topics fetch error", error)
     } finally {
       setIsLoading(false);
+      setIsRefreshing(false);
     }
   };
 
@@ -90,9 +93,15 @@ export function TopicsPage() {
   return (
     <div className="max-w-3xl space-y-6 sm:space-y-8">
       {/* Header */}
-      <div className="animate-fade-in">
-        <h1 className="font-display text-lg sm:text-xl font-bold text-text-primary mb-1">Topics</h1>
-        <p className="text-xs sm:text-sm text-text-muted">Define content categories for your AI-generated posts.</p>
+      <div className="animate-fade-in flex items-start justify-between">
+        <div>
+          <h1 className="font-display text-lg sm:text-xl font-bold text-text-primary mb-1">Topics</h1>
+          <p className="text-xs sm:text-sm text-text-muted">Define content categories for your AI-generated posts.</p>
+        </div>
+        <Button variant="secondary" size="sm" onClick={loadTopics} isLoading={isRefreshing} className="shrink-0 group">
+          {!isRefreshing && <RefreshCw className="w-4 h-4 group-hover:rotate-180 transition-transform duration-500" />}
+          <span className="hidden sm:inline">Refresh</span>
+        </Button>
       </div>
 
       {/* Add form */}

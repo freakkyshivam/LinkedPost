@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { FileText, Calendar, Hash } from 'lucide-react';
+import { FileText, Calendar, Hash, RefreshCw } from 'lucide-react';
 import { postService } from '../services/postService';
 import { Badge } from '../components/ui/Badge';
+import { Button } from '../components/ui/Button';
 import { Spinner, EmptyState } from '../components/ui/Spinner';
 import type { Post, PostStatus } from '../types';
 
@@ -15,13 +16,22 @@ const statusFilters: Array<{ label: string; value: PostStatus | 'all' }> = [
 export function PostsPage() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [filter, setFilter] = useState<PostStatus | 'all'>('all');
 
-  useEffect(() => {
+  const loadPosts = () => {
+    setIsRefreshing(true);
     postService.getPosts()
       .then((data: any) => setPosts(Array.isArray(data) ? data : (data?.data || [])))
       .catch(() => setPosts([]))
-      .finally(() => setIsLoading(false));
+      .finally(() => {
+        setIsLoading(false);
+        setIsRefreshing(false);
+      });
+  };
+
+  useEffect(() => {
+    loadPosts();
   }, []);
 
   const filtered = filter === 'all' ? posts : posts.filter(p => p.status === filter);
@@ -36,9 +46,15 @@ export function PostsPage() {
   return (
     <div className="max-w-3xl space-y-5 sm:space-y-6">
       {/* Header */}
-      <div className="animate-fade-in">
-        <h1 className="font-display text-lg sm:text-xl font-bold text-text-primary mb-1">Posts</h1>
-        <p className="text-xs sm:text-sm text-text-muted">Your LinkedIn post history and scheduled content.</p>
+      <div className="animate-fade-in flex items-start justify-between">
+        <div>
+          <h1 className="font-display text-lg sm:text-xl font-bold text-text-primary mb-1">Posts</h1>
+          <p className="text-xs sm:text-sm text-text-muted">Your LinkedIn post history and scheduled content.</p>
+        </div>
+        <Button variant="secondary" size="sm" onClick={loadPosts} isLoading={isRefreshing} className="shrink-0 group">
+          {!isRefreshing && <RefreshCw className="w-4 h-4 group-hover:rotate-180 transition-transform duration-500" />}
+          <span className="hidden sm:inline">Refresh</span>
+        </Button>
       </div>
 
       {/* Filter tabs */}

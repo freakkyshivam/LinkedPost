@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { CalendarClock, Plus, Trash2, Clock, Play, Square } from 'lucide-react';
+import { CalendarClock, Plus, Trash2, Clock, Play, Square, RefreshCw } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
@@ -32,6 +32,7 @@ export function SchedulerPage() {
   const [topics, setTopics] = useState<Topic[]>([]);
   const [schedules, setSchedules] = useState<TopicSchedule[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
@@ -53,6 +54,7 @@ export function SchedulerPage() {
   }, []);
 
   const fetchData = async () => {
+    setIsRefreshing(true);
     try {
       const [topicsData, schedulesData] = await Promise.all([
         topicService.getTopics(),
@@ -65,6 +67,7 @@ export function SchedulerPage() {
       toast('Failed to load data', 'error');
     } finally {
       setIsLoading(false);
+      setIsRefreshing(false);
     }
   };
 
@@ -140,9 +143,15 @@ export function SchedulerPage() {
   return (
     <div className="max-w-4xl space-y-6 sm:space-y-8">
       {/* Header */}
-      <div className="animate-fade-in">
-        <h1 className="font-display text-lg sm:text-xl font-bold text-text-primary mb-1">Scheduler</h1>
-        <p className="text-xs sm:text-sm text-text-muted">Automate when topics generate and publish posts.</p>
+      <div className="animate-fade-in flex items-start justify-between">
+        <div>
+          <h1 className="font-display text-lg sm:text-xl font-bold text-text-primary mb-1">Scheduler</h1>
+          <p className="text-xs sm:text-sm text-text-muted">Automate when topics generate and publish posts.</p>
+        </div>
+        <Button variant="secondary" size="sm" onClick={fetchData} isLoading={isRefreshing} className="shrink-0 group">
+          {!isRefreshing && <RefreshCw className="w-4 h-4 group-hover:rotate-180 transition-transform duration-500" />}
+          <span className="hidden sm:inline">Refresh</span>
+        </Button>
       </div>
 
       {/* Add Form */}
