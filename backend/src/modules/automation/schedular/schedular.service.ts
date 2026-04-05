@@ -82,7 +82,7 @@ export const startSchedular = async () => {
           topicName: topic.topic_name,
           seriesName: topic.series_name,
           dayNumber: (topic.post_count ?? 0) + 1,
-          aiProvider: userKeys.ai_key_type,
+          aiProvider: userKeys.ai_key_provider,
           encryptedAiKey: userKeys.ai_api_key,
         });
 

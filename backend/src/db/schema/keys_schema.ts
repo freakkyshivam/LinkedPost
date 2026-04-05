@@ -5,6 +5,7 @@ export const aiKeysTypeEnum = pgEnum("ai_keys_type_enum", [
   "gemini",
   "openai",
   "claude",
+  "groq"
 ]);
 
 export const keys = pgTable("keys", {
@@ -14,7 +15,7 @@ export const keys = pgTable("keys", {
     .references(() => users.id)
     .notNull(),
 
-  ai_key_type: aiKeysTypeEnum("ai_key_type").notNull().default("openai"),
+  ai_key_provider: aiKeysTypeEnum("ai_key_type").notNull().default("openai"),
 
   ai_api_key: varchar("ai_api_key").notNull(),
   ai_api_key_masked: varchar("ai_api_key_masked", { length: 20 }),

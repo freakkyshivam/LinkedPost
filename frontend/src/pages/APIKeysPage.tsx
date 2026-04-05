@@ -9,26 +9,28 @@ import { Button } from '../components/ui/Button';
 import { Spinner } from '../components/ui/Spinner';
 import type { AIProvider, APIKeys } from '../types';
 
-// ─── Config ───────────────────────────────────────────────────────────────────
+//  Config  
 
 const providerConfig = {
-  openai: { bg: 'bg-emerald-500/10', text: 'text-emerald-400', label: 'OpenAI', sub: 'GPT-4o',     short: 'OAI', placeholder: 'sk-proj-...', hint: 'Find in platform.openai.com' },
-  gemini: { bg: 'bg-blue-500/10',    text: 'text-blue-400',    label: 'Gemini', sub: 'Gemini Pro', short: 'G',   placeholder: 'AIza...',      hint: 'Find in Google AI Studio' },
-  claude: { bg: 'bg-orange-500/10',  text: 'text-orange-400',  label: 'Claude', sub: 'Sonnet',     short: 'C',   placeholder: 'sk-ant-...',   hint: 'Find in console.anthropic.com' },
+  openai: { bg: 'bg-emerald-500/10', text: 'text-emerald-400', label: 'OpenAI', sub: 'GPT-4o-mini',  short: 'OAI', placeholder: 'sk-proj-...', hint: 'Find in platform.openai.com' },
+  gemini: { bg: 'bg-blue-500/10',    text: 'text-blue-400',    label: 'Gemini', sub: 'Flash Lite',   short: 'G',   placeholder: 'AIza...',      hint: 'Find in Google AI Studio' },
+  claude: { bg: 'bg-orange-500/10',  text: 'text-orange-400',  label: 'Claude', sub: 'Haiku',        short: 'C',   placeholder: 'sk-ant-...',   hint: 'Find in console.anthropic.com' },
+  groq:   { bg: 'bg-red-500/10',     text: 'text-red-400',     label: 'Groq',   sub: 'Llama 3.3',   short: 'GQ',  placeholder: 'gsk_...',      hint: 'Find in console.groq.com' },
 };
 
 type EditingKey = 'linkedin' | 'ai' | null;
 
-// ─── Schemas ─────────────────────────────────────────────────────────────────
+//  Schemas 
 
 const aiSchema = z.object({
   aiApiKey: z.string().min(1, 'AI API Key is required'),
-  aiProvider: z.enum(['openai', 'gemini', 'claude'] as const),
+  aiProvider: z.enum(['openai', 'gemini', 'claude','groq'] as const),
 }).superRefine((data, ctx) => {
   const prefixMap = {
     openai: { prefix: 'sk-proj', label: 'OpenAI' },
     gemini: { prefix: 'AIza',   label: 'Gemini' },
     claude: { prefix: 'sk-ant', label: 'Claude' },
+    groq: { prefix: 'gsk_', label: 'Groq' },
   };
   const { prefix, label } = prefixMap[data.aiProvider];
   if (!data.aiApiKey.startsWith(prefix)) {
@@ -42,7 +44,7 @@ const aiSchema = z.object({
 
 type AIForm = z.infer<typeof aiSchema>;
 
-// ─── Secret Input ─────────────────────────────────────────────────────────────
+// Secret Input
 
 function SecretInput({
   label, placeholder, hint, error, value, onChange, icon,
@@ -80,7 +82,7 @@ function SecretInput({
   );
 }
 
-// ─── Key Row (View Mode) ──────────────────────────────────────────────────────
+//  Key Row (View Mode)  
 
 function KeyRow({ label, icon, masked, onEdit }: {
   label: string; icon: React.ReactNode; masked?: string | null; onEdit: () => void;
@@ -106,7 +108,7 @@ function KeyRow({ label, icon, masked, onEdit }: {
   );
 }
 
-// ─── AI Edit Form ─────────────────────────────────────────────────────────────
+//   AI Edit Form  
 
 function AIEditForm({ defaultProvider, onSave, onCancel }: {
   defaultProvider: AIProvider;
@@ -136,7 +138,7 @@ function AIEditForm({ defaultProvider, onSave, onCancel }: {
       <div className="space-y-1.5">
         <label className="text-xs font-medium text-text-secondary uppercase tracking-wider">Provider</label>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          {(['openai', 'gemini', 'claude'] as AIProvider[]).map(provider => {
+          {(['openai', 'gemini', 'claude', 'groq'] as AIProvider[]).map(provider => {
             const c = providerConfig[provider];
             return (
               <button key={provider} type="button" onClick={() => setValue('aiProvider', provider)}
@@ -180,7 +182,7 @@ function AIEditForm({ defaultProvider, onSave, onCancel }: {
   );
 }
 
-// ─── Main Page ────────────────────────────────────────────────────────────────
+// ─── Main Page 
 
 export function APIKeysPage() {
   const { toast } = useToast();

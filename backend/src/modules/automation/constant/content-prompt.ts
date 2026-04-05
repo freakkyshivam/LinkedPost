@@ -1,12 +1,15 @@
-export const prompt = (topic: string, day_number: Number, series_name: string, user_level: string, audience: string) => {
-  return `Write a short LinkedIn post about: ${topic}
-Series: ${series_name}, Day ${day_number}
-Audience: ${audience}
-
+export const buildPrompt = (
+  topicName: string,
+  seriesName: string,
+  dayNumber: number
+): string => {
+  return `Write a LinkedIn post for day ${dayNumber} of "${seriesName}" series about: ${topicName}.
+ 
 Rules:
 - Max 150 words
-- Strong hook first line
-- 1-2 key insights
+- Strong hook on line 1
+- 2-3 short insights
 - End with a question
-- 3 hashtags`
+- 3-5 hashtags at end
+- No emojis`
 }

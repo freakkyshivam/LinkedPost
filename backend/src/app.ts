@@ -14,6 +14,8 @@ import { env } from './config/env.js';
 import './config/redis.js'  
 import './modules/automation/queue/worker.js'
 import { startSchedular } from './modules/automation/schedular/schedular.service.js'
+
+import   { generateWithGemini } from './modules/automation/service/ai/gemini.service.js'
 const app = express();
 
 
@@ -55,9 +57,10 @@ app.get('/', (req, res)=>{
 })
 
  
- app.get('/api/auth/linkedin/callback',(req, res)=>{
-  res.send("Recieved")
- })
+app.get('/test-gemini', async(req, res)=>{
+  res.send(await generateWithGemini('Hii', "AIzaSyB2ZnCmiPNjLqRU1H0GnK1vgLYbrRacR3I"))
+})
+
 
 app.get('/test-error', (req, res, next) => {
   next(new Error('Test error'))  // manually trigger error handler

@@ -33,7 +33,7 @@ export const saveKeys = async (req: Request, res: Response) => {
       user_id: req.user.id,
       ai_api_key: encryptedAiKey,
       ai_api_key_masked: aiMaskedKey,
-      ai_key_type: aiProvider,
+      ai_key_provider: aiProvider,
       updated_at : new Date()
     })
     .onConflictDoUpdate({
@@ -41,7 +41,7 @@ export const saveKeys = async (req: Request, res: Response) => {
       set: {
         ai_api_key: encryptedAiKey,
         ai_api_key_masked: aiMaskedKey,
-        ai_key_type: aiProvider,
+        ai_key_provider: aiProvider,
       },
     });
 
@@ -62,7 +62,7 @@ export const getApiKey = async (req: Request, res: Response) => {
   const [result] = await db
     .select({
       ai_api_key_masked: keys.ai_api_key_masked,
-      ai_key_type: keys.ai_key_type,
+      ai_key_type: keys.ai_key_provider,
     })
     .from(keys)
     .where(eq(keys.user_id, req.user.id))

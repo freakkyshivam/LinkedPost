@@ -1,6 +1,10 @@
-import generateContentUsingGemini from './gemini.service.js'
-import { prompt } from '../../constant/content-prompt.js'
+ 
+import { buildPrompt } from '../../constant/content-prompt.js'
 import { decrypt } from '../../../../shared/utils/encrypt-decrypt-key.js'
+import { generateWithGemini } from './gemini.service.js'
+import { generateWithOpenAI } from './openai.service.js'
+import { generateWithGroq } from './groq.service.js'
+import { generateWithClaude } from './claude.service.js'
 
 export const generateContent = async (
   topicName: string,
@@ -11,12 +15,14 @@ export const generateContent = async (
   userId: string
 ): Promise<string> => {
 
-  const decryptedKey = decrypt(encryptedKey, userId)
-  const builtPrompt = prompt(topicName, dayNumber, seriesName, 'intermediate', 'developers')
-
-  if (aiProvider === 'gemini') {
-    return await generateContentUsingGemini(builtPrompt, decryptedKey)
+  const apiKey = decrypt(encryptedKey, userId)
+  const prompt = buildPrompt(topicName, seriesName, dayNumber)
+ 
+  switch (aiProvider) {
+    case 'gemini':  return await generateWithGemini(prompt, apiKey)
+    case 'openai': return await generateWithOpenAI(prompt, apiKey)
+    case 'claude':  return await generateWithClaude(prompt, apiKey)
+    case 'groq':    return await generateWithGroq(prompt, apiKey)
+    default: throw new Error(`Unsupported AI provider: ${aiProvider}`)
   }
-
-  throw new Error(`Unsupported provider: ${aiProvider}`)
 }

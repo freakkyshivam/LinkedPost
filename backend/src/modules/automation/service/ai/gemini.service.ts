@@ -1,33 +1,21 @@
 import { GoogleGenAI } from '@google/genai'
 
-export default async function generateContentUsingGemini(
+export const generateWithGemini = async (
   prompt: string,
-  key: string
-): Promise<string> {
-  const ai = new GoogleGenAI({ apiKey: key })
-// const models = await ai.models.list()
-// for await (const model of models) {
-//   console.log(model.name)
-// }
-  const response = await ai.models.generateContentStream({
-    model: 'gemini-2.0-flash-lite',  
-    contents: [
-      {
-        role: 'user',
-        parts: [{ text: prompt }],
-      },
-    ],
+  apiKey: string
+): Promise<string> => {
+  const ai = new GoogleGenAI({ apiKey })
+ 
+  const response = await ai.models.generateContent({
+    model: 'gemini-2.0-flash-lite',   
+    contents: [{ role: 'user', parts: [{ text: prompt }] }],
+    config: {
+      maxOutputTokens: 300,           
+      temperature: 0.7,
+    }
   })
-
-  const chunks: string[] = []
-
-  for await (const chunk of response) {
-    if (chunk.text) chunks.push(chunk.text)   
-  }
-
-  const result = chunks.join('')   
-
-  if (!result) throw new Error('Gemini returned empty content')
-
-  return result
+ 
+  const text = response.text
+  if (!text) throw new Error('Gemini returned empty content')
+  return text
 }

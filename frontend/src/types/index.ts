@@ -63,7 +63,7 @@ export interface Post {
 }
 
 // API Keys Types
-export type AIProvider = 'openai' | 'gemini' | 'claude';
+export type AIProvider = 'openai' | 'gemini' | 'claude' | 'groq';
 
 export interface APIKeys {
   linkedinApiKey?: string;
