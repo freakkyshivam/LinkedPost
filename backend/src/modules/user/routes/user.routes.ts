@@ -12,7 +12,7 @@ import {
 import { getAllSchedule, getMe } from "../controller/user.controller.js";
 import { requireToken } from "../../../shared/middlewares/auth.middleware.js";
 
-import { getAllPosts } from "../controller/post.controller.js";
+import { getAllPosts,getPost } from "../controller/post.controller.js";
 
 import { asyncHandler } from "../../../shared/utils/asyncHandler.js";
 
@@ -34,8 +34,7 @@ router.get("/keys", requireToken, asyncHandler(getApiKey));
 router.get('/schedule', requireToken, asyncHandler(getAllSchedule))
 
 // posts
-//  
 router.get('/posts',       requireToken, asyncHandler(getAllPosts))
-// router.get('/posts/:id',   requireToken, asyncHandler(getPost))
+router.get('/posts/:id',   requireToken, asyncHandler(getPost))
  
 export default router;
