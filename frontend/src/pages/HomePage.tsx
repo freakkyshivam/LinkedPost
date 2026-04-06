@@ -209,25 +209,35 @@ export function HomePage() {
               How It Works
             </p>
             <h2 className="font-display text-3xl sm:text-4xl font-bold text-text-primary">
-              Three Steps to LinkedIn Growth
+              Five Steps to LinkedIn Growth
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 sm:gap-8 max-w-6xl mx-auto">
             <StepCard
               step="01"
-              title="Add Your Topics"
-              description="Tell us what you want to post about — AI, leadership, career tips, product management, or anything else."
+              title="Connect LinkedIn"
+              description="Authorize LinkedPost to securely publish generated content to your profile."
             />
             <StepCard
               step="02"
-              title="Configure AI"
-              description="Connect your OpenAI or Google Gemini API key. LinkedPost uses it to craft posts in your voice."
+              title="Configure AI API"
+              description="Add your OpenAI or Gemini key to start generating high quality posts in your voice."
             />
             <StepCard
               step="03"
+              title="Add Your Topics"
+              description="Provide the subjects you want to cover such as AI trends, career tips, or leadership."
+            />
+            <StepCard
+              step="04"
+              title="Set Scheduler"
+              description="Choose frequency (e.g. daily, weekdays) and time for the automation to run."
+            />
+            <StepCard
+              step="05"
               title="Sit Back & Grow"
-              description="Posts are generated and scheduled automatically. Watch your LinkedIn presence grow on autopilot."
+              description="Posts are generated and published smoothly. Watch your presence grow on autopilot."
             />
           </div>
         </div>

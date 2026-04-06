@@ -1,9 +1,9 @@
 import type { Request, Response } from 'express';
 import db from '../../../db/db.js';
-import { scheduler, topics, users } from '../../../db/index.js';
+import { scheduler, topics, users, linkedinTokens, keys } from '../../../db/index.js';
 import { eq } from 'drizzle-orm';
 import { toHumanReadable } from '../../../shared/utils/cron_utils.js';
-import { linkedinTokens } from '../../../db/index.js';
+
 export const getMe = async (req: Request, res: Response) => {
   try {
     if (!req.user?.id) {
@@ -26,19 +26,26 @@ export const getMe = async (req: Request, res: Response) => {
       return res.status(404).json({ success: false, msg: 'User not found' });
     }
 
-     const [linkedinToken] = await db
-    .select({ id: linkedinTokens.id, expires_at: linkedinTokens.expires_at })
-    .from(linkedinTokens)
-    .where(eq(linkedinTokens.user_id, req.user.id))
-    .limit(1)
+    const [linkedinToken] = await db
+      .select({ id: linkedinTokens.id, expires_at: linkedinTokens.expires_at })
+      .from(linkedinTokens)
+      .where(eq(linkedinTokens.user_id, req.user.id))
+      .limit(1);
+
+    const [apiKey] = await db
+      .select({ id: keys.id })
+      .from(keys)
+      .where(eq(keys.user_id, req.user.id))
+      .limit(1);
 
     return res.json({
-    success: true,
-    data: {
-      ...user,
-      isLinkedInConnected: !!linkedinToken && linkedinToken.expires_at > new Date(),
-    }
-  })
+      success: true,
+      data: {
+        ...user,
+        isLinkedInConnected: !!linkedinToken && linkedinToken.expires_at > new Date(),
+        hasApiKeys: !!apiKey,
+      }
+    })
   } catch (error) {
     console.error('getMe error:', error);
     return res.status(500).json({ success: false, msg: 'Internal server error' });
@@ -84,3 +91,30 @@ export const getAllSchedule = async (req : Request, res : Response)=>{
     results
    })
 }
+
+export const updateUser = async (req: Request, res: Response) => {
+  try {
+    if (!req.user?.id) {
+      return res.status(401).json({ success: false, msg: 'Not authenticated' });
+    }
+
+    const { name, avatar } = req.body;
+
+    if (!name && !avatar) {
+      return res.status(400).json({ success: false, msg: 'Nothing to update' });
+    }
+
+    const updateData: Partial<{ name: string; avatar: string }> = {};
+    if (name) updateData.name = name;
+    if (avatar) updateData.avatar = avatar;
+
+    await db.update(users)
+      .set(updateData)
+      .where(eq(users.id, req.user.id));
+
+    return res.json({ success: true, msg: 'User updated successfully' });
+  } catch (error) {
+    console.error('updateUser error:', error);
+    return res.status(500).json({ success: false, msg: 'Internal server error' });
+  }
+};

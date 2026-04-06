@@ -12,6 +12,7 @@ export interface AuthUser {
   avatar?: string;
   createdAt: string;
   isLinkedInConnected?: boolean;
+  hasApiKeys?: boolean;
 }
 
 export const authService = {

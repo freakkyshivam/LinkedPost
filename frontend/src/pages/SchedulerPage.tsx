@@ -9,8 +9,10 @@ import { Input } from '../components/ui/Input';
 import { Spinner, EmptyState } from '../components/ui/Spinner';
 import { topicService } from '../services/topicService';
 import { schedulerService } from '../services/schedulerService';
+import { useAuth } from '../context/AuthContext';
 import type { Topic } from '../types';
 import type { TopicSchedule } from '../types';
+import { Link } from 'react-router-dom';
 
 const schema = z.object({
   topicId: z.string().min(1, 'Please select a topic'),
@@ -29,6 +31,7 @@ const SCHEDULE_LABELS: Record<string, string> = {
 
 export function SchedulerPage() {
   const { toast } = useToast();
+  const { user } = useAuth();
   const [topics, setTopics] = useState<Topic[]>([]);
   const [schedules, setSchedules] = useState<TopicSchedule[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -156,67 +159,85 @@ export function SchedulerPage() {
 
       {/* Add Form */}
       <div className="animate-slide-up opacity-0" style={{ animationFillMode: 'forwards', animationDelay: '100ms' }}>
-        <form onSubmit={handleSubmit(onSubmit)} className="bg-bg-surface border border-border-subtle rounded-xl p-4 sm:p-5 space-y-4 sm:space-y-5">
-          <p className="text-xs font-semibold text-text-secondary uppercase tracking-wider">New Schedule</p>
-          
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 border-b border-border-subtle pb-4 sm:pb-5">
-            {/* Topic Select */}
-            <div className="space-y-1.5 flex flex-col">
-              <label className="text-xs sm:text-sm font-medium text-text-primary">Target Topic</label>
-              <select
-                {...register('topicId')}
-                className="flex h-10 w-full items-center justify-between rounded-lg border border-border-subtle bg-bg-base px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-accent-blue/50 focus:border-accent-blue/50 disabled:cursor-not-allowed disabled:opacity-50 appearance-none"
-              >
-                <option value="">Select a topic...</option>
-                {topics.map(t => (
-                  <option key={t.id} value={t.id}>{t.topic_name}</option>
-                ))}
-              </select>
-              {errors.topicId && <p className="text-[11px] sm:text-xs text-accent-red mt-1">{errors.topicId.message}</p>}
-            </div>
-
-            {/* Schedule Option Select */}
-            <div className="space-y-1.5 flex flex-col">
-              <label className="text-xs sm:text-sm font-medium text-text-primary">Frequency</label>
-              <select
-                 {...register('schedule_option')}
-                 className="flex h-10 w-full items-center justify-between rounded-lg border border-border-subtle bg-bg-base px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-accent-blue/50 focus:border-accent-blue/50 disabled:cursor-not-allowed disabled:opacity-50 appearance-none"
-              >
-                <option value="daily">Daily</option>
-                <option value="every_2_days">Every 2 Days</option>
-                <option value="weekdays">Weekdays (Mon-Fri)</option>
-                <option value="weekly">Weekly</option>
-              </select>
+        {(!user?.isLinkedInConnected || !user?.hasApiKeys) ? (
+          <div className="bg-bg-surface border border-accent-amber/30 rounded-xl p-5 mb-5 space-y-3">
+            <h2 className="text-sm font-semibold text-text-primary mb-2">Setup Required</h2>
+            <p className="text-xs sm:text-sm text-text-muted mb-4">
+              Before you can schedule posts, you need to connect your LinkedIn account and configure your AI API keys.
+            </p>
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+              {!user?.isLinkedInConnected && (
+                <Link to="/dashboard/settings" className="text-xs font-medium text-accent-blue-bright hover:underline bg-accent-blue/10 px-3 py-1.5 rounded-lg border border-accent-blue/20">Connect LinkedIn →</Link>
+              )}
+              {!user?.hasApiKeys && (
+                <Link to="/dashboard/keys" className="text-xs font-medium text-accent-blue-bright hover:underline bg-accent-blue/10 px-3 py-1.5 rounded-lg border border-accent-blue/20">Configure API Keys →</Link>
+              )}
             </div>
           </div>
+        ) : (
+          <form onSubmit={handleSubmit(onSubmit)} className="bg-bg-surface border border-border-subtle rounded-xl p-4 sm:p-5 space-y-4 sm:space-y-5">
+            <p className="text-xs font-semibold text-text-secondary uppercase tracking-wider">New Schedule</p>
+            
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 border-b border-border-subtle pb-4 sm:pb-5">
+              {/* Topic Select */}
+              <div className="space-y-1.5 flex flex-col">
+                <label className="text-xs sm:text-sm font-medium text-text-primary">Target Topic</label>
+                <select
+                  {...register('topicId')}
+                  className="flex h-10 w-full items-center justify-between rounded-lg border border-border-subtle bg-bg-base px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-accent-blue/50 focus:border-accent-blue/50 disabled:cursor-not-allowed disabled:opacity-50 appearance-none"
+                >
+                  <option value="">Select a topic...</option>
+                  {topics.map(t => (
+                    <option key={t.id} value={t.id}>{t.topic_name}</option>
+                  ))}
+                </select>
+                {errors.topicId && <p className="text-[11px] sm:text-xs text-accent-red mt-1">{errors.topicId.message}</p>}
+              </div>
 
-          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
-            {/* Time Select */}
-            <div className="space-y-1.5 w-full sm:w-32 shrink-0">
-               <label className="text-xs sm:text-sm font-medium text-text-primary">Time (24h)</label>
-               <div className="relative">
-                 <Clock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
-                 <Input 
-                   type="time" 
-                   className="pl-9 w-full" 
-                   {...register('time')} 
-                   error={errors.time?.message}
-                 />
-               </div>
-               {errors.time && <p className="text-[10px] text-accent-red leading-tight">{errors.time.message}</p>}
+              {/* Schedule Option Select */}
+              <div className="space-y-1.5 flex flex-col">
+                <label className="text-xs sm:text-sm font-medium text-text-primary">Frequency</label>
+                <select
+                   {...register('schedule_option')}
+                   className="flex h-10 w-full items-center justify-between rounded-lg border border-border-subtle bg-bg-base px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-accent-blue/50 focus:border-accent-blue/50 disabled:cursor-not-allowed disabled:opacity-50 appearance-none"
+                >
+                  <option value="daily">Daily</option>
+                  <option value="every_2_days">Every 2 Days</option>
+                  <option value="weekdays">Weekdays (Mon-Fri)</option>
+                  <option value="weekly">Weekly</option>
+                </select>
+              </div>
             </div>
 
-            <div className="flex-1 min-w-0" />
-          </div>
+            <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
+              {/* Time Select */}
+              <div className="space-y-1.5 w-full sm:w-32 shrink-0">
+                 <label className="text-xs sm:text-sm font-medium text-text-primary">Time (24h)</label>
+                 <div className="relative">
+                   <Clock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
+                   <Input 
+                     type="time" 
+                     className="pl-9 w-full" 
+                     {...register('time')} 
+                     error={errors.time?.message}
+                   />
+                 </div>
+                 {errors.time && <p className="text-[10px] text-accent-red leading-tight">{errors.time.message}</p>}
+              </div>
 
-          <div className="pt-1 sm:pt-2 flex justify-end">
-             <Button type="submit" isLoading={isSubmitting} disabled={isLoading || topics.length === 0} className="w-full sm:w-auto">
-                <Plus className="w-4 h-4" />
-                Add Schedule
-              </Button>
-          </div>
-        </form>
+              <div className="flex-1 min-w-0" />
+            </div>
+
+            <div className="pt-1 sm:pt-2 flex justify-end">
+               <Button type="submit" isLoading={isSubmitting} disabled={isLoading || topics.length === 0} className="w-full sm:w-auto">
+                  <Plus className="w-4 h-4" />
+                  Add Schedule
+                </Button>
+            </div>
+          </form>
+        )}
       </div>
+
 
       {/* Schedules List */}
       <div className="animate-slide-up opacity-0" style={{ animationFillMode: 'forwards', animationDelay: '200ms' }}>

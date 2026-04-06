@@ -1,11 +1,35 @@
+import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { Linkedin, CheckCircle2, UserCircle, Key } from 'lucide-react';
+import { Linkedin, CheckCircle2, UserCircle, Key, Edit2 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
+import { Input } from '../components/ui/Input';
 import { useNavigate } from 'react-router-dom';
+import api from '../services/api';
+import { useToast } from '../context/ToastContext';
 
 export function SettingsPage() {
-  const { user, redirectToLinkedInConnect } = useAuth();
+  const { user, redirectToLinkedInConnect, updateSessionUser } = useAuth();
   const navigate = useNavigate();
+  const { toast } = useToast();
+
+  const [isEditingProfile, setIsEditingProfile] = useState(false);
+  const [name, setName] = useState(user?.name || '');
+  const [avatar, setAvatar] = useState(user?.avatar || '');
+  const [isSaving, setIsSaving] = useState(false);
+
+  const handleSaveProfile = async () => {
+    setIsSaving(true);
+    try {
+      await api.patch('/api/user/me', { name, avatar });
+      updateSessionUser({ name, avatar });
+      setIsEditingProfile(false);
+      toast('Profile updated successfully', 'success');
+    } catch(err) {
+      toast('Failed to update profile', 'error');
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   return (
     <div className="max-w-4xl space-y-8 animate-fade-in mx-auto">
@@ -16,20 +40,45 @@ export function SettingsPage() {
 
       {/* Account Info */}
       <div className="bg-bg-surface border border-border-subtle rounded-2xl p-6 shadow-sm">
-        <h2 className="text-xs font-semibold text-text-dim uppercase tracking-wider mb-5">Profile Info</h2>
-        <div className="flex items-center gap-5">
-          <div className="w-16 h-16 rounded-full bg-bg-overlay border border-border-subtle flex items-center justify-center overflow-hidden shrink-0">
-            {user?.avatar ? (
-              <img src={user.avatar} alt={user.name} className="w-full h-full object-cover" />
-            ) : (
-              <UserCircle className="w-8 h-8 text-text-muted" />
-            )}
-          </div>
-          <div>
-            <p className="text-lg font-bold text-text-primary">{user?.name}</p>
-            <p className="text-sm text-text-muted mt-0.5">{user?.email}</p>
-          </div>
+        <div className="flex items-center justify-between mb-5">
+          <h2 className="text-xs font-semibold text-text-dim uppercase tracking-wider">Profile Info</h2>
+          {!isEditingProfile && (
+            <Button variant="ghost" size="sm" onClick={() => setIsEditingProfile(true)} className="h-8 px-2">
+              <Edit2 className="w-3.5 h-3.5 mr-1.5" /> Edit
+            </Button>
+          )}
         </div>
+
+        {isEditingProfile ? (
+          <div className="space-y-4">
+            <div>
+              <label className="block text-xs font-medium text-text-secondary mb-1.5">Full Name</label>
+              <Input value={name} onChange={e => setName(e.target.value)} placeholder="Your name" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-text-secondary mb-1.5">Avatar URL</label>
+              <Input value={avatar} onChange={e => setAvatar(e.target.value)} placeholder="https://example.com/avatar.png" />
+            </div>
+            <div className="flex items-center gap-2 pt-2">
+              <Button size="sm" onClick={handleSaveProfile} isLoading={isSaving}>Save Changes</Button>
+              <Button size="sm" variant="ghost" onClick={() => setIsEditingProfile(false)} disabled={isSaving}>Cancel</Button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-center gap-5">
+            <div className="w-16 h-16 rounded-full bg-bg-overlay border border-border-subtle flex items-center justify-center overflow-hidden shrink-0">
+              {user?.avatar ? (
+                <img src={user.avatar} alt={user?.name || 'User'} className="w-full h-full object-cover" />
+              ) : (
+                <UserCircle className="w-8 h-8 text-text-muted" />
+              )}
+            </div>
+            <div>
+              <p className="text-lg font-bold text-text-primary">{user?.name}</p>
+              <p className="text-sm text-text-muted mt-0.5">{user?.email}</p>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* API Keys Shortcut */}

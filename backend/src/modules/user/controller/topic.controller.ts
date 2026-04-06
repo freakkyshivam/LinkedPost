@@ -30,11 +30,10 @@ export const addTopic= async(req:Request, res : Response):Promise<void>=>{
 
         const {topic_name, expiry_till} = validationResult.data;
 
-        const seriesName = `#${expiry_till}${topic_name.replace(/\s+/g, "")}`
+         
 
       const [result] =  await db.insert(topics).values({
             topic_name,
-            series_name:seriesName,
             expiry_till : new Date(Date.now() + 24 * 60 * 60 * 1000 * expiry_till), 
             user_id : user?.id,
             updated_at : new Date()

@@ -11,7 +11,7 @@ interface AuthContextValue {
   redirectToLinkedIn: () => void;
   redirectToLinkedInConnect: () => void;
   logout: () => Promise<void>;
- 
+  updateSessionUser: (data: Partial<AuthUser>) => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -36,7 +36,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await authService.logout();
   };
 
-  
+  const updateSessionUser = (data: Partial<AuthUser>) => {
+    if (user) {
+      setUser({ ...user, ...data });
+    }
+  };
 
   return (
     <AuthContext.Provider value={{
@@ -47,7 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       redirectToLinkedIn,
       redirectToLinkedInConnect,
       logout,
-      
+      updateSessionUser
     }}>
       {isLoading ? <PageLoader /> : children}
     </AuthContext.Provider>

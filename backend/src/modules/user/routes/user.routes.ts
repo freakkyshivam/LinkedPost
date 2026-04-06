@@ -5,7 +5,7 @@ import {
   deleteTopic,
 } from "../controller/topic.controller.js";
 import { saveKeys, getApiKey } from "../controller/keys.controller.js";
-import { getAllSchedule, getMe } from "../controller/user.controller.js";
+import { getAllSchedule, getMe, updateUser } from "../controller/user.controller.js";
 import { requireToken } from "../../../shared/middlewares/auth.middleware.js";
 
 import { getAllPosts, getPost, manualPublish, deletePost } from "../controller/post.controller.js";
@@ -15,6 +15,7 @@ import { asyncHandler } from "../../../shared/utils/asyncHandler.js";
 const router = express.Router();
 
 router.get("/me", requireToken, asyncHandler(getMe));
+router.patch("/me", requireToken, asyncHandler(updateUser));
 
 // topics routes
 router.post("/topics", requireToken, asyncHandler(addTopic));
