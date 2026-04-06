@@ -24,13 +24,7 @@ Fully automated content generation and publishing based on individual recurring 
 
 ## 2. Problem Statement
 
-Maintaining an active presence on LinkedIn is vital for personal branding and reach, but doing it manually is:
-
-* Time-consuming to brainstorm and draft daily.
-* Inconsistent over weekends or busy days.
-* Hard to track consistently without a centralized dashboard.
-
-Our product mitigates these issues by fully automating the pipeline: Topic Selection -> Content Generation (via AI) -> Scheduled LinkedIn Deployment.
+Maintaining an active presence on LinkedIn is vital for personal branding and reach, but doing it manually is time-consuming, inconsistent, and hard to track. This system solves the problem by fully automating topic selection, content generation, and scheduled LinkedIn deployment.
 
 ---
 
@@ -45,13 +39,13 @@ Our product mitigates these issues by fully automating the pipeline: Topic Selec
 
 ### Secondary Objectives
 
+* Post history tracking and status overview.
 * Maintain scalable architecture using a message queue system (BullMQ / Redis).
-* Keep a reliable historical record of posts and statuses.
 * Deliver a responsive, mobile-friendly interface for configuration on the go.
 
 ---
 
-## 4. Key Features
+## 4. Features
 
 ### 4.1 Authentication & Onboarding
 * User login and registration.
@@ -78,46 +72,89 @@ Our product mitigates these issues by fully automating the pipeline: Topic Selec
 
 ---
 
-## 5. Technical Requirements & Stack
+## 5. Functional Requirements (API Endpoints)
 
-### Frontend (User Interface)
-* **Framework**: React.js with Vite
-* **Styling**: Tailwind CSS, class-variance-authority, clsx
-* **State Management & Routing**: Zustand, React Router
-* **Components**: Radix UI primitives, Lucide React icons
-* **Validation**: React Hook Form with Zod
+### FR-1: User Account
+* **Endpoint**: GET/PATCH `/me`
+* **Purpose**: Retrieve and update user profile info.
 
-### Backend (API & Workers)
-* **Runtime**: Node.js
-* **Framework**: Express.js
-* **Database Driver / ORM**: PostgreSQL via postgres.js & Drizzle ORM
-* **Queue / Workers**: BullMQ with ioRedis backing
-* **Scheduler**: node-cron
-* **AI Tooling**: @anthropic-ai/sdk, @google/genai, openai SDKs
-* **Auth**: jsonwebtoken
+### FR-2: Topic Management
+* **Endpoint**: POST/GET `/topics` and DELETE `/topics/:id`
+* **Purpose**: Add, view, or remove content generation topics.
+
+### FR-3: API Keys Setup
+* **Endpoint**: POST/GET `/keys`
+* **Purpose**: Save and retrieve AI provider configurations safely.
+
+### FR-4: Scheduling Automation
+* **Endpoint**: GET `/schedule`, POST `/topics/:id/schedule`, DELETE `/topics/:id/schedule`
+* **Purpose**: Retrieve all schedules, set a new automated schedule for a topic, and remove schedules.
+
+### FR-5: Posts & Publishing
+* **Endpoint**: GET `/posts`, GET `/posts/:id`, POST `/posts/:id/publish`, DELETE `/posts/:id`
+* **Purpose**: View generated post history, fetch specific posts, manually publish pending items, and delete posts.
 
 ---
 
 ## 6. System Architecture
 
-The overall architecture separates user-facing configurations from the heavy background lifting:
+Components:
+* **Frontend**: React.js, Vite, Tailwind CSS, Zustand, React Router.
+* **Backend**: Node.js, Express.js.
+* **Database**: PostgreSQL via Drizzle ORM.
+* **Queue / Workers**: BullMQ with ioRedis backing.
+* **Scheduler**: node-cron.
 
-1. **Client interactions**: Front-end Vite app manages configurations via REST APIs.
-2. **Server Handlers**: Express controls data access securely (JWT and Drizzle ORM).
-3. **Task Queueing**:
-   - `node-cron` sets the heartbeat.
-   - Jobs are distributed into **BullMQ** (powered by Redis).
-4. **Task Execution**:
-   - Worker picks up the job.
-   - Fetches the user's stored API Keys and desired Topic.
-   - Pings chosen AI provider (OpenAI/Anthropic/Gemini) to generate context-aware LinkedIn content.
-   - Publishes to LinkedIn using user's access token.
-   - Saves final status/link to Postgres database.
+Data Flow:
+1. Client interactions manage configurations via REST APIs over secure JWT auth.
+2. `node-cron` triggers daily/hourly cron logic in the backend.
+3. Jobs are pushed into BullMQ workers.
+4. Workers fetch user's AI Keys and Topic context.
+5. Content is generated via OpenAI/Anthropic/Gemini APIs.
+6. Post pushed to LinkedIn; status saved to DB.
 
 ---
 
-## 7. Success Criteria
+## 7. Database Design
 
-* Multi-tenant data segregation works dependably.
-* Workers successfully clear daily generated content without failure loops or duplicate posts.
-* Users can completely map out weeks of automated, AI-augmented content strictly through configurations in one sitting.
+### Users Table (`users`)
+* `id` (UUID, PK)
+* `name`, `email`
+* `google_id`, `linkedin_id`
+* `avatar`, `created_at`, `updated_at`
+
+### Topics Table (`topics`)
+* `id` (UUID, PK)
+* `topic_name`
+* `user_id` (FK to users)
+* `expiry_till`
+* `post_count`
+* `created_at`, `updated_at`
+
+### Scheduler Table (`scheduler`)
+* `id` (UUID, PK)
+* `user_id` (FK to users)
+* `topic_id` (FK to topics)
+* `cron_time`, `is_active`
+* `last_run_time`, `next_run_time`
+* `schedule_option`, `hour`, `minute`
+* `created_at`, `updated_at`
+
+### Posts Table (`posts`)
+* `id` (UUID, PK)
+* `user_id` (FK to users)
+* `topic_id` (FK to topics)
+* `content`, `status` (pending/posted/failed)
+* `posted_at`, `schedule_time`
+* `created_at`, `updated_at`
+
+### Keys Table (`api_keys`) & Tokens (`linkedin_tokens`)
+* For securely storing user provider API keys and active OAuth tokens for publishing.
+
+---
+
+## 8. Success Criteria
+
+* End-to-end multi-tenant data segregation.
+* Background workers successfully generate AI content and publish without failure loops.
+* Users can establish full-week automated sequences strictly from the dashboard.
