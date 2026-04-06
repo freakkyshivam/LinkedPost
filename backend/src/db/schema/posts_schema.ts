@@ -5,7 +5,7 @@ import users from "./user_schema.js";
 
 export const statusEnum = pgEnum("status_enum", [
   "pending",
-  "completed",
+  "posted",
   "failed",
 ]);
 

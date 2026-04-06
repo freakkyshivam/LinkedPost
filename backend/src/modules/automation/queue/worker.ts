@@ -1,88 +1,112 @@
 import { Worker, type Job } from "bullmq";
 import redis from "../../../config/redis.js";
-import { generateContent } from '../service/ai/content-generation.service.js'
-import db from '../../../db/db.js'
-import { posts, topics } from '../../../db/index.js'
-import { publishToLinkedIn } from '../service/linkedin/publish.service.js'
+import { generateContent } from "../service/ai/content-generation.service.js";
+import db from "../../../db/db.js";
+import { posts, topics } from "../../../db/index.js";
+import { publishToLinkedIn } from "../service/linkedin/publish.service.js";
 import { eq, sql } from "drizzle-orm";
 
 export interface PostJobData {
-  userId:         string
-  topicId:        string
-  topicName:      string
-  aiProvider:     string
-  encryptedAiKey: string
-  dayNumber:      number
+  userId: string;
+  topicId: string;
+  topicName: string;
+  aiProvider: string;
+  encryptedAiKey: string;
+  dayNumber: number;
 }
 
-const worker = new Worker<PostJobData>('post-generation', async (job: Job<PostJobData>) => {
-  const { userId, topicId, topicName, aiProvider, encryptedAiKey,  dayNumber } = job.data
+const worker = new Worker<PostJobData>(
+  "post-generation",
+  async (job: Job<PostJobData>) => {
+    const {
+      userId,
+      topicId,
+      topicName,
+      aiProvider,
+      encryptedAiKey,
+      dayNumber,
+    } = job.data;
 
-  console.log(`🔄 [Job ${job.id}] Generating post for topic: ${topicName}`)
+    console.log(`🔄 [Job ${job.id}] Generating post for topic: ${topicName}`);
 
-  //   Generate content  
-  const content = await generateContent(
-    topicName,
-    dayNumber,
-    aiProvider,
-    encryptedAiKey,
-    userId
-  )
-  console.log(`📝 [Job ${job.id}] Content generated`)
+    //   Generate content
+    const content = await generateContent(
+      topicName,
+      dayNumber,
+      aiProvider,
+      encryptedAiKey,
+      userId,
+    );
+    console.log(`📝 [Job ${job.id}] Content generated`);
 
-  //   Save as pending FIRST 
-  //  content is saved before publish attempt
-  // if publish fails → user can manually publish from dashboard
-  const [savedPost] = await db.insert(posts).values({
-    user_id:    userId,
-    topic_id:   topicId,
-    content,
-    status:     'pending',   // ✅ pending until published
-    updated_at: new Date(),
-  }).returning()
+    //   Save as pending FIRST
+    //  content is saved before publish attempt
+    // if publish fails → user can manually publish from dashboard
+    const [savedPost] = await db
+      .insert(posts)
+      .values({
+        user_id: userId,
+        topic_id: topicId,
+        content,
+        status: "pending", // ✅ pending until published
+        updated_at: new Date(),
+      })
+      .returning();
 
-  console.log(`💾 [Job ${job.id}] Post saved as pending (id: ${savedPost?.id})`)
+    console.log(
+      `💾 [Job ${job.id}] Post saved as pending (id: ${savedPost?.id})`,
+    );
 
-  //   Publish to LinkedIn 
-  await publishToLinkedIn(userId, content )
+    //   Publish to LinkedIn
+    await publishToLinkedIn(userId, content);
 
-  //  Update to completed 
-  await db.update(posts)
-    .set({
-      status:    'completed',
-      posted_at: new Date(),
-    })
-    .where(eq(posts.id, savedPost!.id))
+    //  Update to completed
+    await db
+      .update(posts)
+      .set({
+        status: "posted",
+        posted_at: new Date(),
+      })
+      .where(eq(posts.id, savedPost!.id));
 
-  //  Increment post_count 
-  await db.update(topics)
-    .set({ post_count: sql`${topics.post_count} + 1` })
-    .where(eq(topics.id, topicId))
+    //  Increment post_count
+    await db
+      .update(topics)
+      .set({ post_count: sql`${topics.post_count} + 1` })
+      .where(eq(topics.id, topicId));
 
-  console.log(`✅ [Job ${job.id}] Published successfully for topic: ${topicName}`)
+    console.log(
+      `✅ [Job ${job.id}] Published successfully for topic: ${topicName}`,
+    );
+  },
+  {
+    connection: redis,
+    settings: {
+      backoffStrategy: (attemptsMade: number) => {
+        if (attemptsMade === 1) return 30 * 60 * 1000; // 30 minutes
+        if (attemptsMade === 2) return 24 * 60 * 60 * 1000; // 24 hours
+        return 0;
+      },
+    },
+  },
+);
 
-}, {
-  connection: redis,
-  settings: {
-    backoffStrategy: (attemptsMade: number) => {
-      if (attemptsMade === 1) return 30 * 60 * 1000       // 30 minutes
-      if (attemptsMade === 2) return 24 * 60 * 60 * 1000  // 24 hours
-      return 0
-    }
-  }
-})
+worker.on("completed", (job) => console.log(`✅ Job ${job.id} completed`));
 
-worker.on('completed', (job) => console.log(`✅ Job ${job.id} completed`))
-
-worker.on('failed', async (job, err) => {
-  console.error(`🔴 Job ${job?.id} failed (attempt ${job?.attemptsMade}): ${err.message}`)
+worker.on("failed", async (job, err) => {
+  console.error(
+    `🔴 Job ${job?.id} failed (attempt ${job?.attemptsMade}): ${err.message}`,
+  );
 
   if (job && job.attemptsMade >= (job.opts.attempts ?? 3)) {
-    await db.update(posts)
-      .set({ status: 'failed' })
-      .where(eq(posts.user_id, job.data.userId))
-    console.log(`💾 [Job ${job.id}] Marked post as failed — user can retry manually`)
+    await db
+      .update(posts)
+      .set({ status: "failed" })
+      .where(eq(posts.user_id, job.data.userId));
+    console.log(
+      `💾 [Job ${job.id}] Marked post as failed — user can retry manually`,
+    );
   }
-})
+});
 
-export default worker
+export default worker;

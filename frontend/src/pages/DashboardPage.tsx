@@ -186,11 +186,11 @@ export function DashboardPage() {
           delay="animate-delay-200"
         />
         <StatCard
-          label="Total Schedules"
-          value={data?.totalSchedules ?? 0}
-          icon={Clock}
-          color="bg-accent-cyan/10 text-accent-cyan"
-          sublabel="Configured"
+          label="Generated Posts"
+          value={data?.totalPosts ?? 0}
+          icon={FileText}
+          color="bg-purple-500/10 text-purple-400"
+          sublabel={`${data?.postedPosts ?? 0} published`}
           delay="animate-delay-300"
         />
         <StatCard

@@ -11,6 +11,9 @@ export interface DashboardData {
   totalTopics: number;
   totalSchedules: number;
   activeSchedules: number;
+  totalPosts: number;
+  postedPosts: number;
+  failedPosts: number;
   topics: Topic[];
   schedules: TopicSchedule[];
 }
@@ -18,12 +21,13 @@ export interface DashboardData {
 export const dashboardService = {
   /**
    * Aggregate dashboard data from existing endpoints.
-   * Fetches topics and schedules in parallel.
+   * Fetches topics, schedules, and posts in parallel.
    */
   async getDashboardData(): Promise<DashboardData> {
-    const [topicsRes, schedulesRes] = await Promise.allSettled([
+    const [topicsRes, schedulesRes, postsRes] = await Promise.allSettled([
       api.get("/api/user/topics"),
       api.get("/api/user/schedule"),
+      api.get("/api/user/posts"),
     ]);
 
     const topics: Topic[] =
@@ -38,10 +42,18 @@ export const dashboardService = {
         ? schedulesRes.value.data.results
         : [];
 
+    const posts: any[] =
+      postsRes.status === "fulfilled" && Array.isArray(postsRes.value.data?.data)
+        ? postsRes.value.data.data
+        : [];
+
     return {
       totalTopics: topics.length,
       totalSchedules: schedules.length,
       activeSchedules: schedules.filter((s) => s.isActive).length,
+      totalPosts: posts.length,
+      postedPosts: posts.filter((p) => p.status === 'posted').length,
+      failedPosts: posts.filter((p) => p.status === 'failed').length,
       topics,
       schedules,
     };

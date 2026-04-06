@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FileText, Calendar, Hash, RefreshCw } from 'lucide-react';
+import { FileText, Calendar, Hash, RefreshCw, Trash2, Send } from 'lucide-react';
 import { postService } from '../services/postService';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -22,8 +22,11 @@ export function PostsPage() {
   const loadPosts = () => {
     setIsRefreshing(true);
     postService.getPosts()
-      .then((data: any) => setPosts(Array.isArray(data) ? data : (data?.data || [])))
-      .catch(() => setPosts([]))
+      .then((data: Post[]) => setPosts(data))
+      .catch((err) => {
+        console.error('Failed to load posts:', err);
+        setPosts([]);
+      })
       .finally(() => {
         setIsLoading(false);
         setIsRefreshing(false);
@@ -101,7 +104,7 @@ export function PostsPage() {
         ) : (
           <div className="space-y-3">
             {filtered.map((post, i) => (
-              <PostCard key={post.id} post={post} index={i} />
+              <PostCard key={post.id} post={post} index={i} onUpdate={loadPosts} />
             ))}
           </div>
         )}
@@ -110,8 +113,11 @@ export function PostsPage() {
   );
 }
 
-function PostCard({ post, index }: { post: Post; index: number }) {
+function PostCard({ post, index, onUpdate }: { post: Post; index: number; onUpdate: () => void }) {
   const [expanded, setExpanded] = useState(false);
+  const [isPublishing, setIsPublishing] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+
   const isLong = post.content.length > 200;
 
   const timeStr = post.status === 'pending' && post.scheduledAt
@@ -119,6 +125,33 @@ function PostCard({ post, index }: { post: Post; index: number }) {
     : post.status === 'posted' && post.postedAt
     ? `Posted ${formatTime(post.postedAt)}`
     : formatTime(post.createdAt);
+
+  const handlePublish = async () => {
+    setIsPublishing(true);
+    try {
+      await postService.publishPost(post.id);
+      onUpdate();
+    } catch (err: any) {
+      console.error(err);
+      alert(err.response?.data?.msg || 'Failed to publish post');
+    } finally {
+      setIsPublishing(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!window.confirm('Delete this post?')) return;
+    setIsDeleting(true);
+    try {
+      await postService.deletePost(post.id);
+      onUpdate();
+    } catch (err: any) {
+      console.error(err);
+      alert(err.response?.data?.msg || 'Failed to delete post');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   return (
     <div
@@ -146,7 +179,7 @@ function PostCard({ post, index }: { post: Post; index: number }) {
         {isLong && (
           <button
             onClick={() => setExpanded(!expanded)}
-            className="text-[11px] sm:text-xs text-accent-blue-bright hover:text-accent-blue mt-1.5 transition-colors"
+            className="text-[11px] sm:text-xs text-accent-blue-bright hover:text-accent-blue mt-1.5 transition-colors cursor-pointer"
           >
             {expanded ? 'Show less' : 'Read more'}
           </button>
@@ -154,9 +187,22 @@ function PostCard({ post, index }: { post: Post; index: number }) {
       </div>
 
       {/* Footer */}
-      <div className="flex items-center gap-1.5 mt-3 sm:mt-4 pt-2.5 sm:pt-3 border-t border-border-subtle">
-        <Calendar className="w-3 h-3 text-text-dim shrink-0" />
-        <span className="text-[10px] sm:text-xs text-text-dim">{timeStr}</span>
+      <div className="flex items-center justify-between mt-3 sm:mt-4 pt-2.5 sm:pt-3 border-t border-border-subtle">
+        <div className="flex items-center gap-1.5">
+          <Calendar className="w-3 h-3 text-text-dim shrink-0" />
+          <span className="text-[10px] sm:text-xs text-text-dim">{timeStr}</span>
+        </div>
+        
+        <div className="flex items-center gap-1.5">
+          {post.status !== 'posted' && (
+            <Button variant="primary" size="sm" onClick={handlePublish} isLoading={isPublishing} className="h-7 text-[10px] sm:text-xs px-2.5 rounded-md">
+              <Send className="w-3 h-3 sm:mr-1.5" /> <span className="hidden sm:inline">Publish</span>
+            </Button>
+          )}
+          <Button variant="danger" size="sm" onClick={handleDelete} isLoading={isDeleting} className="h-7 px-2 rounded-md">
+            <Trash2 className="w-3.5 h-3.5" />
+          </Button>
+        </div>
       </div>
     </div>
   );

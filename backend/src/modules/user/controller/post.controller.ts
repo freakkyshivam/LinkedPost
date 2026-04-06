@@ -76,7 +76,7 @@ export const manualPublish = async (req: Request, res: Response) => {
   }
 
   // only allow publishing pending or failed posts
-  if (post.status === "completed") {
+  if (post.status === "posted") {
     return res.status(400).json({
       success: false,
       msg: "Post already published",
@@ -93,7 +93,7 @@ export const manualPublish = async (req: Request, res: Response) => {
   await db
     .update(posts)
     .set({
-      status: "completed",
+      status: 'posted',
       posted_at: new Date(),
     })
     .where(eq(posts.id, id as string));
