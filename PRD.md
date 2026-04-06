@@ -2,7 +2,7 @@
 
 ## Product Name
 
-LinkedIn Auto Content Poster
+LinkedPost SaaS (LinkedIn Auto Content Poster)
 
 ---
 
@@ -10,32 +10,27 @@ LinkedIn Auto Content Poster
 
 ### Goal
 
-Build a backend system that automatically posts daily content to LinkedIn based on predefined topics, without requiring manual intervention after initial setup.
+Build a full-stack multi-user platform (SaaS) that automates the generation and publishing of daily content on LinkedIn based on predefined topics and schedules. The system runs in the background using job queues and robust AI-powered generation pipelines.
 
 ### Target User
 
-Single user (developer/operator).
+Content creators, developers, operators, and professionals looking to maintain a consistent presence on LinkedIn without daily manual intervention.
 
 ### Automation Level
 
-Fully automated after initial configuration and deployment.
+Fully automated content generation and publishing based on individual recurring schedules.
 
 ---
 
 ## 2. Problem Statement
 
-Manual LinkedIn posting is:
+Maintaining an active presence on LinkedIn is vital for personal branding and reach, but doing it manually is:
 
-* Time-consuming
-* Inconsistent
-* Requires daily manual effort
+* Time-consuming to brainstorm and draft daily.
+* Inconsistent over weekends or busy days.
+* Hard to track consistently without a centralized dashboard.
 
-This system solves the problem by automating:
-
-* Topic selection
-* Content generation
-* LinkedIn posting
-* Post tracking
+Our product mitigates these issues by fully automating the pipeline: Topic Selection -> Content Generation (via AI) -> Scheduled LinkedIn Deployment.
 
 ---
 
@@ -43,325 +38,86 @@ This system solves the problem by automating:
 
 ### Primary Objectives
 
-* Fully automated LinkedIn posting
-* Topic-based content generation
-* Zero daily manual effort
-* Continuous 24/7 operation after deployment
+* Enable users to authenticate seamlessly and link their LinkedIn accounts.
+* Provide a dashboard to monitor automated posts and track usage.
+* Support configurable AI integration (OpenAI, Gemini, Anthropic) via user-provided API keys.
+* Automate exact scheduling of topic publishing through robust background workers.
 
 ### Secondary Objectives
 
-* Post history tracking
-* Topic reuse and rotation
-* Scalable backend architecture
+* Maintain scalable architecture using a message queue system (BullMQ / Redis).
+* Keep a reliable historical record of posts and statuses.
+* Deliver a responsive, mobile-friendly interface for configuration on the go.
 
 ---
 
-## 4. Features
+## 4. Key Features
 
-### 4.1 Topic Management
+### 4.1 Authentication & Onboarding
+* User login and registration.
+* LinkedIn OAuth integration for publishing access.
 
-System must allow:
+### 4.2 Dashboard & Analytics
+* High-level statistical overview (total posts, active schedules).
+* Recent activity logs showing recent publishing successes and errors.
 
-* Add topic
-* Delete topic
-* View topics
+### 4.3 AI Integration Configuration (API Keys)
+* Securely input and store third-party LLM keys (OpenAI, Anthropic, Google Gemini) to power individual users' content generation engines.
 
-Example topics:
+### 4.4 Topic Management
+* Define focus areas to constrain and guide AI context.
+* View, edit, and delete topics.
 
-* Node.js
-* PostgreSQL
-* System Design
-* Authentication
-* Redis
+### 4.5 Scheduler System
+* Let users schedule multiple automated workflows per day/week by linking a Topic to a cron-based schedule.
+* Toggle active generation sequences on or off.
 
----
-
-### 4.2 Automated Scheduler
-
-System automatically executes once per day at configured time.
-
-Scheduler responsibilities:
-
-* Select topic
-* Generate content
-* Post to LinkedIn
-* Store result
+### 4.6 Background Processing & Posting
+* Reliable queueing system combining Node-Cron and BullMQ / Redis.
+* Fail-safe execution of tasks and logging of successful post URLs or errors.
 
 ---
 
-### 4.3 Content Generation
+## 5. Technical Requirements & Stack
 
-Content generation methods:
+### Frontend (User Interface)
+* **Framework**: React.js with Vite
+* **Styling**: Tailwind CSS, class-variance-authority, clsx
+* **State Management & Routing**: Zustand, React Router
+* **Components**: Radix UI primitives, Lucide React icons
+* **Validation**: React Hook Form with Zod
 
-Option A: Template-based generation
-
-Option B: AI-based generation using OpenAI API/ Gemini API
-
-Generated content should include:
-
-* Educational insight
-* Short explanation
-* Relevant hashtags
-
----
-
-### 4.4 LinkedIn Integration
-
-System must:
-
-* Authenticate using LinkedIn OAuth
-* Publish posts automatically
-* Handle success and failure responses
+### Backend (API & Workers)
+* **Runtime**: Node.js
+* **Framework**: Express.js
+* **Database Driver / ORM**: PostgreSQL via postgres.js & Drizzle ORM
+* **Queue / Workers**: BullMQ with ioRedis backing
+* **Scheduler**: node-cron
+* **AI Tooling**: @anthropic-ai/sdk, @google/genai, openai SDKs
+* **Auth**: jsonwebtoken
 
 ---
 
-### 4.5 Post History Tracking
+## 6. System Architecture
 
-System must store:
+The overall architecture separates user-facing configurations from the heavy background lifting:
 
-* Topic
-* Generated content
-* Posting date
-* Posting status
-
----
-
-## 5. Functional Requirements
-
-### FR-1: Add Topic
-
-Endpoint: POST /topics
-
-Input:
-
-* topic name
-
-Output:
-
-* success confirmation
+1. **Client interactions**: Front-end Vite app manages configurations via REST APIs.
+2. **Server Handlers**: Express controls data access securely (JWT and Drizzle ORM).
+3. **Task Queueing**:
+   - `node-cron` sets the heartbeat.
+   - Jobs are distributed into **BullMQ** (powered by Redis).
+4. **Task Execution**:
+   - Worker picks up the job.
+   - Fetches the user's stored API Keys and desired Topic.
+   - Pings chosen AI provider (OpenAI/Anthropic/Gemini) to generate context-aware LinkedIn content.
+   - Publishes to LinkedIn using user's access token.
+   - Saves final status/link to Postgres database.
 
 ---
 
-### FR-2: View Topics
-
-Endpoint: GET /topics
-
-Output:
-
-* list of topics
-
----
-
-### FR-3: Delete Topic
-
-Endpoint: DELETE /topics/:id
-
----
-
-### FR-4: Scheduler Execution
-
-Scheduler must run automatically using cron.
-
----
-
-### FR-5: Topic Selection
-
-System selects:
-
-* random topic
-
-or
-
-* least recently posted topic
-
----
-
-### FR-6: Content Generation
-
-System generates LinkedIn post content based on selected topic.
-
----
-
-### FR-7: LinkedIn Posting
-
-System publishes content via LinkedIn API.
-
----
-
-### FR-8: Store Post History
-
-System records post data in database.
-
----
-
-## 6. Non-Functional Requirements
-
-### Performance
-
-* Content generation time under 5 seconds
-
-### Reliability
-
-* Scheduler must execute daily without failure
-
-### Availability
-
-* System available 24/7
-
-### Maintainability
-
-* Modular code structure
-
----
-
-## 7. System Architecture
-
-Components:
-
-* Backend Server (Node.js)
-* PostgreSQL Database
-* Scheduler (node-cron)
-* Content Generator Service
-* LinkedIn API Service
-
-Data Flow:
-
-1. Scheduler triggers
-2. Topic selected from database
-3. Content generated
-4. Content posted to LinkedIn
-5. Result stored in database
-
----
-
-## 8. Database Design
-
-### Topics Table
-
-Fields:
-
-* id
-* name
-* created_at
-* last_posted_at
-
-### Posts Table
-
-Fields:
-
-* id
-* topic_id
-* content
-* posted_at
-* status
-
----
-
-## 9. Tech Stack
-
-Backend:
-
-* Node.js
-* Express
-
-Database:
-
-* PostgreSQL
-
-Scheduler:
-
-* node-cron
-
-External APIs:
-
-* LinkedIn API
-* OpenAI API (optional but recommended)
-
-Deployment:
-    
-    Frontend : Vercel/Netlify
-    Backend : Render
-
----
-
-## 10. Scheduler Workflow
-
-Daily automated workflow:
-
-1. Trigger cron job
-2. Fetch topic
-3. Generate content
-4. Post to LinkedIn
-5. Save post history
-
----
-
-## 11. Success Criteria
-
-System considered successful if:
-
-* Posts automatically every day
-* Requires no manual daily intervention
-* Runs continuously
-* Stores post history reliably
-
----
-
-## 12. MVP Scope
-
-Minimum implementation must include:
-
-* Topic management
-* Scheduler
-* Content generation
-* LinkedIn integration
-* Post history storage
-
----
-
-## 13. Future Enhancements
-
-Optional improvements:
-
-* Admin dashboard
-* Multiple LinkedIn accounts
-* Analytics and metrics
-* Content customization
-* Variable posting frequency
-
----
-
-## 14. Estimated Development Time
-
-Estimated timeline:
-
-* Database setup: 30 minutes
-* API development: 1 hour
-* Scheduler setup: 30 minutes
-* LinkedIn integration: 2–4 hours
-* Deployment: 1 hour
-
-Total estimate: 1–2 days
-
----
-
-## 15. Risks and Constraints
-
-* LinkedIn API access approval required
-* OAuth setup complexity
-* Deployment reliability
-* API rate limits
-
----
-
-## 16. Acceptance Criteria
-
-System is complete when:
-
-* Topics can be added
-* Scheduler runs automatically
-* Content generates correctly
-* Posts appear on LinkedIn
-* Post history is stored
-
- 
+## 7. Success Criteria
+
+* Multi-tenant data segregation works dependably.
+* Workers successfully clear daily generated content without failure loops or duplicate posts.
+* Users can completely map out weeks of automated, AI-augmented content strictly through configurations in one sitting.

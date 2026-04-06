@@ -35,7 +35,7 @@ const worker = new Worker('post-generation', async (job : Job<PostJobData>)=>{
 
   console.log(`✅ Post generated for topic: ${topicName}`)    
 
-  await publishToLinkedIn(userId, content)
+  await publishToLinkedIn({userId, content})
 
    await db.update(topics)
     .set({ post_count: sql`${topics.post_count} + 1` , })
