@@ -6,8 +6,7 @@ export const postQueue = new Queue('post-generation',{
     defaultJobOptions : {
         attempts : 3,
         backoff : {
-            type : 'exponential',
-            delay : 60 * 1000,
+             type: 'custom',
         },
         removeOnComplete : true,
         removeOnFail : false,

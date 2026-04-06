@@ -2,8 +2,9 @@ import { Worker, type Job } from "bullmq";
 import redis from "../../../config/redis.js";
 import { generateContent } from '../service/ai/content-generation.service.js'
 import db from '../../../db/db.js'
-import { posts } from '../../../db/index.js'
-
+import { posts,topics } from '../../../db/index.js'
+import { publishToLinkedIn } from '../service/linkedin/publish.service.js'
+import { eq, sql } from "drizzle-orm";
 export interface PostJobData {
   userId: string
   topicId: string
@@ -28,10 +29,21 @@ const worker = new Worker('post-generation', async (job : Job<PostJobData>)=>{
     user_id:  userId,
     topic_id: topicId,
     content,
-    status:   'pending',
+    status:   'completed',
+    updated_at : new Date()
   })
 
   console.log(`✅ Post generated for topic: ${topicName}`)    
+
+  await publishToLinkedIn(userId, content)
+
+   await db.update(topics)
+    .set({ post_count: sql`${topics.post_count} + 1` , })
+    .where(eq(topics.id, topicId))
+
+    
+
+  console.log(`✅ Post published and saved for topic: ${topicName}`)
   } catch (error : any) {
      if (error?.code === 429 || error?.status === 'RESOURCE_EXHAUSTED') {
       console.warn(`⚠️ Rate limited — will retry later`)
@@ -43,9 +55,11 @@ const worker = new Worker('post-generation', async (job : Job<PostJobData>)=>{
 
 
 },{connection : redis,
-  settings: {
-    backoffStrategy: (attemptsMade) => {
-      return attemptsMade * 60 * 1000  
+   settings: {
+    backoffStrategy: (attemptsMade: number) => {
+      if (attemptsMade === 1) return 30 * 60 * 1000        
+      if (attemptsMade === 2) return 24 * 60 * 60 * 1000   
+      return 0
     }
   }
 });
