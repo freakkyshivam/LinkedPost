@@ -106,6 +106,9 @@ export function DashboardPage() {
           totalTopics: 0,
           totalSchedules: 0,
           activeSchedules: 0,
+          totalPosts: 0,
+          postedPosts: 0,
+          failedPosts: 0,
           topics: [],
           schedules: [],
         });
