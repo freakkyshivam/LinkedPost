@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "tsx --watch src/server.ts",
     "build": "tsc",
-    "start": "node dist/server.ts",
+    "start": "node dist/server.js",
     "debug": "node --import tsx --inspect src/server.ts",
     "db:push": "npx drizzle-kit push",
     "test": "vitest",
