@@ -57,9 +57,7 @@ app.get('/', (req, res)=>{
 })
 
  
-app.get('/test-gemini', async(req, res)=>{
-  res.send(await generateWithGemini('Hii', "AIzaSyB2ZnCmiPNjLqRU1H0GnK1vgLYbrRacR3I"))
-})
+ 
 
 
 app.get('/test-error', (req, res, next) => {

@@ -81,11 +81,8 @@ export const getAllTopics = async (req : Request, res : Response)=>{
 
         const results = await db.select().from(topics).where(eq(topics.user_id, req.user.id));
 
-        if(!results){
-            return res.status(204).json({
-                success : false,
-                msg : "No topics found"
-            })
+        if(results.length === 0){
+            return res.status(200).json([])
         }
         return res.status(200).json(
             results
@@ -124,7 +121,7 @@ export const deleteTopic = async (req : Request, res : Response)=>{
                 eq(topics.id, id as string)
             ));
         return res.status(200).json({
-            success : false,
+            success : true,
             msg : "Topic deleted"
         })
     } catch (error) {

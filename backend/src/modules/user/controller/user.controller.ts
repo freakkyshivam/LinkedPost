@@ -72,8 +72,9 @@ export const getAllSchedule = async (req : Request, res : Response)=>{
    .where(eq(scheduler.user_id, req.user.id));
 
    if(results.length === 0){
-    return res.status(204).json({
+    return res.status(200).json({
       success : true,
+      results: [],
       msg : "No schedular found"
     });
    }
