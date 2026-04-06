@@ -119,3 +119,13 @@
 - [ ] Production env variables
 - [ ] SSL / HTTPS
 - [ ] CORS updated for production URLs
+
+
+## Project version 2
+
+* Image generation (DALL-E / Stability AI)
+* Image upload to LinkedIn
+* Post analytics (views, likes, comments)
+* Multiple LinkedIn accounts
+* Post preview before publishing
+* AI post editing before publish

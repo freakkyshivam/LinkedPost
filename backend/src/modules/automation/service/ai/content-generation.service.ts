@@ -8,16 +8,16 @@ import { generateWithClaude } from './claude.service.js'
 
 export const generateContent = async (
   topicName: string,
-  seriesName: string,
   dayNumber: number,
   aiProvider: string,
   encryptedKey: string,
-  userId: string
+  userId: string,
 ): Promise<string> => {
 
   const apiKey = decrypt(encryptedKey, userId)
-  const prompt = buildPrompt(topicName, seriesName, dayNumber)
- 
+
+  const prompt =   buildPrompt(topicName, dayNumber)
+
   switch (aiProvider) {
     case 'gemini':  return await generateWithGemini(prompt, apiKey)
     case 'openai': return await generateWithOpenAI(prompt, apiKey)
@@ -26,3 +26,5 @@ export const generateContent = async (
     default: throw new Error(`Unsupported AI provider: ${aiProvider}`)
   }
 }
+
+ 

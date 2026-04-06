@@ -22,9 +22,6 @@ export const posts = pgTable("posts", {
 
   content: text("post_content").notNull(),
  
-  image_prompt: text("image_prompt"),
-  image_url: text("image_url"),
-
   status: statusEnum("post_status").notNull().default("pending"),
   posted_at: timestamp("posted_at", { withTimezone: true }), // null until published
   schedule_time: timestamp("schedule_time", { withTimezone: true }), // null until scheduled

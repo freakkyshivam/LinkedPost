@@ -84,10 +84,10 @@ export const manualPublish = async (req: Request, res: Response) => {
   }
 
   // publish to LinkedIn
-  await publishToLinkedIn({
-    userId: req.user.id,
-    content: post.content,
-  });
+  await publishToLinkedIn(
+     req.user.id,
+     post.content,
+  );
 
   // update post status
   await db
