@@ -65,8 +65,6 @@ export const startSchedular = async () => {
           .select()
           .from(keys)
           .where(eq(keys.user_id, schedule.user_id)).limit(1);
-
-          console.log("User keys",userKeys);
           
         // check api key exists
         if (!userKeys?.ai_api_key) {
