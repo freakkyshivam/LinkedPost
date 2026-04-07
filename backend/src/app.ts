@@ -24,7 +24,8 @@ app.use(cors({
   origin: [
     "http://localhost:5173",
     "http://localhost:5174",
-    "http://localhost:5175"
+    "http://localhost:5175",
+    env.CLIENT_URL
   ],
   credentials: true,
   methods: ["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
@@ -34,7 +35,10 @@ app.use(cors({
 app.use(express.urlencoded());
 app.use(express.json());
 
-app.use(cookieParser())
+app.use(cookieParser());
+
+app.set("trust proxy", 1);
+
 app.use(
   session({
     secret: env.SESSION_SECRET!,
@@ -43,6 +47,7 @@ app.use(
     cookie: {
       httpOnly: true,
       secure: env.NODE_ENV === 'production',
+      sameSite: env.NODE_ENV === 'production' ? 'none' : 'lax',
       maxAge: 7 * 24 * 60 * 60 * 1000,
     },
   })

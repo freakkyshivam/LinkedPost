@@ -65,13 +65,13 @@ export const saveSessions = async (user: IUser, req: Request, res: Response) => 
         res.cookie("access_token", access_token,{
         httpOnly : false,
         secure : env.NODE_ENV === 'production',
-        sameSite :  'lax' ,
+        sameSite : env.NODE_ENV === 'production' ? 'none' : 'lax' ,
         maxAge : 15 * 60 * 1000
     })
     res.cookie("sid", sid,{
         httpOnly : true,
         secure : env.NODE_ENV === 'production',
-        sameSite : 'lax' ,
+        sameSite : env.NODE_ENV === 'production' ? 'none' : 'lax' ,
         maxAge : 30 * 24* 60 * 60 *  1000
     })
     } catch (error) {
