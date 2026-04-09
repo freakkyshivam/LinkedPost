@@ -1,6 +1,7 @@
 import db from "../../db/db.js";
 import { users } from "../../db/index.js";
 import { eq } from "drizzle-orm";
+ 
 
 export const saveUser = async (
   name: string,
@@ -32,6 +33,5 @@ export const saveUser = async (
     .from(users)
     .where(eq(users.email, email))
     .limit(1);
-
   return user;
 };

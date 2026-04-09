@@ -14,8 +14,7 @@ import { env } from './config/env.js';
 import './config/redis.js'  
 import './modules/automation/queue/worker.js'
 import { startSchedular } from './modules/automation/schedular/schedular.service.js'
-
-import   { generateWithGemini } from './modules/automation/service/ai/gemini.service.js'
+import './modules/notifications/queue/worker.js'  
 const app = express();
 
 

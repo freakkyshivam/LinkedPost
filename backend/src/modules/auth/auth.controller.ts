@@ -20,6 +20,7 @@ import { and, eq } from "drizzle-orm";
 import jwt from "jsonwebtoken";
 import axios from "axios";
 import { saveLinkedinToken } from "./save_linkedin_tokens.js";
+import { emailQueue } from "../notifications/queue/queue.js";
 
 export const initiateGoogle = (req: Request, res: Response) => {
   const state = crypto.randomBytes(32).toString("hex");
@@ -90,6 +91,11 @@ export const googleCallback = async (req: Request, res: Response) => {
         return res.redirect(`${clientUrl}/auth/active-session`);
       }
 
+      await emailQueue.add("welcome", {
+        type: "welcome",
+        to: user.email,
+        name: user.name,
+      });
       return res.redirect(`${clientUrl}/dashboard`);
     }
   } catch (error) {

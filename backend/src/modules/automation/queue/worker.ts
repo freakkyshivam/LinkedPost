@@ -2,9 +2,10 @@ import { Worker, type Job } from "bullmq";
 import redis from "../../../config/redis.js";
 import { generateContent } from "../service/ai/content-generation.service.js";
 import db from "../../../db/db.js";
-import { posts, topics } from "../../../db/index.js";
+import { posts, topics, users } from "../../../db/index.js";
 import { publishToLinkedIn } from "../service/linkedin/publish.service.js";
 import { eq, sql } from "drizzle-orm";
+import { emailQueue } from "../../notifications/queue/queue.js";
 
 export interface PostJobData {
   userId: string;
@@ -14,6 +15,8 @@ export interface PostJobData {
   encryptedAiKey: string;
   dayNumber: number;
 }
+
+let contentPreview = ""
 
 const worker = new Worker<PostJobData>(
   "post-generation",
@@ -38,7 +41,7 @@ const worker = new Worker<PostJobData>(
       userId,
     );
     console.log(`📝 [Job ${job.id}] Content generated`);
-
+    contentPreview = content;
     //   Save as pending FIRST
     //  content is saved before publish attempt
     // if publish fails → user can manually publish from dashboard
@@ -103,6 +106,21 @@ worker.on("failed", async (job, err) => {
       .update(posts)
       .set({ status: "failed" })
       .where(eq(posts.user_id, job.data.userId));
+      
+      const [user] = await db.select().from(users).where(eq(users.id, job.data.userId)).limit(1);
+
+      if(!user){
+        return ;
+      }
+
+    await emailQueue.add("post_failed", {
+      type: "post_failed",
+      to: user.email,
+      name: user.name,
+      topicName: job.data.topicName,
+      contentPreview: contentPreview,
+      attemptedAt: new Date().toLocaleDateString(),
+    });
     console.log(
       `💾 [Job ${job.id}] Marked post as failed — user can retry manually`,
     );

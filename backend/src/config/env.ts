@@ -26,10 +26,14 @@ const envSchema = z.object({
   GOOGLE_REDIRECT_URI: z.string().url(),
 
   // LinkedIn OAuth
-  LINKEDIN_CLIENT_ID: z.string().min(1),
-  LINKEDIN_CLIENT_SECRET: z.string().min(1),
+  LINKEDIN_CLIENT_ID: z.string().min(1, "Linkedin client id is required"),
+  LINKEDIN_CLIENT_SECRET: z.string().min(1, "Linkedin client secret is required"),
   LINKEDIN_REDIRECT_URI: z.string().url(),
   LINKEDIN_CONNECT_REDIRECT_URI : z.string().url(),
+
+  SMTP_USER: z.string().min(1, "SMTP user is required"),
+  SMTP_PASS: z.string().min(1, "SMTP pasword is required"),
+  SENDER_EMAIL : z.email(),
 });
 
 const parsed = envSchema.safeParse(process.env);
