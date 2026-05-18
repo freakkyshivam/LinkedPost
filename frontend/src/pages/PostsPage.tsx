@@ -5,6 +5,7 @@ import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Spinner, EmptyState } from '../components/ui/Spinner';
 import type { Post, PostStatus } from '../types';
+import { set } from 'react-hook-form';
 
 const statusFilters: Array<{ label: string; value: PostStatus | 'all' }> = [
   { label: 'All', value: 'all' },
@@ -14,6 +15,8 @@ const statusFilters: Array<{ label: string; value: PostStatus | 'all' }> = [
 ];
 
 export function PostsPage() {
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
   const [posts, setPosts] = useState<Post[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -21,8 +24,10 @@ export function PostsPage() {
 
   const loadPosts = () => {
     setIsRefreshing(true);
-    postService.getPosts()
-      .then((data: Post[]) => setPosts(data))
+    postService.getPosts( page, setTotalPages )
+      .then((data: Post[]) =>{ 
+        setPosts(data)}
+      )
       .catch((err) => {
         console.error('Failed to load posts:', err);
         setPosts([]);
@@ -35,7 +40,17 @@ export function PostsPage() {
 
   useEffect(() => {
     loadPosts();
-  }, []);
+  }, [page]);
+
+  const handlePrev = ()=>{
+    setPage((p) => Math.max(p - 1, 1));
+    loadPosts();
+  }
+
+  const handleNext = ()=>{
+    setPage((p)=> p + 1);
+    loadPosts();
+  }
 
   const filtered = filter === 'all' ? posts : posts.filter(p => p.status === filter);
 
@@ -58,6 +73,7 @@ export function PostsPage() {
           {!isRefreshing && <RefreshCw className="w-4 h-4 group-hover:rotate-180 transition-transform duration-500" />}
           <span className="hidden sm:inline">Refresh</span>
         </Button>
+         
       </div>
 
       {/* Filter tabs */}
@@ -108,6 +124,16 @@ export function PostsPage() {
             ))}
           </div>
         )}
+      </div>
+
+      <div>
+        <button onClick={handlePrev} disabled={page === 1} className="px-3 py-1 rounded-md bg-bg-surface border border-border-subtle text-text-muted hover:bg-bg-elevated disabled:cursor-not-allowed disabled:opacity-50">
+          Previous
+        </button>
+        <span className="mx-2 text-sm text-text-secondary">Page {page}</span>
+        <button onClick={handleNext} disabled={page === totalPages} className="px-3 py-1 rounded-md bg-bg-surface border border-border-subtle text-text-muted hover:bg-bg-elevated disabled:cursor-not-allowed disabled:opacity-50">
+          Next
+        </button> 
       </div>
     </div>
   );
@@ -204,6 +230,7 @@ function PostCard({ post, index, onUpdate }: { post: Post; index: number; onUpda
           </Button>
         </div>
       </div>
+      
     </div>
   );
 }

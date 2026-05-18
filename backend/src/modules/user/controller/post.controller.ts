@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 import { posts, topics } from "../../../db/index.js";
 import db from "../../../db/db.js";
-import { and, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, sql,count } from "drizzle-orm";
 
 import { publishToLinkedIn } from "../../automation/service/linkedin/publish.service.js";
 
@@ -13,7 +13,14 @@ export const getAllPosts = async (req: Request, res: Response) => {
     });
   }
 
-  const result = await db
+  const page = Number(req.query.page) || 1;
+  const limit = 10;
+  const offset = (page - 1) * limit;
+
+   
+
+  const [result, total] = await Promise.all([
+      await db
     .select({
       id: posts.id,
       content: posts.content,
@@ -26,9 +33,18 @@ export const getAllPosts = async (req: Request, res: Response) => {
     .from(posts)
     .leftJoin(topics, eq(posts.topic_id, topics.id))
     .where(eq(posts.user_id, req.user.id))
-    .orderBy(posts.created_at);
+    .orderBy(desc(posts.created_at), desc(posts.id))
+    .limit(limit)
+    .offset(offset),
 
-  return res.json({ success: true, data: result });
+    db.select({ count: count() }).from(posts).where(eq(posts.user_id, req.user.id))
+
+  ])
+  
+
+ 
+  const totalCount = Number(total?.[0]?.count ?? 0);
+  return res.json({ success: true, data: result, page, totalPages: Math.ceil(totalCount / limit) });
 };
 
 export const getPost = async (req: Request, res: Response) => {

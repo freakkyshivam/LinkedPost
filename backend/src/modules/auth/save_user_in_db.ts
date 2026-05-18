@@ -18,6 +18,7 @@ export const saveUser = async (
       google_id,
       linkedin_id,
       avatar,
+      updated_at : new Date()
     })
     .onConflictDoUpdate({
       target: users.email,   
