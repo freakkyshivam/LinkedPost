@@ -10,6 +10,15 @@ export const saveUser = async (
   google_id?: string,
   linkedin_id?: string,
 ) => {
+
+  const existingUser = await db
+    .select()
+    .from(users)
+    .where(eq(users.email, email))
+    .limit(1);
+
+const isNewUser = existingUser.length === 0;
+
   await db
     .insert(users)
     .values({
@@ -34,5 +43,5 @@ export const saveUser = async (
     .from(users)
     .where(eq(users.email, email))
     .limit(1);
-  return user;
+  return {user, isNewUser};
 };

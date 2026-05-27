@@ -22,6 +22,7 @@ import axios from "axios";
 import { saveLinkedinToken } from "./save_linkedin_tokens.js";
 import { emailQueue } from "../notifications/queue/queue.js";
 
+// initiate google
 export const initiateGoogle = (req: Request, res: Response) => {
   const state = crypto.randomBytes(32).toString("hex");
 
@@ -38,6 +39,7 @@ export const initiateGoogle = (req: Request, res: Response) => {
   });
 };
 
+// Google callback
 export const googleCallback = async (req: Request, res: Response) => {
   const clientUrl = env.CLIENT_URL ?? "http://localhost:5173";
 
@@ -76,13 +78,14 @@ export const googleCallback = async (req: Request, res: Response) => {
 
       const name = data.name || data.given_name || data.email;
 
-      const user = await saveUser(
+      const {user, isNewUser} = await saveUser(
         name,
         data.email,
         data.picture ?? "",
         data.id ?? undefined,
       );
       if (!user) return;
+
       const result = await saveSessions(user, req, res);
 
       if (result?.hasActiveSession) {
@@ -90,12 +93,13 @@ export const googleCallback = async (req: Request, res: Response) => {
         req.session.save((resolve) => req.session.save(resolve));
         return res.redirect(`${clientUrl}/auth/active-session`);
       }
-
+      if(isNewUser){
       await emailQueue.add("welcome", {
         type: "welcome",
         to: user.email,
         name: user.name,
       });
+    }
       return res.redirect(`${clientUrl}/dashboard`);
     }
   } catch (error) {
@@ -104,6 +108,7 @@ export const googleCallback = async (req: Request, res: Response) => {
   }
 };
 
+// inititate linkedin
 export const initiateLinkedIn = (req: Request, res: Response) => {
   const state = crypto.randomBytes(32).toString("hex");
   req.session.oauthState = state;
@@ -122,6 +127,7 @@ export const initiateLinkedIn = (req: Request, res: Response) => {
   });
 };
 
+// linkedin callback
 export const linkedinCallback = async (req: Request, res: Response) => {
   const clientUrl = env.CLIENT_URL;
 
@@ -192,7 +198,7 @@ export const linkedinCallback = async (req: Request, res: Response) => {
       return res.redirect(`${clientUrl}/login?error=email_mismatch`);
     }
 
-    const user = await saveUser(
+    const {user,isNewUser} = await saveUser(
       name,
       email,
       picture ?? "",
@@ -210,6 +216,14 @@ export const linkedinCallback = async (req: Request, res: Response) => {
       await new Promise((resolve) => req.session.save(resolve));
       return res.redirect(`${clientUrl}/auth/active-session`);
     }
+
+    if(isNewUser){
+      await emailQueue.add("welcome", {
+        type: "welcome",
+        to: user.email,
+        name: user.name,
+      });
+    }
     return res.redirect(`${clientUrl}/dashboard`);
   } catch (error) {
     console.error("LinkedIn OAuth error:", error);
@@ -217,6 +231,7 @@ export const linkedinCallback = async (req: Request, res: Response) => {
   }
 };
 
+// refresh token
 export const refreshToken = async (req: Request, res: Response) => {
   try {
     const { sid } = req.cookies;
@@ -292,6 +307,7 @@ export const refreshToken = async (req: Request, res: Response) => {
   }
 };
 
+// logout
 export const logout = async (req: Request, res: Response) => {
   await db.delete(sessions).where(eq(sessions.sid, req?.cookies?.sid));
 
@@ -302,6 +318,7 @@ export const logout = async (req: Request, res: Response) => {
   });
 };
 
+// get active session
 export const getActiveSession = async (req: Request, res: Response) => {
   const userId = req?.session?.pendingUserId;
 
@@ -331,6 +348,7 @@ export const getActiveSession = async (req: Request, res: Response) => {
   });
 };
 
+// terminate other session
 export const terminateOther = async (req: Request, res: Response) => {
   const userId = req.session.pendingUserId;
 
