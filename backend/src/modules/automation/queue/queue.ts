@@ -11,6 +11,11 @@ export const postQueue = new Queue('post-generation',{
         removeOnComplete : true,
         removeOnFail : false,
     },
+    streams: {
+        events: {
+            maxLen: 100,
+        }
+    }
     
 })
 

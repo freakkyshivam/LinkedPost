@@ -12,6 +12,11 @@ export const emailQueue = new Queue('email-send', {
     removeOnComplete: true,
     removeOnFail: false,
   },
+  streams: {
+        events: {
+            maxLen: 100,
+        }
+    }
 })
 
 emailQueue.on('error', (err) => console.error('🔴 Email queue error:', err))
