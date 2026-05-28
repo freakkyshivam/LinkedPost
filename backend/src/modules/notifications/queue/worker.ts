@@ -1,4 +1,4 @@
-// src/modules/notification/email.worker.ts
+
 import { Worker, type Job } from 'bullmq'
 import redis from '../../../config/redis.js'
 import {
@@ -6,6 +6,7 @@ import {
   sendPostFailedEmail,
   sendTokenExpiringSoonEmail,
   sendTokenExpiredEmail,
+  sendPostSuccessEmail
 } from '../service/mail.service.js'
 
 export type EmailJobType =
@@ -13,6 +14,7 @@ export type EmailJobType =
   | 'post_failed'
   | 'token_expiring'
   | 'token_expired'
+  | 'post_success'
 
 export interface EmailJobData {
   type:          EmailJobType
@@ -28,7 +30,9 @@ export interface EmailJobData {
   // token_expired
   expiredDate?:  string
   activeTopics?: number
-  pendingPosts?: number
+  pendingPosts?: number,
+  publishedAt?: string,
+  postUrl ?: string
 }
 
 const emailWorker = new Worker<EmailJobData>(
@@ -68,6 +72,17 @@ const emailWorker = new Worker<EmailJobData>(
           job.data.pendingPosts!
         )
         break
+
+        case 'post_success':
+          await sendPostSuccessEmail(
+            name,
+            to,
+            job.data.topicName!,
+            job.data.contentPreview!,
+            job.data.publishedAt!,
+            job.data.postUrl
+          )
+          break
 
       default:
         throw new Error(`Unknown email type: ${type}`)

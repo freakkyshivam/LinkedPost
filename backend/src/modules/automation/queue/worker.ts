@@ -61,8 +61,7 @@ const worker = new Worker<PostJobData>(
     );
 
     //   Publish to LinkedIn
-    await publishToLinkedIn(userId, content);
-
+   const data = await publishToLinkedIn(userId, content);
     //  Update to completed
     await db
       .update(posts)
@@ -81,6 +80,22 @@ const worker = new Worker<PostJobData>(
     console.log(
       `✅ [Job ${job.id}] Published successfully for topic: ${topicName}`,
     );
+  const [user] = await db.select().from(users).where(eq(users.id, job.data.userId)).limit(1);
+
+      if(!user){
+        return ;
+      }
+      
+      const postUrl = `https://www.linkedin.com/feed/update/${data.id}`
+    await emailQueue.add('post_success',{
+      type : 'post_success',
+      to : user.email,
+      name : user.name,
+      topicName : topicName,
+      contentPreview : content,
+      publishedAt : new Date().toLocaleDateString(),
+      postUrl : postUrl,
+    })
   },
   {
     connection: redis,

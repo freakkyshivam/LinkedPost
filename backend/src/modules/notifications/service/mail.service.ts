@@ -3,6 +3,7 @@ import {
   postFailedEmailTemplate,
   tokenExpiringSoonEmailTemplate,
   tokenExpiredEmailTemplate,
+  postSuccessEmailTemplate
 } from '../template/email.templates.js'
 import transporter from '../../../config/nodemailer.js';
 import { env } from '../../../config/env.js';
@@ -69,6 +70,28 @@ try {
   } catch (error) {
     console.error("token expired  email sending error ", error)
   }
+}
+
+export const sendPostSuccessEmail =  async (
+  name : string, 
+  email : string,
+  topicName : string,
+  postContent : string, 
+  publishedAt : string,
+  postUrl ?: string
+)=>{
+    const {subject,html,text} = postSuccessEmailTemplate(name,topicName,postContent, publishedAt,postUrl);
+    try {
+      await transporter.sendMail({
+    from: `"LinkedPost" <${env.SENDER_EMAIL}>`, 
+      to : email,
+      text,
+      subject,
+      html
+    })
+    } catch (error) {
+      console.error("Post success email sending error", error)
+    }
 }
 
  

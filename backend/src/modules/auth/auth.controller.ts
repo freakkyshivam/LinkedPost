@@ -289,7 +289,7 @@ export const refreshToken = async (req: Request, res: Response) => {
       .where(and(eq(sessions.user_id, user.id), eq(sessions.sid, sid)));
 
     await saveCookies(req, res, new_access_token, new_sid);
-    console.log("Token rotated");
+    console.log("🔃 Token rotated");
 
     return res.status(200).json({
       success: true,

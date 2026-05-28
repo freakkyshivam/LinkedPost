@@ -62,22 +62,29 @@ export const welcomeEmailTemplate = (name: string) => ({
         Hey ${name}, thanks for joining LinkedPost. You're one step away from publishing consistent LinkedIn content — without the daily effort. Here's how to get started:
       </p>
       <div class="steps">
+      <div class="step">
+    <div class="step-num">1</div>
+    <div class="step-content">
+    <h3>Connect your LinkedIn</h3>
+    <p>Link your LinkedIn account so posts publish automatically. Without it, posts save as drafts only.</p>
+  </div>
+</div>
         <div class="step">
-          <div class="step-num">1</div>
+          <div class="step-num">2</div>
           <div class="step-content">
             <h3>Add your AI API key</h3>
             <p>Connect Gemini, OpenAI, Claude, or Groq — your key is encrypted and never shared.</p>
           </div>
         </div>
         <div class="step">
-          <div class="step-num">2</div>
+          <div class="step-num">3</div>
           <div class="step-content">
             <h3>Create your topics</h3>
             <p>Tell us what you want to post about — your skills, experiences, or insights.</p>
           </div>
         </div>
         <div class="step">
-          <div class="step-num">3</div>
+          <div class="step-num">4</div>
           <div class="step-content">
             <h3>Set your schedule</h3>
             <p>Pick daily, every 2 days, weekly, or weekdays — at any time you choose.</p>
@@ -422,6 +429,116 @@ export const tokenExpiredEmailTemplate = (
     </div>
     <div class="footer">
       <p>LinkedPost • <a href="${dashboardUrl}">Dashboard</a></p>
+    </div>
+  </div>
+</div>
+</body>
+</html>`
+})
+
+export const postSuccessEmailTemplate = (
+  name: string,
+  topicName: string,
+  postContent: string,
+  publishedAt: string,
+  postUrl?: string
+) => ({
+  subject: `✅ Post published successfully — ${topicName}`,
+  text: `Hey ${name}, your post for topic "${topicName}" has been successfully published on LinkedIn at ${publishedAt}.${postUrl ? ` View it here: ${postUrl}` : ''}`,
+  html: `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Post Published</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0f0f0f; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+  .wrapper { max-width: 600px; margin: 0 auto; padding: 40px 20px; }
+  .card { background: #1a1a1a; border-radius: 16px; overflow: hidden; border: 1px solid #2a2a2a; }
+  .header { background: linear-gradient(135deg, #065f46 0%, #10b981 100%); padding: 36px 40px; }
+  .logo { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+  .logo-icon { width: 36px; height: 36px; background: #fff; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; color: #10b981; }
+  .logo-text { color: #fff; font-size: 18px; font-weight: 700; }
+  .header-content { display: flex; align-items: center; gap: 14px; }
+  .success-icon { width: 48px; height: 48px; background: rgba(255,255,255,0.15); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+  .header h1 { color: #fff; font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+  .header p { color: rgba(255,255,255,0.75); font-size: 14px; }
+  .body { padding: 36px 40px; }
+  .info-box { background: #111; border: 1px solid #2a2a2a; border-radius: 10px; padding: 20px; margin-bottom: 24px; }
+  .info-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #222; }
+  .info-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .info-label { color: #666; font-size: 13px; }
+  .info-value { color: #e5e5e5; font-size: 13px; font-weight: 500; }
+  .status-badge { background: #064e3b; color: #34d399; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+  .content-preview { background: #111; border: 1px solid #2a2a2a; border-left: 3px solid #10b981; border-radius: 0 10px 10px 0; padding: 16px 20px; margin-bottom: 24px; }
+  .content-preview p { color: #888; font-size: 14px; line-height: 1.6; font-style: italic; }
+  .message { color: #aaa; font-size: 14px; line-height: 1.7; margin-bottom: 28px; }
+  .message strong { color: #e5e5e5; }
+  .cta { text-align: center; margin-bottom: 28px; }
+  .btn { display: inline-block; background: linear-gradient(135deg, #10b981, #34d399); color: #fff; text-decoration: none; padding: 13px 32px; border-radius: 8px; font-size: 15px; font-weight: 600; }
+  .footer { padding: 20px 40px; border-top: 1px solid #2a2a2a; text-align: center; }
+  .footer p { color: #555; font-size: 12px; line-height: 1.6; }
+  .footer a { color: #0077b5; text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="wrapper">
+  <div class="card">
+    <div class="header">
+      <div class="logo">
+        <div class="logo-icon">LP</div>
+        <span class="logo-text">LinkedPost</span>
+      </div>
+      <div class="header-content">
+        <div class="success-icon">✅</div>
+        <div>
+          <h1>Post published successfully</h1>
+          <p>Your content is now live on LinkedIn</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="body">
+      <div class="info-box">
+        <div class="info-row">
+          <span class="info-label">Topic</span>
+          <span class="info-value">${topicName}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Published at</span>
+          <span class="info-value">${publishedAt}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Status</span>
+          <span class="status-badge">Published</span>
+        </div>
+      </div>
+
+      <p style="color:#888;font-size:13px;margin-bottom:8px;font-weight:500;">Published content:</p>
+      <div class="content-preview">
+        <p>${postContent.slice(0, 200)}${postContent.length > 200 ? '...' : ''}</p>
+      </div>
+
+      <p class="message">
+        Hey ${name}, your post has been <strong>successfully published</strong> and is now live on LinkedIn 🚀  
+        Sit back or jump in and start engaging with your audience.
+      </p>
+
+      ${
+        postUrl
+          ? `
+      <div class="cta">
+        <a href="${postUrl}" class="btn">View LinkedIn Post</a>
+      </div>`
+          : ''
+      }
+
+    </div>
+
+    <div class="footer">
+      <p>LinkedPost • <a href="\${dashboardUrl}">Dashboard</a></p>
     </div>
   </div>
 </div>

@@ -1,9 +1,10 @@
 import type { Request, Response } from "express";
-import { posts, topics } from "../../../db/index.js";
+import { posts, topics,users } from "../../../db/index.js";
 import db from "../../../db/db.js";
 import { and, asc, desc, eq, sql,count } from "drizzle-orm";
 
 import { publishToLinkedIn } from "../../automation/service/linkedin/publish.service.js";
+import { emailQueue } from "../../notifications/queue/queue.js";
 
 export const getAllPosts = async (req: Request, res: Response) => {
   if (!req.user?.id) {
@@ -100,28 +101,51 @@ export const manualPublish = async (req: Request, res: Response) => {
   }
 
   // publish to LinkedIn
-  await publishToLinkedIn(
+ const data = await publishToLinkedIn(
      req.user.id,
      post.content,
   );
 
   // update post status
-  await db
+ const [postData] = await db
     .update(posts)
     .set({
       status: 'posted',
       posted_at: new Date(),
     })
-    .where(eq(posts.id, id as string));
+    .where(eq(posts.id, id as string))
+    .returning({
+      content : posts.content
+    })
 
+    let topicData;
   // increment post_count on topic
   if (post.topic_id) {
-    await db
+   [topicData] = await db
       .update(topics)
       .set({ post_count: sql`${topics.post_count} + 1` })
-      .where(eq(topics.id, post.topic_id));
+      .where(eq(topics.id, post.topic_id))
+      .returning({
+        topicName : topics.topic_name
+      })
   }
-
+const [user] = await db.select().from(users).where(eq(users.id, req.user.id)).limit(1);
+if(!user){
+  return res.status(402).json({
+    success : false,
+    msg : "Missing user details"
+  })
+}
+   const postUrl = `https://www.linkedin.com/feed/update/${data.id}`
+    await emailQueue.add('post_success',{
+      type : 'post_success',
+      to : user.email,
+      name : user.name,
+      topicName : topicData?.topicName,
+      contentPreview : postData?.content,
+      publishedAt : new Date().toLocaleDateString(),
+      postUrl : postUrl,
+    })
   return res.json({ success: true, msg: "Post published successfully" });
 };
 

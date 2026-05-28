@@ -8,7 +8,7 @@ import { decrypt } from '../../../../shared/utils/encrypt-decrypt-key.js'
 export const publishToLinkedIn = async (
   userId: string,
   content: string
-): Promise<void> => {
+) => {
 
   //   get stored token  
   const [tokenRow] = await db
@@ -40,7 +40,7 @@ export const publishToLinkedIn = async (
   const accessToken = decrypt(tokenRow.access_token, userId)
 
   //  publish post 
-  await axios.post(
+  const {data} = await axios.post(
     'https://api.linkedin.com/v2/ugcPosts',
     {
       author:         `urn:li:person:${user.linkedin_id}`,
@@ -63,6 +63,6 @@ export const publishToLinkedIn = async (
       },
     }
   )
-
-  console.log(`✅ Published to LinkedIn for user ${userId}`)
+  console.log(`✅ Published to LinkedIn for user ${userId} and post id ${data?.id}`)
+  return data;
 }
