@@ -25,9 +25,9 @@ export const dashboardService = {
    */
   async getDashboardData(): Promise<DashboardData> {
     const [topicsRes, schedulesRes, postsRes] = await Promise.allSettled([
-      api.get("/api/user/topics"),
-      api.get("/api/user/schedule"),
-      api.get("/api/user/posts"),
+      api.get("/api/v1/user/topics"),
+      api.get("/api/v1/user/schedule"),
+      api.get("/api/v1/user/posts"),
     ]);
 
     const topics: Topic[] =

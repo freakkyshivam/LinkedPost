@@ -5,7 +5,7 @@ import type { Post } from "../types";
 export const postService = {
   
   async getPosts(page: number, setTotalPages: (totalPages: number) => void): Promise<Post[]> {
-    const { data } = await api.get(`/api/user/posts?page=${page}`);
+    const { data } = await api.get(`/api/v1/user/posts?page=${page}`);
     const posts = data?.data || [];
     setTotalPages(data.totalPages)
     return posts.map((p: any) => ({
@@ -20,7 +20,7 @@ export const postService = {
   },
 
   async getPost(id: string): Promise<Post> {
-    const { data } = await api.get(`/api/user/posts/${id}`);
+    const { data } = await api.get(`/api/v1/user/posts/${id}`);
     const p = data?.data;
 
     return {
@@ -35,10 +35,10 @@ export const postService = {
   },
 
   async publishPost(id: string): Promise<void> {
-    await api.post(`/api/user/posts/${id}/publish`);
+    await api.post(`/api/v1/user/posts/${id}/publish`);
   },
 
   async deletePost(id: string): Promise<void> {
-    await api.delete(`/api/user/posts/${id}`);
+    await api.delete(`/api/v1/user/posts/${id}`);
   },
 };

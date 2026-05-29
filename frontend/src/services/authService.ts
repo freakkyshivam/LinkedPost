@@ -18,17 +18,17 @@ export interface AuthUser {
 export const authService = {
   /** Redirect to Google OAuth consent screen */
   redirectToGoogle() {
-    window.location.href = `${API_BASE}/api/auth/google`;
+    window.location.href = `${API_BASE}/api/v1/auth/google`;
   },
 
   /** Redirect to LinkedIn OAuth consent screen */
   redirectToLinkedIn() {
-    window.location.href = `${API_BASE}/api/auth/linkedin`;
+    window.location.href = `${API_BASE}/api/v1/auth/linkedin`;
   },
 
   /** Redirect to LinkedIn Connect screen */
   redirectToLinkedInConnect() {
-    window.location.href = `${API_BASE}/api/auth/linkedin/connect`;
+    window.location.href = `${API_BASE}/api/v1/auth/linkedin/connect`;
   },
 
   /**
@@ -38,7 +38,7 @@ export const authService = {
    */
   async getSession(): Promise<AuthUser | null> {
     try {
-      const { data } = await axios.get(`${API_BASE}/api/user/me`, {
+      const { data } = await axios.get(`${API_BASE}/api/v1/user/me`, {
         withCredentials: true,
       });
       return data?.data ?? null;
@@ -48,7 +48,7 @@ export const authService = {
   },
 
   async logout(): Promise<void> {
-    await api.get("/api/auth/logout", { withCredentials: true });
+    await api.get("/api/v1/auth/logout", { withCredentials: true });
     window.location.href = "/";
   },
 
@@ -59,7 +59,7 @@ export const authService = {
 
   async getActiveSession() : Promise<session | null> {
     try {
-      const {data} = await api.get('/api/auth/active-session',{withCredentials : true});
+      const {data} = await api.get('/api/v1/auth/active-session',{withCredentials : true});
      
       
       return data.data;
@@ -71,7 +71,7 @@ export const authService = {
 
   async terminateOtherSession(){
     try {
-      const {data} = await api.post('/api/auth/terminate-other',{}, {withCredentials : true})
+      const {data} = await api.post('/api/v1/auth/terminate-other',{}, {withCredentials : true})
     } catch (error) {
       console.error(error)
     }

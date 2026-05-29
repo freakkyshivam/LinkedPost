@@ -40,7 +40,7 @@ api.interceptors.response.use(
         originalRequest._retry = true;
         isRefreshing = true;
         try {
-          await api.post("/api/auth/refresh", {}, { withCredentials: true });
+          await api.post("/api/v1/auth/refresh", {}, { withCredentials: true });
 
           isRefreshing = false;
           queue.forEach(({ resolve }) => resolve());

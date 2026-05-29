@@ -52,9 +52,9 @@ app.use(
   })
 );
 
-app.use('/api/auth', authRouter)
-app.use('/api/user',userRouter)
-app.use('/api/automation',schedularRouter)
+app.use('/api/v1/auth', authRouter)
+app.use('/api/v1/user',userRouter)
+app.use('/api/v1/automation',schedularRouter)
 
 app.get('/', (req, res)=>{
     res.send("Server is running")

@@ -5,7 +5,7 @@ import type { APIKeys, CreateAPIKeysPayload, UpdateAPIKeysPayload } from "../typ
 export const keyService = {
  
   async getKeys(): Promise<APIKeys> {
-    const {data} = await api.get("/api/user/keys");
+    const {data} = await api.get("/api/v1/user/keys");
     return data.data;
   },
 
@@ -13,7 +13,7 @@ export const keyService = {
   async saveKeys(payload: CreateAPIKeysPayload): Promise<APIKeys> {
  
     
-    const response = await api.post("/api/user/keys", payload);
+    const response = await api.post("/api/v1/user/keys", payload);
      
     return response.data;
   },

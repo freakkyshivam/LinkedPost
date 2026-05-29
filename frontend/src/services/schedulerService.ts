@@ -10,7 +10,7 @@ export const schedulerService = {
   },
 
   async createSchedule(payload: CreateSchedulePayload): Promise<any> {
-    const { data } = await api.post(`/api/automation/topics/${payload.topicId}/schedule`, {
+    const { data } = await api.post(`/api/v1/automation/topics/${payload.topicId}/schedule`, {
       schedule_option: payload.schedule_option,
       hour: payload.hour,
       minute: payload.minute
@@ -20,17 +20,17 @@ export const schedulerService = {
 
   async toggleSchedule(topicId: string, isActive: boolean, payload?: CreateSchedulePayload): Promise<void> {
     if (isActive && payload) {
-      await api.post(`/api/automation/topics/${topicId}/schedule`, {
+      await api.post(`/api/v1/automation/topics/${topicId}/schedule`, {
         schedule_option: payload.schedule_option,
         hour: payload.hour,
         minute: payload.minute
       });
     } else {
-      await api.delete(`/api/automation/topics/${topicId}/schedule`);
+      await api.delete(`/api/v1/automation/topics/${topicId}/schedule`);
     }
   },
 
   async deleteSchedule(topicId: string): Promise<void> {
-    await api.delete(`/api/automation/topics/${topicId}/schedule`);
+    await api.delete(`/api/v1/automation/topics/${topicId}/schedule`);
   },
 };
