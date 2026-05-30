@@ -128,10 +128,7 @@ try {
   }
 const [user] = await db.select().from(users).where(eq(users.id, req.user.id)).limit(1);
 if(!user){
-  return res.status(402).json({
-    success : false,
-    msg : "Missing user details"
-  })
+return res.status(404).json({ success: false, msg: "User not found" })
 }
    const postUrl = `https://www.linkedin.com/feed/update/${data.id}`
     await emailQueue.add('post_success',{
