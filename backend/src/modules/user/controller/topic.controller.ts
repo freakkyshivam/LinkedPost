@@ -42,11 +42,8 @@ export const addTopic= async(req:Request, res : Response):Promise<void>=>{
         })
 
         if(!result){
-            res.status(204).json({
-                success : false,
-                msg : "Topic insert in database failed"
-            })
-            return;
+           res.status(500).json({ success: false, msg: "Topic insert in database failed" });
+           return;
         }
 
         console.log(`Topic ${result.topic_name} created successfully`);
