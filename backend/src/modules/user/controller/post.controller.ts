@@ -101,11 +101,8 @@ export const manualPublish = async (req: Request, res: Response) => {
   }
 
   // publish to LinkedIn
- const data = await publishToLinkedIn(
-     req.user.id,
-     post.content,
-  );
-
+try {
+  const data = await publishToLinkedIn(req.user.id, post.content);
   // update post status
  const [postData] = await db
     .update(posts)
@@ -147,6 +144,13 @@ if(!user){
       postUrl : postUrl,
     })
   return res.json({ success: true, msg: "Post published successfully" });
+} catch (error: any) {
+  if (error.message.includes('token expired') || error.message.includes('token found')) {
+    return res.status(400).json({ success: false, msg: error.message });
+  }
+  return res.status(500).json({ success: false, msg: 'Failed to publish to LinkedIn' });
+}
+
 };
 
 //  Delete Post
