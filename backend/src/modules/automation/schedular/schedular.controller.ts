@@ -78,6 +78,7 @@ export const setScheduler = async (req: Request, res: Response) => {
   })
   } catch (error) {
     console.error("❌ Set schedular error ", error);
+    return res.status(500).json({ success: false, msg: "Internal server error" });
   }
 };
 
