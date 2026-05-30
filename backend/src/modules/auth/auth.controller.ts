@@ -90,7 +90,7 @@ export const googleCallback = async (req: Request, res: Response) => {
 
       if (result?.hasActiveSession) {
         req.session.pendingUserId = user.id;
-        req.session.save((resolve) => req.session.save(resolve));
+        await new Promise((resolve) => req.session.save(resolve));
         return res.redirect(`${clientUrl}/auth/active-session`);
       }
       if(isNewUser){
