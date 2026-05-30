@@ -3,7 +3,7 @@ import type { TopicSchedule, CreateSchedulePayload } from '../types';
 
 export const schedulerService = {
   async getSchedules(): Promise<TopicSchedule[]> {
-     const {data} = await api.get('/api/user/schedule');
+     const {data} = await api.get('/api/v1/user/schedule');
      console.log(data);
      
     return data?.results || [];

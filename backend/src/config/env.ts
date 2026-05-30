@@ -34,6 +34,7 @@ const envSchema = z.object({
   SMTP_USER: z.string().min(1, "SMTP user is required"),
   SMTP_PASS: z.string().min(1, "SMTP pasword is required"),
   SENDER_EMAIL : z.email(),
+  ENCRYPTION_SECRET: z.string().min(32, "ENCRYPTION_SECRET must be at least 32 characters"),
 });
 
 const parsed = envSchema.safeParse(process.env);
