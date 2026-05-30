@@ -46,11 +46,10 @@ export const getNextRunTime = (
       if (next <= now) next.setDate(next.getDate() + 1)
       break
 
-    case 'every_2_days':
-      // if time passed today → 2 days from now
-      if (next <= now) next.setDate(next.getDate() + 2)
-      else next.setDate(next.getDate() + 1)  // still add 1 since it hasn't run yet today
-      break
+   case 'every_2_days':
+  if (next <= now) next.setDate(next.getDate() + 2)
+  else next.setDate(next.getDate() + 2)  // always 2 days ahead
+  break
 
     case 'weekly':
       // next Monday
