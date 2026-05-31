@@ -1,11 +1,9 @@
 import express from 'express'
 import type { Request, Response, NextFunction } from 'express'
-
- import 'dotenv/config'
+import 'dotenv/config'
 import cors from 'cors'
 import authRouter from './modules/auth/auth.route.js'
 import session from 'express-session'
- 
 import cookieParser from 'cookie-parser';
 import userRouter from './modules/user/routes/user.routes.js'
 import schedularRouter from './modules/automation/routes/automation.routes.js'

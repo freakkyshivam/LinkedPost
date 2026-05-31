@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Hash, CalendarClock, Sparkles, Clock, ArrowUpRight,
-  TrendingUp, Activity, Zap, Key, FileText, Linkedin
+  TrendingUp, Activity, Zap, Key, FileText, Linkedin, PenSquare
 } from 'lucide-react';
 import { dashboardService, type DashboardData } from '../services/dashboardService';
 import { useAuth } from '../context/AuthContext';
@@ -284,7 +284,7 @@ export function DashboardPage() {
       </div>
 
       {/* Quick actions */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 animate-slide-up opacity-0" style={{ animationDelay: '500ms', animationFillMode: 'forwards' }}>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 animate-slide-up opacity-0" style={{ animationDelay: '500ms', animationFillMode: 'forwards' }}>
         <Link
           to="/dashboard/topics"
           className="group flex items-center gap-3 sm:gap-4 p-3 sm:p-4 bg-bg-surface border border-border-subtle rounded-xl hover:border-accent-blue/30 hover:bg-bg-elevated transition-all duration-200"
@@ -325,6 +325,20 @@ export function DashboardPage() {
             <p className="text-[10px] sm:text-xs text-text-muted">Configure credentials</p>
           </div>
           <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-text-dim group-hover:text-accent-cyan transition-colors shrink-0" />
+        </Link>
+
+        <Link
+          to="/dashboard/compose"
+          className="group flex items-center gap-3 sm:gap-4 p-3 sm:p-4 bg-bg-surface border border-border-subtle rounded-xl hover:border-purple-500/30 hover:bg-bg-elevated transition-all duration-200"
+        >
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center group-hover:border-purple-500/40 transition-colors shrink-0">
+            <PenSquare className="w-4 h-4 sm:w-5 sm:h-5 text-purple-400" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-xs sm:text-sm font-medium text-text-primary">Compose Post</p>
+            <p className="text-[10px] sm:text-xs text-text-muted">Write &amp; publish manually</p>
+          </div>
+          <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-text-dim group-hover:text-purple-400 transition-colors shrink-0" />
         </Link>
       </div>
     </div>

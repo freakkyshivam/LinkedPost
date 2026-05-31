@@ -14,6 +14,7 @@ import { PostsPage } from './pages/PostsPage';
 import { SchedulerPage } from './pages/SchedulerPage';
 import { APIKeysPage } from './pages/APIKeysPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { ManualPostPage } from './pages/ManualPostPage';
 import { Navbar } from './components/Navbar';
 
 export default function App() {
@@ -45,6 +46,7 @@ export default function App() {
                 <Route path="/dashboard/topics" element={<TopicsPage />} />
                 <Route path="/dashboard/scheduler" element={<SchedulerPage />} />
                 <Route path="/dashboard/posts" element={<PostsPage />} />
+                <Route path="/dashboard/compose" element={<ManualPostPage />} />
                 <Route path="/dashboard/keys" element={<APIKeysPage />} />
                 <Route path="/dashboard/settings" element={<SettingsPage />} />
               </Route>

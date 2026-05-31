@@ -61,8 +61,6 @@ export const getAllSchedule = async (req : Request, res : Response)=>{
     });
   }
 
-  
-
    const results = await db.
    select({
     id : scheduler.id,
@@ -92,7 +90,7 @@ export const getAllSchedule = async (req : Request, res : Response)=>{
    })
 }
 
-export const updateUser = async (req: Request, res: Response) => {
+export const updateProfile = async (req: Request, res: Response) => {
   try {
     if (!req.user?.id) {
       return res.status(401).json({ success: false, msg: 'Not authenticated' });

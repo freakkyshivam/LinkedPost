@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import {
   LayoutDashboard, Hash, FileText, Key, LogOut,
-  Linkedin, Menu, X, ChevronRight, CalendarClock, Settings, Home
+  Linkedin, Menu, X, ChevronRight, CalendarClock, Settings, Home, PenSquare
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -14,6 +14,7 @@ const navItems = [
   { to: '/dashboard/topics', icon: Hash, label: 'Topics' },
   { to: '/dashboard/scheduler', icon: CalendarClock, label: 'Scheduler' },
   { to: '/dashboard/posts', icon: FileText, label: 'Posts' },
+  { to: '/dashboard/compose', icon: PenSquare, label: 'Compose Post' },
   { to: '/dashboard/keys', icon: Key, label: 'API Keys' },
   { to: '/dashboard/settings', icon: Settings, label: 'Settings' },
 ];

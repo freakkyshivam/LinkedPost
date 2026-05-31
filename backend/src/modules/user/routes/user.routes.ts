@@ -5,17 +5,17 @@ import {
   deleteTopic,
 } from "../controller/topic.controller.js";
 import { saveKeys, getApiKey } from "../controller/keys.controller.js";
-import { getAllSchedule, getMe, updateUser } from "../controller/user.controller.js";
+import { getAllSchedule, getMe, updateProfile } from "../controller/user.controller.js";
 import { requireToken } from "../../../shared/middlewares/auth.middleware.js";
 
-import { getAllPosts, getPost, manualPublish, deletePost } from "../controller/post.controller.js";
+import { getAllPosts, getPost, publishPost, deletePost, generateManualPost, manualPublish } from "../controller/post.controller.js";
 
 import { asyncHandler } from "../../../shared/utils/asyncHandler.js";
 
 const router = express.Router();
 
 router.get("/me", requireToken, asyncHandler(getMe));
-router.patch("/me", requireToken, asyncHandler(updateUser));
+router.patch("/me", requireToken, asyncHandler(updateProfile));
 
 // topics routes
 router.post("/topics", requireToken, asyncHandler(addTopic));
@@ -32,6 +32,8 @@ router.get("/schedule", requireToken, asyncHandler(getAllSchedule));
 // posts
 router.get("/posts", requireToken, asyncHandler(getAllPosts));
 router.get("/posts/:id", requireToken, asyncHandler(getPost));
-router.post('/posts/:id/publish', requireToken, asyncHandler(manualPublish))
+router.post('/posts/:id/publish', requireToken, asyncHandler(publishPost))
 router.delete('/posts/:id',       requireToken, asyncHandler(deletePost))
+router.post('/posts/generate',       requireToken, asyncHandler(generateManualPost))
+router.post('/posts',requireToken,  asyncHandler(manualPublish))
 export default router;
