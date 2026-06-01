@@ -41,6 +41,8 @@ export const authService = {
       const { data } = await axios.get(`${API_BASE}/api/v1/user/me`, {
         withCredentials: true,
       });
+      console.log(data);
+      
       return data?.data ?? null;
     } catch {
       return null;
@@ -71,7 +73,7 @@ export const authService = {
 
   async terminateOtherSession(){
     try {
-      const {data} = await api.post('/api/v1/auth/terminate-other',{}, {withCredentials : true})
+      const {data} = await api.post('/api/v1/auth/terminate-other',{}, {withCredentials : true});
     } catch (error) {
       console.error(error)
     }

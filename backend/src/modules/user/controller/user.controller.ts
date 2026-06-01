@@ -7,7 +7,7 @@ import { toHumanReadable } from '../../../shared/utils/cron_utils.js';
 export const getMe = async (req: Request, res: Response) => {
   try {
     if (!req.user?.id) {
-      return res.status(401).json({ success: false, msg: 'Not authenticated' });
+      return res.status(401).json({ success: false, msg: 'Unauthorized' });
     }
 
     const [user] = await db
@@ -23,7 +23,7 @@ export const getMe = async (req: Request, res: Response) => {
       .limit(1);
 
     if (!user) {
-      return res.status(404).json({ success: false, msg: 'User not found' });
+      return res.status(401).json({ success: false, msg: 'Unauthorized' });
     }
 
     const [linkedinToken] = await db
