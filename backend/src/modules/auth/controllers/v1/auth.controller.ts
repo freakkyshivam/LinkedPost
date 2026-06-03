@@ -3,24 +3,24 @@ import type { Request, Response } from "express";
 import crypto from "node:crypto";
 import url from "node:url";
 
-import { env } from "../../config/env.js";
+import { env } from "../../../../config/env.js";
 
-import { oauthClient, scopes, getGoogleUser } from "./google.strategy.js";
-import { saveUser } from "./save_user_in_db.js";
+import { oauthClient, scopes, getGoogleUser } from "../../strategies/google.strategy.js";
+import { saveUser } from "../../utils/save_user_in_db.js";
 import {
   generateAccessToken,
   generateRefreshToken,
   generateSid,
   saveCookies,
   saveSessions,
-} from "./auth.utils.js";
-import { sessions, users } from "../../db/index.js";
-import db from "../../db/db.js";
+} from "../../utils/auth.utils.js";
+import { sessions, users } from "../../../../db/index.js";
+import db from "../../../../db/db.js";
 import { and, eq } from "drizzle-orm";
 import jwt from "jsonwebtoken";
 import axios from "axios";
-import { saveLinkedinToken } from "./save_linkedin_tokens.js";
-import { emailQueue } from "../notifications/queue/queue.js";
+import { saveLinkedinToken } from "../../utils/save_linkedin_tokens.js";
+import { emailQueue } from "../../../notifications/queue/queue.js";
 
 // initiate google
 export const initiateGoogle = (req: Request, res: Response) => {

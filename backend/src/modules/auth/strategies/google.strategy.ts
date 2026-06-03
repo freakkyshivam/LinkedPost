@@ -1,5 +1,5 @@
 import { google } from "googleapis";
-import { env } from "../../config/env.js";
+import { env } from "../../../config/env.js";
 
 export const oauthClient = new google.auth.OAuth2({
   client_id: env.GOOGLE_CLIENT_ID!,

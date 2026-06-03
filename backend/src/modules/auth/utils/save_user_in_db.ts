@@ -1,5 +1,5 @@
-import db from "../../db/db.js";
-import { users } from "../../db/index.js";
+import db from "../../../db/db.js";
+import { users } from "../../../db/index.js";
 import { eq } from "drizzle-orm";
  
 

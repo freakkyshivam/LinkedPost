@@ -8,15 +8,15 @@ import {
   getActiveSession,
   terminateOther,
   refreshToken,
-} from "./auth.controller.js";
+} from "../../controllers/v1/auth.controller.js";
 
 import {
   initiateLinkedInConnect,
   linkedinConnectCallback,
-} from "./connect.linkedin.controller.js";
+} from "../../controllers/v1/connect.linkedin.controller.js";
 
-import { asyncHandler } from "../../shared/utils/asyncHandler.js";
-import { requireToken } from "../../shared/middlewares/auth.middleware.js";
+import { asyncHandler } from "../../../../shared/utils/asyncHandler.js";
+import { requireToken } from "../../../../shared/middlewares/auth.middleware.js";
 
 const router = express.Router();
 

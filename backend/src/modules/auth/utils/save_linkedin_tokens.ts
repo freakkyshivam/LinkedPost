@@ -1,7 +1,7 @@
  
-import db from '../../db/db.js'
-import { linkedinTokens } from '../../db/index.js'
-import { encrypt } from '../../shared/utils/encrypt-decrypt-key.js'
+import db from '../../../db/db.js'
+import { linkedinTokens } from '../../../db/index.js'
+import { encrypt } from '../../../shared/utils/encrypt-decrypt-key.js'
 
 export const saveLinkedinToken = async (
   userId: string,

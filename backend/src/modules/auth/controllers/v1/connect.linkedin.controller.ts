@@ -1,10 +1,10 @@
 import type { Request, Response } from "express";
 import crypto from "node:crypto";
-import { env } from "../../config/env.js";
-import { saveLinkedinToken } from "./save_linkedin_tokens.js";
+import { env } from "../../../../config/env.js";
+import { saveLinkedinToken } from "../../utils/save_linkedin_tokens.js";
 import axios from "axios";
-import db from "../../db/db.js";
-import { users } from "../../db/index.js";
+import db from "../../../../db/db.js";
+import { users } from "../../../../db/index.js";
 import { eq } from "drizzle-orm";
 
 export const initiateLinkedInConnect = (req: Request, res: Response) => {
