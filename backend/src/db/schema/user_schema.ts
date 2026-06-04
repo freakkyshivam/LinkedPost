@@ -7,7 +7,7 @@ export const users = pgTable('users', {
   email: varchar("email", { length: 75 }).notNull().unique(),
 
   hashPassword : text("password"),
-  is2Fa : boolean("is_2fa").default(false),
+  twoFactorEnabled : boolean("two_factor_enabled").default(false),
   twoFactorSecret: text("two_factor_secret"),
 
   google_id: varchar("google_id", { length: 90 }),

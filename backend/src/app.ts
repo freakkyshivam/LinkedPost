@@ -2,7 +2,7 @@ import express from 'express'
 import type { Request, Response, NextFunction } from 'express'
 import 'dotenv/config'
 import cors from 'cors'
-import authRouter from './modules/auth/auth.route.js'
+import authRouterV1 from './modules/auth/routes/v1/auth.route.js'
 import session from 'express-session'
 import cookieParser from 'cookie-parser';
 import userRouter from './modules/user/routes/user.routes.js'
@@ -13,6 +13,9 @@ import './config/redis.js'
 import './modules/automation/queue/worker.js'
 import { startSchedular } from './modules/automation/schedular/schedular.service.js'
 import './modules/notifications/queue/worker.js'  
+
+import authRouterV2 from './modules/auth/routes/v2/auth.routes.js'
+
 const app = express();
 
 
@@ -50,9 +53,11 @@ app.use(
   })
 );
 
-app.use('/api/v1/auth', authRouter)
+app.use('/api/v1/auth', authRouterV1)
 app.use('/api/v1/user',userRouter)
 app.use('/api/v1/automation',schedularRouter)
+
+app.use('/api/v2/auth', authRouterV2)
 
 app.get('/', (req, res)=>{
     res.send("Server is running")

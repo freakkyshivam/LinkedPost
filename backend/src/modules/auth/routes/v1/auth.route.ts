@@ -1,9 +1,14 @@
 import express from "express";
+
 import {
   initiateGoogle,
   googleCallback,
+} from "../../controllers/v1/google.controller.js";
+import {
   initiateLinkedIn,
   linkedinCallback,
+} from "../../controllers/v1/linkedin.controller.js";
+import {
   logout,
   getActiveSession,
   terminateOther,

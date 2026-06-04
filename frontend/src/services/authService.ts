@@ -13,6 +13,7 @@ export interface AuthUser {
   createdAt: string;
   isLinkedInConnected?: boolean;
   hasApiKeys?: boolean;
+  twoFactorEnabled ?: boolean
 }
 
 export const authService = {

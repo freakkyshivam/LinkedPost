@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { Linkedin, CheckCircle2, UserCircle, Key, Edit2 } from 'lucide-react';
+import { Linkedin, CheckCircle2, UserCircle, Key, Edit2, Lock, ShieldCheck } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { useNavigate } from 'react-router-dom';
@@ -136,6 +136,58 @@ export function SettingsPage() {
           )}
         </div>
       </div>
+
+      {/* Security Section */}
+      <div>
+        <h2 className="text-xs font-semibold text-text-dim uppercase tracking-wider mb-3">Security</h2>
+        <div className="space-y-3">
+
+          {/* Set Password */}
+          <div className="bg-bg-surface border border-border-subtle rounded-2xl p-6 shadow-sm">
+            <div className="flex items-start justify-between">
+              <div className="flex items-start gap-4">
+                <div className="w-12 h-12 bg-accent-blue/10 rounded-xl flex items-center justify-center shrink-0 border border-accent-blue/15">
+                  <Lock className="w-5 h-5 text-accent-blue-bright" />
+                </div>
+                <div>
+                  <h2 className="text-base font-semibold text-text-primary mb-1">Set Password</h2>
+                  <p className="text-sm text-text-muted max-w-lg">
+                    Create or update your account password for email-based sign-in.
+                  </p>
+                </div>
+              </div>
+              <Button variant="outline" onClick={() => navigate('/dashboard/settings/set-password')} className="shrink-0">
+                Change Password
+              </Button>
+            </div>
+          </div>
+
+          {/* Two-Factor Auth */}
+          {!user?.twoFactorEnabled && (
+            <div className="bg-bg-surface border border-border-subtle rounded-2xl p-6 shadow-sm">
+            <div className="flex items-start justify-between">
+              <div className="flex items-start gap-4">
+                <div className="w-12 h-12 bg-accent-emerald/10 rounded-xl flex items-center justify-center shrink-0 border border-accent-emerald/15">
+                  <ShieldCheck className="w-5 h-5 text-accent-emerald" />
+                </div>
+                <div>
+                  <h2 className="text-base font-semibold text-text-primary mb-1">Two-Factor Authentication</h2>
+                  <p className="text-sm text-text-muted max-w-lg">
+                    Add an extra layer of security with a TOTP authenticator app like Google Authenticator or Authy.
+                  </p>
+                </div>
+              </div>
+              <Button variant="outline" onClick={() => navigate('/dashboard/settings/2fa-setup')} className="shrink-0">
+                Set Up 2FA
+              </Button>
+            </div>
+          </div>
+          )}
+          
+
+        </div>
+      </div>
+
     </div>
   );
 }

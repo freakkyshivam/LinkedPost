@@ -16,6 +16,9 @@ import { APIKeysPage } from './pages/APIKeysPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { ManualPostPage } from './pages/ManualPostPage';
 import { Navbar } from './components/Navbar';
+import { SetPasswordPage } from './pages/SetPasswordPage';
+import { TwoFactorSetupPage } from './pages/TwoFactorSetupPage';
+import { TwoFactorVerifyPage } from './pages/TwoFactorVerifyPage';
 
 export default function App() {
   return (
@@ -38,6 +41,9 @@ export default function App() {
             <Route path="/auth/active-session" element={<ActiveSessionPage />} />
             <Route path="/active-session" element={<ActiveSessionPage />} />
 
+            {/* 2FA verification during login — accessible without full auth */}
+            <Route path="/auth/2fa/verify" element={<TwoFactorVerifyPage />} />
+
             {/* Protected app routes — unauthenticated users are redirected to OAuth provider */}
             <Route element={<ProtectedRoute />}>
              
@@ -49,6 +55,8 @@ export default function App() {
                 <Route path="/dashboard/compose" element={<ManualPostPage />} />
                 <Route path="/dashboard/keys" element={<APIKeysPage />} />
                 <Route path="/dashboard/settings" element={<SettingsPage />} />
+                <Route path="/dashboard/settings/set-password" element={<SetPasswordPage />} />
+                <Route path="/dashboard/settings/2fa-setup" element={<TwoFactorSetupPage />} />
               </Route>
             </Route>
 

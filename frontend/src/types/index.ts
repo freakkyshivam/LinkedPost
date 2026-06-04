@@ -5,6 +5,7 @@ export interface User {
   email: string;
   avatar?: string;
   createdAt: string;
+  twoFactorEnabled ?: boolean
 }
 
 export interface AuthState {
