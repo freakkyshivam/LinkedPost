@@ -1,10 +1,14 @@
-import { uuid, varchar, pgTable, timestamp } from 'drizzle-orm/pg-core'
+import { uuid, varchar, pgTable, timestamp, text, boolean } from 'drizzle-orm/pg-core'
 
 export const users = pgTable('users', {
   id: uuid().primaryKey().defaultRandom().notNull(),
 
   name: varchar("name", { length: 255 }).notNull(),
   email: varchar("email", { length: 75 }).notNull().unique(),
+
+  hashPassword : text("password"),
+  is2Fa : boolean("is_2fa").default(false),
+  twoFactorSecret: text("two_factor_secret"),
 
   google_id: varchar("google_id", { length: 90 }),
   linkedin_id: varchar("linkedin_id", { length: 90 }),
