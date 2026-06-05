@@ -35,9 +35,9 @@ export const saveSessions = async (user: IUser, req: Request, res: Response) => 
     .from(sessions)
     .where(eq(sessions.user_id, user.id));
 
-  // if (existingSession) {
-  //   return { hasActiveSession: true, session: existingSession }
-  // }
+  if (existingSession) {
+    return { hasActiveSession: true, session: existingSession }
+  }
 
   const access_token = generateAccessToken(user.id, user.email);
   const refresh_token = generateRefreshToken(user.id);
