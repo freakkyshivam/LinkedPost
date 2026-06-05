@@ -17,6 +17,7 @@ export const getMe = async (req: Request, res: Response) => {
         email: users.email,
         avatar: users.avatar,
         createdAt: users.created_at,
+        twoFactorEnabled : users.twoFactorEnabled
       })
       .from(users)
       .where(eq(users.id, req.user.id))

@@ -19,7 +19,7 @@ export interface AuthUser {
 export const authService = {
   /** Redirect to Google OAuth consent screen */
   redirectToGoogle() {
-    window.location.href = `${API_BASE}/api/v1/auth/google`;
+    window.location.href = `${API_BASE}/api/v2/auth/google`;
   },
 
   /** Redirect to LinkedIn OAuth consent screen */

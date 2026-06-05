@@ -3,12 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import { ShieldCheck, AlertTriangle, Loader2, ArrowLeft, Key, RotateCcw } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { twoFactorService } from '../services/twoFactorService';
+import { useAuth } from '../context/AuthContext';
 
 type Mode = 'totp' | 'backup';
 
 export function TwoFactorVerifyPage() {
   const navigate = useNavigate();
-
+  const { refreshSession } = useAuth();
   const [mode, setMode]               = useState<Mode>('totp');
 
   /* ── TOTP state ── */
@@ -72,9 +73,14 @@ export function TwoFactorVerifyPage() {
     if (otp.length < 6) { setTotpError('Please enter the full 6-digit code.'); return; }
     setIsVerifying(true);
     try {
-      const res = await twoFactorService.verifyTwoFactor(otp);
+      const res = await twoFactorService.verifyTwoFactorLogin(mode, otp);
+      
       if (res.success) {
+        console.log("Redirected to dashboard .....");
+         await refreshSession();
         navigate('/dashboard');
+      }else if(res.hasActiveSession){
+        navigate('/auth/active-session')
       } else {
         setTotpError('Invalid or expired code. Please try again.');
         setCode(['', '', '', '', '', '']);
@@ -97,11 +103,15 @@ export function TwoFactorVerifyPage() {
     if (!trimmed) { setBackupError('Please enter your backup code.'); return; }
     setIsBackupVerifying(true);
     try {
-      // UI-only: wire to your backup-code API endpoint when ready
-      // const res = await twoFactorService.verifyBackupCode(trimmed);
-      // if (res.success) { navigate('/dashboard'); return; }
-      // Placeholder — remove when real endpoint is connected
+       const res = await twoFactorService.verifyTwoFactorLogin(mode, trimmed);
+
+      if (res.success) {
+         console.log("Redirected to dashboard .....");
+          await refreshSession();
+        navigate('/dashboard');
+      } else{
       setBackupError('Invalid backup code. Please double-check and try again.');
+      }
     } catch {
       setBackupError('Verification failed. Please try again.');
     } finally {
