@@ -1,12 +1,16 @@
 import express from "express";
  
-import {getMe } from "../../controller/v2/user.controller.js";
 import { requireToken } from "../../../../shared/middlewares/auth.middleware.js";
 import { asyncHandler } from "../../../../shared/utils/asyncHandler.js";
+
+
+import {getMe,sendSetPasswordOtp, setPassword } from "../../controller/v2/user.controller.js";
 
 const router = express.Router();
 
 router.get("/me", requireToken, asyncHandler(getMe));
+router.post("/set-password/request-otp", requireToken, asyncHandler(sendSetPasswordOtp));
+router.post("/set-password", requireToken, asyncHandler(setPassword));
 
 
 export default router;
