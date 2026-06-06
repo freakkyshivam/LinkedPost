@@ -5,20 +5,20 @@ import {
   verifyTwoFactorToken,
 } from "../../services/twoFa.service.js";
 import db from "../../../../db/db.js";
-import { users } from "../../../../db/index.js";
+import { sessions, users } from "../../../../db/index.js";
 import { and, eq } from "drizzle-orm";
 import crypto from "node:crypto";
 import { backupCodesTable } from "../../../../db/schema/backup_codes_schema.js";
 import {
-  generateAccessToken,
-  saveCookies,
   saveSessions,
 } from "../../utils/auth.utils.js";
 import { env } from "../../../../config/env.js";
-import { log } from "node:console";
-
+import { emailQueue } from "../../../notifications/queue/queue.js";
+import { type EmailJobData } from "../../../notifications/queue/worker.js";
+import { email } from "zod";
 const clientUrl = env.CLIENT_URL;
 
+// # Two factor setup
 export const twoFactorSetUp = async (req: Request, res: Response) => {
   if (!req.user?.id) {
     return res.status(401).json({
@@ -47,6 +47,7 @@ export const twoFactorSetUp = async (req: Request, res: Response) => {
   });
 };
 
+// # Verify two factor setup
 export const verifyTwoFactorSetup = async (req: Request, res: Response) => {
   if (!req.user?.id) {
     return res.status(401).json({
@@ -98,6 +99,24 @@ export const verifyTwoFactorSetup = async (req: Request, res: Response) => {
     await tx.insert(backupCodesTable).values(backupCodeRows);
   });
 
+    const [user] = await db.select({
+      email : users.email,
+      name : users.email,
+      ip : sessions.ip,
+      userAgent : sessions.user_agent
+    }).from(users).where(eq(users.id, userId)).leftJoin(sessions, eq(sessions.user_id,userId))
+
+   if(user){ emailQueue.add('2fa_enabled_alert',{
+      type : "2fa_enabled_alert",
+      to : user?.email,
+      name : user?.name,
+      meta : {
+        ip : user?.ip!,
+        device : user?.userAgent!,
+        time :new Date().toLocaleString(),
+      }
+    }satisfies EmailJobData)
+  }
   return res.status(200).json({
     success: true,
     msg: "Two Factor Enabled Successfully",
@@ -105,6 +124,7 @@ export const verifyTwoFactorSetup = async (req: Request, res: Response) => {
   });
 };
 
+// Verify Two factor login
 export const verifyTwoFactorLogin = async (req: Request, res: Response) => {
   const { token, type } = req.body;
 
@@ -118,11 +138,16 @@ export const verifyTwoFactorLogin = async (req: Request, res: Response) => {
   console.log("Type", type);
 
   const userId = req.session.pendingUserId;
+
+  console.log("User Id",userId)
+
   if (!userId) {
+    console.log("User id not found")
     throw new Error("Session expired");
   }
   const [user] = await db.select().from(users).where(eq(users.id, userId));
   if (!user) {
+    console.log("User not found")
     return res.status(400).json({
       success: false,
       msg: "Invalid data",
@@ -142,6 +167,7 @@ export const verifyTwoFactorLogin = async (req: Request, res: Response) => {
     }
     console.log("TOTP verification complete");
   } else if (type === "backup") {
+     console.log("Backupcode verification start");
     const hash = crypto.createHash("sha256").update(token).digest("hex");
 
     const [data] = await db
@@ -156,25 +182,25 @@ export const verifyTwoFactorLogin = async (req: Request, res: Response) => {
       );
 
     if (!data) {
+      console.log("Wrong backupcode or used");
+      
       return res.status(400).json({
         success: false,
         msg: "Backup code are used or wrong",
       });
     }
 
-    await db
-      .update(backupCodesTable)
-      .set({
-        used: true,
-      })
-      .where(
+    await db.delete(backupCodesTable)
+    .where(
         and(
-          eq(backupCodesTable.user_id, userId),
-          eq(backupCodesTable.codes, hash),
-          eq(backupCodesTable.used, false),
-        ),
-      );
+            eq(backupCodesTable.user_id, userId),
+            eq(backupCodesTable.codes, hash)
+        )
+    );
+      console.log("Backupcode verification complete");
+      
   } else {
+    console.log("Invalid verification type")
     return res.status(400).json({
       success: false,
       msg: "Invalid verification type",
@@ -185,7 +211,8 @@ export const verifyTwoFactorLogin = async (req: Request, res: Response) => {
   const result = await saveSessions(user, req, res);
 
   if (result?.hasActiveSession) {
-    delete req.session.pendingUserId;
+    console.log("Active session exists")
+     req.session.pendingUserId;
     return res.status(200).json({
       success: false,
       hasActiveSession: true,
@@ -195,8 +222,57 @@ export const verifyTwoFactorLogin = async (req: Request, res: Response) => {
 
   delete req.session.pendingUserId;
   console.log("Session generation end");
+  console.log("2FA verified");
   return res.status(200).json({
     success: true,
     message: "2FA verified",
   });
 };
+
+// Disable two factor login
+export const disableTwoFactor = async (req : Request, res : Response)=>{
+ 
+  if(!req.user?.id){
+    return res.status(401).json({
+      success : false,
+      msg : "Unauthorized"
+    })
+  }
+
+  const {type, token} = req.body;
+
+  if(!token || !type){
+    return res.status(400).json({
+      success : false,
+      msg : "Invalid details"
+    })
+  }
+
+  if(type === 'otp'){
+
+  }else if(type === 'password'){
+
+  }else{
+    return res.status(400).json({
+      success : false,
+      msg : "Invalid type"
+    })
+  }
+ const user_id = req.user.id;
+
+  await db.transaction(async tx=>{
+    // update users fields twoFactorEnabled false and secret null
+   await tx.update(users).set({
+      twoFactorEnabled : false,
+      twoFactorSecret : null
+    }).where(eq(users.id, user_id));
+
+    // delete all backupcodes
+    await tx.delete(backupCodesTable).where(eq(backupCodesTable.user_id, user_id))
+  })
+
+  return res.status(200).json({
+    success : false,
+    msg : "Two Factor authentication disable successfully"
+  })
+}
