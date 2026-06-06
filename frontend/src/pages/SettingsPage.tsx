@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import {
   Linkedin, CheckCircle2, UserCircle, Key, Edit2, Lock,
@@ -34,11 +34,19 @@ interface VerifyModalProps {
 function VerifyModal({ action, hasPassword, onClose, onSuccess }: VerifyModalProps) {
   const [step, setStep]           = useState<VerifyStep>('input');
   const [token, setToken]         = useState('');
-  const [otpDigits, setOtpDigits] = useState(['', '', '', '', '', '']);
+  const [otpValue, setOtpValue]   = useState('');
   const [showPw, setShowPw]       = useState(false);
   const [error, setError]         = useState('');
   const [busy, setBusy]           = useState(false);
-  const otpRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const [resendCooldown, setResendCooldown] = useState(0); // seconds remaining
+  const otpInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Countdown timer for resend OTP
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const id = setTimeout(() => setResendCooldown(c => c - 1), 1000);
+    return () => clearTimeout(id);
+  }, [resendCooldown]);
 
   const actionLabel = action === 'generate-backup' ? 'Generate New Backup Codes' : 'Disable Two-Factor Authentication';
 
@@ -50,7 +58,9 @@ function VerifyModal({ action, hasPassword, onClose, onSuccess }: VerifyModalPro
       const res = await twoFactorService.requestDisableOtp();
       if (res.success) {
         setStep('otp-sent');
-        setTimeout(() => otpRefs.current[0]?.focus(), 80);
+        setOtpValue('');
+        setResendCooldown(30); // start 30-second cooldown
+        setTimeout(() => otpInputRef.current?.focus(), 80);
       } else {
         setError(res.message || 'Failed to send OTP. Please try again.');
       }
@@ -61,36 +71,36 @@ function VerifyModal({ action, hasPassword, onClose, onSuccess }: VerifyModalPro
     }
   };
 
-  /* ── OTP digit input handlers ── */
-  const handleOtpChange = (i: number, val: string) => {
-    const d = val.replace(/\D/g, '').slice(-1);
-    const next = [...otpDigits];
-    next[i] = d;
-    setOtpDigits(next);
+  /* ── OTP input handler — valid chars: A-Z (except I) and digits 2-9 ── */
+  // Crockford Base32 alphabet: [A-HJ-Z2-9] (case-insensitive, stored uppercase)
+  const OTP_REGEX = /[^A-HJ-Za-hj-z2-9]/g;
+  const OTP_LENGTH = 8;
+
+  const handleOtpChange = (val: string) => {
+    const cleaned = val.replace(OTP_REGEX, '').toUpperCase().slice(0, OTP_LENGTH);
+    setOtpValue(cleaned);
     setError('');
-    if (d && i < 5) otpRefs.current[i + 1]?.focus();
   };
 
-  const handleOtpKeyDown = (i: number, e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Backspace' && !otpDigits[i] && i > 0) otpRefs.current[i - 1]?.focus();
+  const handleOtpBeforeInput = (e: React.FormEvent<HTMLInputElement>) => {
+    const ie = e as React.CompositionEvent<HTMLInputElement> & { data?: string };
+    if (ie.data && !/^[A-HJ-Za-hj-z2-9]$/.test(ie.data)) e.preventDefault();
   };
 
   const handleOtpPaste = (e: React.ClipboardEvent) => {
     e.preventDefault();
-    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
-    const next = [...otpDigits];
-    for (let i = 0; i < pasted.length; i++) next[i] = pasted[i];
-    setOtpDigits(next);
-    otpRefs.current[Math.min(pasted.length, 5)]?.focus();
+    const pasted = e.clipboardData.getData('text').replace(OTP_REGEX, '').toUpperCase().slice(0, OTP_LENGTH);
+    setOtpValue(pasted);
+    setError('');
   };
 
   /* ── Submit verification ── */
   const handleSubmit = async () => {
     const verifyType = hasPassword ? 'password' : 'otp';
-    const verifyToken = hasPassword ? token : otpDigits.join('');
+    const verifyToken = hasPassword ? token : otpValue;
 
-    if (!verifyToken || verifyToken.length < (hasPassword ? 1 : 6)) {
-      setError(hasPassword ? 'Please enter your password.' : 'Please enter the full 6-digit OTP.');
+    if (!verifyToken || verifyToken.length < (hasPassword ? 1 : OTP_LENGTH)) {
+      setError(hasPassword ? 'Please enter your password.' : `Please enter the full ${OTP_LENGTH}-character OTP.`);
       return;
     }
 
@@ -150,7 +160,7 @@ function VerifyModal({ action, hasPassword, onClose, onSuccess }: VerifyModalPro
               ? 'Enter your account password to confirm this action.'
               : step === 'input'
                 ? 'Since you have no password set, we\'ll send a one-time code to your email to confirm.'
-                : 'Enter the 6-digit code we sent to your email.'}
+                : 'Enter the 8-character code we sent to your email.'}
           </p>
         </div>
 
@@ -201,32 +211,39 @@ function VerifyModal({ action, hasPassword, onClose, onSuccess }: VerifyModalPro
           <div className="space-y-4">
             <div className="flex items-center gap-3 p-3 rounded-xl bg-accent-emerald/5 border border-accent-emerald/15 text-xs text-text-muted">
               <MailCheck className="w-4 h-4 text-accent-emerald shrink-0" />
-              OTP sent! Check your inbox and enter the 6-digit code below.
+              OTP sent! Check your inbox and enter the 8-character code below.
             </div>
 
-            {/* OTP digit boxes */}
-            <div className="flex justify-center gap-2" onPaste={handleOtpPaste}>
-              {otpDigits.map((d, i) => (
-                <input
-                  key={i}
-                  ref={el => { otpRefs.current[i] = el; }}
-                  id={`modal-otp-${i}`}
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={1}
-                  value={d}
-                  onChange={e => handleOtpChange(i, e.target.value)}
-                  onKeyDown={e => handleOtpKeyDown(i, e)}
-                  className={`w-11 h-13 text-center text-xl font-mono font-bold rounded-xl border-2
-                    bg-bg-elevated text-text-primary caret-accent-blue
-                    focus:outline-none focus:border-accent-blue focus:ring-2 focus:ring-accent-blue/20
-                    transition-all duration-150
-                    ${error
-                      ? 'border-accent-red/60 bg-accent-red/5'
-                      : d ? 'border-accent-blue/60 text-accent-cyan' : 'border-border-subtle hover:border-border-default'
-                    }`}
-                />
-              ))}
+            {/* OTP single input */}
+            <div>
+              <input
+                ref={otpInputRef}
+                id="modal-otp-input"
+                type="text"
+                autoComplete="one-time-code"
+                maxLength={8}
+                value={otpValue}
+                onChange={e => handleOtpChange(e.target.value)}
+                onBeforeInput={handleOtpBeforeInput}
+                onPaste={handleOtpPaste}
+                placeholder="e.g. A3B7C2D8"
+                className={`w-full text-center text-2xl font-mono font-bold tracking-[0.35em] uppercase
+                  rounded-xl border-2 px-4 py-3
+                  bg-bg-elevated text-text-primary caret-accent-blue
+                  focus:outline-none focus:border-accent-blue focus:ring-2 focus:ring-accent-blue/20
+                  transition-all duration-150 placeholder:text-text-dim placeholder:tracking-normal placeholder:text-base
+                  ${error
+                    ? 'border-accent-red/60 bg-accent-red/5'
+                    : otpValue.length === 8
+                      ? 'border-accent-emerald/60 text-accent-cyan'
+                      : otpValue.length > 0
+                        ? 'border-accent-blue/60 text-accent-cyan'
+                        : 'border-border-subtle hover:border-border-default'
+                  }`}
+              />
+              <p className="text-[11px] text-text-dim mt-1.5 text-center">
+                Letters A–Z (except I) and digits 2–9 · {otpValue.length}/{OTP_LENGTH} characters
+              </p>
             </div>
 
             {error && (
@@ -238,17 +255,23 @@ function VerifyModal({ action, hasPassword, onClose, onSuccess }: VerifyModalPro
             <Button
               className="w-full"
               onClick={handleSubmit}
-              disabled={busy || otpDigits.join('').length < 6}
+              disabled={busy || otpValue.length < OTP_LENGTH}
             >
               {busy ? <><Loader2 className="w-4 h-4 animate-spin" /> Verifying…</> : 'Verify & Confirm'}
             </Button>
 
             <button
               onClick={handleSendOtp}
-              disabled={busy}
-              className="w-full text-xs text-text-muted hover:text-text-secondary text-center transition-colors"
+              disabled={busy || resendCooldown > 0}
+              className={`w-full text-xs text-center transition-colors
+                ${ resendCooldown > 0
+                  ? 'text-text-dim cursor-not-allowed'
+                  : 'text-text-muted hover:text-text-secondary cursor-pointer'
+                }`}
             >
-              Didn't receive the code? Resend OTP
+              {resendCooldown > 0
+                ? `Resend available in ${resendCooldown}s`
+                : "Didn't receive the code? Resend OTP"}
             </button>
           </div>
         )}

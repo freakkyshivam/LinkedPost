@@ -26,7 +26,7 @@ export const twoFactorService = {
 
     /** Request an email OTP so a passwordless user can verify sensitive 2FA actions */
     async requestDisableOtp(){
-        const {data} = await api.post(`${API_BASE}/api/v2/auth/2fa/request-otp`,{},{withCredentials : true});
+        const {data} = await api.post(`${API_BASE}/api/v2/auth/2fa/disable/request-otp`,{},{withCredentials : true});
         return data;
     },
 
@@ -43,6 +43,8 @@ export const twoFactorService = {
         const {data} = await api.post(`${API_BASE}/api/v2/auth/2fa/disable`,{
             verifyType, token
         },{withCredentials : true});
+        console.log('data',data);
+        
         return data;
     },
-}
+}
