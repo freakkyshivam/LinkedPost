@@ -131,6 +131,13 @@ export const publishPost = async (req: Request, res: Response) => {
           topicName: topics.topic_name,
         });
     }
+
+    if(!postData || !topicData){
+      return res.status(400).json({
+        success :false,
+        msg : "Topic or post data are missing"
+      })
+    }
     const [user] = await db
       .select()
       .from(users)
