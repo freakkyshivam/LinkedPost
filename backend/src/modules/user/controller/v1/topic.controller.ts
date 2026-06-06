@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
-import { topicValidators } from "../../../shared/validators/topic.validator.js";
-import db from "../../../db/db.js";
-import { topics } from "../../../db/index.js";
+import { topicValidators } from "../../../../shared/validators/topic.validator.js";
+import db from "../../../../db/db.js";
+import { topics } from "../../../../db/index.js";
 import { and, eq } from "drizzle-orm";
 export const addTopic= async(req:Request, res : Response):Promise<void>=>{
     try {

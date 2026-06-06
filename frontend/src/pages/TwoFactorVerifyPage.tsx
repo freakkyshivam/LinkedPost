@@ -109,11 +109,14 @@ export function TwoFactorVerifyPage() {
          console.log("Redirected to dashboard .....");
           await refreshSession();
         navigate('/dashboard');
-      } else{
+      } else if(res.hasActiveSession){
+        navigate('/auth/active-session')
+      }
+      else{
       setBackupError('Invalid backup code. Please double-check and try again.');
       }
-    } catch {
-      setBackupError('Verification failed. Please try again.');
+    } catch(err: any) {
+      setBackupError(`${err.message}, Please try again.`);
     } finally {
       setIsBackupVerifying(false);
     }

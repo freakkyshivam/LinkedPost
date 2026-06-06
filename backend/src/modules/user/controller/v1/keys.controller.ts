@@ -1,9 +1,9 @@
 import type { Request, Response } from "express";
-import { KeysValidators } from "../../../shared/validators/keys.validator.js";
-import { keys } from "../../../db/index.js";
-import db from "../../../db/db.js";
+import { KeysValidators } from "../../../../shared/validators/keys.validator.js";
+import { keys } from "../../../../db/index.js";
+import db from "../../../../db/db.js";
 import { eq } from "drizzle-orm";
-import { encrypt, maskKey } from "../../../shared/utils/encrypt-decrypt-key.js";
+import { encrypt, maskKey } from "../../../../shared/utils/encrypt-decrypt-key.js";
 
 export const saveKeys = async (req: Request, res: Response) => {
   if (!req.user?.id) {

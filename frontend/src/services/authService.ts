@@ -13,7 +13,8 @@ export interface AuthUser {
   createdAt: string;
   isLinkedInConnected?: boolean;
   hasApiKeys?: boolean;
-  twoFactorEnabled ?: boolean
+  twoFactorEnabled?: boolean;
+  hasPassword?: boolean;
 }
 
 export const authService = {
@@ -39,7 +40,7 @@ export const authService = {
    */
   async getSession(): Promise<AuthUser | null> {
     try {
-      const { data } = await axios.get(`${API_BASE}/api/v1/user/me`, {
+      const { data } = await axios.get(`${API_BASE}/api/v2/user/me`, {
         withCredentials: true,
       });
       console.log(data);

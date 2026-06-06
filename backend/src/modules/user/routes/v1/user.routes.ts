@@ -3,14 +3,14 @@ import {
   addTopic,
   getAllTopics,
   deleteTopic,
-} from "../controller/topic.controller.js";
-import { saveKeys, getApiKey } from "../controller/keys.controller.js";
-import { getAllSchedule, getMe, updateProfile } from "../controller/user.controller.js";
-import { requireToken } from "../../../shared/middlewares/auth.middleware.js";
+} from "../../controller/v1/topic.controller.js";
+import { saveKeys, getApiKey } from "../../controller/v1/keys.controller.js";
+import { getAllSchedule, getMe, updateProfile } from "../../controller/v1/user.controller.js";
+import { requireToken } from "../../../../shared/middlewares/auth.middleware.js";
 
-import { getAllPosts, getPost, publishPost, deletePost, generateManualPost, manualPublish } from "../controller/post.controller.js";
+import { getAllPosts, getPost, publishPost, deletePost, generateManualPost, manualPublish } from "../../controller/v1/post.controller.js";
 
-import { asyncHandler } from "../../../shared/utils/asyncHandler.js";
+import { asyncHandler } from "../../../../shared/utils/asyncHandler.js";
 
 const router = express.Router();
 

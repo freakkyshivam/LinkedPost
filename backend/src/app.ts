@@ -5,7 +5,7 @@ import cors from 'cors'
 import authRouterV1 from './modules/auth/routes/v1/auth.route.js'
 import session from 'express-session'
 import cookieParser from 'cookie-parser';
-import userRouter from './modules/user/routes/user.routes.js'
+import userRouter from './modules/user/routes/v1/user.routes.js'
 import schedularRouter from './modules/automation/routes/automation.routes.js'
 import { env } from './config/env.js';
  
@@ -15,6 +15,7 @@ import { startSchedular } from './modules/automation/schedular/schedular.service
 import './modules/notifications/queue/worker.js'  
 
 import authRouterV2 from './modules/auth/routes/v2/auth.routes.js'
+import userRouterV2 from './modules/user/routes/v2/user.routes.js'
 
 const app = express();
 
@@ -57,7 +58,8 @@ app.use('/api/v1/auth', authRouterV1)
 app.use('/api/v1/user',userRouter)
 app.use('/api/v1/automation',schedularRouter)
 
-app.use('/api/v2/auth', authRouterV2)
+app.use('/api/v2/auth', authRouterV2);
+app.use('/api/v2/user', userRouterV2);
 
 app.get('/', (req, res)=>{
     res.send("Server is running")

@@ -4,10 +4,10 @@ import { Monitor, MapPin, Clock, Lock, LogOut, Linkedin } from 'lucide-react';
 import { Button } from '../components/ui/Button';
  import { authService } from '../services/authService';
 import { session } from '@/types';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth } from '../context/AuthContext';
 export function ActiveSessionPage() {
   const navigate = useNavigate();
-  const user = useAuth()
+  const {refreshSession} = useAuth()
   
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
@@ -35,8 +35,8 @@ export function ActiveSessionPage() {
     setIsLoggingOut(true);
     try {
       await authService.terminateOtherSession();
-      await user.refreshSession();
-       window.location.href = '/dashboard';
+      await refreshSession();
+        navigate('/dashboard')
     } catch(error) {
       console.error(error)
        window.location.href = '/';

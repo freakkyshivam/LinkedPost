@@ -1,8 +1,8 @@
 import type { Request, Response } from 'express';
-import db from '../../../db/db.js';
-import { scheduler, topics, users, linkedinTokens, keys } from '../../../db/index.js';
+import db from '../../../../db/db.js';
+import { scheduler, topics, users, linkedinTokens, keys } from '../../../../db/index.js';
 import { eq } from 'drizzle-orm';
-import { toHumanReadable } from '../../../shared/utils/cron_utils.js';
+import { toHumanReadable } from '../../../../shared/utils/cron_utils.js';
 
 export const getMe = async (req: Request, res: Response) => {
   try {
@@ -17,7 +17,6 @@ export const getMe = async (req: Request, res: Response) => {
         email: users.email,
         avatar: users.avatar,
         createdAt: users.created_at,
-        twoFactorEnabled : users.twoFactorEnabled
       })
       .from(users)
       .where(eq(users.id, req.user.id))

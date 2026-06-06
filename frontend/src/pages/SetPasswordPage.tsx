@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Lock, Eye, EyeOff, CheckCircle2, Shield } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
+import { useAuth } from '../context/AuthContext';
 
 type PasswordStrength = 'weak' | 'fair' | 'strong' | 'very-strong';
 
@@ -36,6 +37,8 @@ const requirements = [
 
 export function SetPasswordPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const hasPassword = user?.hasPassword ?? false;
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword]         = useState('');
@@ -54,9 +57,9 @@ export function SetPasswordPage() {
 
   const validate = () => {
     const e: Record<string, string> = {};
-    if (!currentPassword) e.currentPassword = 'Current password is required.';
+    if (hasPassword && !currentPassword) e.currentPassword = 'Current password is required.';
     if (newPassword.length < 8) e.newPassword = 'Password must be at least 8 characters.';
-    if (newPassword === currentPassword && newPassword.length > 0)
+    if (hasPassword && newPassword === currentPassword && newPassword.length > 0)
       e.newPassword = 'New password must differ from the current one.';
     if (confirmPassword !== newPassword) e.confirmPassword = 'Passwords do not match.';
     return e;
@@ -92,10 +95,14 @@ export function SetPasswordPage() {
           <div className="w-10 h-10 rounded-xl bg-accent-blue/10 border border-accent-blue/20 flex items-center justify-center">
             <Lock className="w-5 h-5 text-accent-blue-bright" />
           </div>
-          <h1 className="font-display text-2xl font-bold text-text-primary tracking-tight">Set Password</h1>
-        </div>
+        <h1 className="font-display text-2xl font-bold text-text-primary tracking-tight">
+          {hasPassword ? 'Update Password' : 'Set Password'}
+        </h1>
+      </div>
         <p className="text-sm text-text-muted ml-[52px]">
-          Update your account password. We recommend using a unique, strong password.
+          {hasPassword
+            ? 'Update your account password. We recommend using a unique, strong password.'
+            : 'Set a password to enable email-based sign-in for your account.'}
         </p>
       </div>
 
@@ -110,30 +117,32 @@ export function SetPasswordPage() {
       {/* Form card */}
       <form onSubmit={handleSubmit} className="bg-bg-surface border border-border-subtle rounded-2xl p-6 shadow-sm space-y-5">
 
-        {/* Current password */}
-        <div>
-          <label className="block text-xs font-medium text-text-secondary mb-1.5">Current Password</label>
-          <div className="relative">
-            <Input
-              type={showCurrent ? 'text' : 'password'}
-              value={currentPassword}
-              onChange={e => { setCurrentPassword(e.target.value); setErrors(prev => ({ ...prev, currentPassword: '' })); }}
-              placeholder="Enter your current password"
-              error={errors.currentPassword}
-              className="pr-10"
-            />
-            <button
-              type="button"
-              onClick={() => setShowCurrent(v => !v)}
-              className="absolute right-3 top-2.5 text-text-muted hover:text-text-secondary transition-colors"
-              tabIndex={-1}
-            >
-              {showCurrent ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-            </button>
+        {/* Current password — only shown when the user already has one */}
+        {hasPassword && (
+          <div>
+            <label className="block text-xs font-medium text-text-secondary mb-1.5">Current Password</label>
+            <div className="relative">
+              <Input
+                type={showCurrent ? 'text' : 'password'}
+                value={currentPassword}
+                onChange={e => { setCurrentPassword(e.target.value); setErrors(prev => ({ ...prev, currentPassword: '' })); }}
+                placeholder="Enter your current password"
+                error={errors.currentPassword}
+                className="pr-10"
+              />
+              <button
+                type="button"
+                onClick={() => setShowCurrent(v => !v)}
+                className="absolute right-3 top-2.5 text-text-muted hover:text-text-secondary transition-colors"
+                tabIndex={-1}
+              >
+                {showCurrent ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
           </div>
-        </div>
+        )}
 
-        <div className="h-px bg-border-subtle" />
+        {hasPassword && <div className="h-px bg-border-subtle" />}
 
         {/* New password */}
         <div>
@@ -232,7 +241,7 @@ export function SetPasswordPage() {
               Cancel
             </Button>
             <Button type="submit" size="sm" isLoading={isSaving}>
-              {isSaving ? 'Updating…' : 'Update Password'}
+              {isSaving ? (hasPassword ? 'Updating…' : 'Setting…') : (hasPassword ? 'Update Password' : 'Set Password')}
             </Button>
           </div>
         </div>
