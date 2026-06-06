@@ -1,6 +1,6 @@
  
 import axios from 'axios';
-import api from "./api";
+import api, { extractErrorMessage } from "./api";
 import { session } from "@/types";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:3000";
@@ -46,7 +46,8 @@ export const authService = {
       console.log(data);
       
       return data?.data ?? null;
-    } catch {
+    } catch (err) {
+      console.error(extractErrorMessage(err, 'Failed to get session'));
       return null;
     }
   },
@@ -68,7 +69,7 @@ export const authService = {
       
       return data.data;
     } catch (error) {
-      console.error(error);
+      console.error(extractErrorMessage(error, 'Failed to get active session'));
       return null;
     }
   },
@@ -77,7 +78,8 @@ export const authService = {
     try {
       const {data} = await api.post('/api/v1/auth/terminate-other',{}, {withCredentials : true});
     } catch (error) {
-      console.error(error)
+      console.error(extractErrorMessage(error, 'Failed to terminate other session'));
+      throw error;
     }
   }
 };

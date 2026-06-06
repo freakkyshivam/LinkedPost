@@ -9,6 +9,7 @@ import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Spinner, EmptyState } from '../components/ui/Spinner';
 import type { Topic } from '../types';
+import { extractErrorMessage } from '../services/api';
  
 
 const schema = z.object({
@@ -45,7 +46,8 @@ export function TopicsPage() {
       const data = await topicService.getTopics();
       setTopics(data);
     } catch(error) {
-      console.error("Topics fetch error", error)
+      console.error("Topics fetch error", error);
+      toast(extractErrorMessage(error, 'Failed to load topics'), 'error');
     } finally {
       setIsLoading(false);
       setIsRefreshing(false);
@@ -63,8 +65,8 @@ export function TopicsPage() {
       toast('Topic added successfully', 'success');
       await loadTopics();
     } catch(error) {
-      console.error("Topic add error ",error);
-      toast('Failed to add topic', 'error');
+      console.error("Topic add error ", error);
+      toast(extractErrorMessage(error, 'Failed to add topic'), 'error');
     }
   };
 
@@ -74,9 +76,8 @@ export function TopicsPage() {
       await topicService.deleteTopic(id);
       setTopics(prev => prev.filter(t => t.id !== id));
       toast(`"${name}" removed`, 'success');
-    } catch {
-      setTopics(prev => prev.filter(t => t.id !== id));
-      toast(`"${name}" removed`, 'success');
+    } catch (err) {
+      toast(extractErrorMessage(err, `Failed to remove "${name}"`), 'error');
     } finally {
       setDeletingId(null);
     }

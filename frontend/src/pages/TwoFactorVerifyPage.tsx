@@ -4,6 +4,7 @@ import { ShieldCheck, AlertTriangle, Loader2, ArrowLeft, Key, RotateCcw } from '
 import { Button } from '../components/ui/Button';
 import { twoFactorService } from '../services/twoFactorService';
 import { useAuth } from '../context/AuthContext';
+import { extractErrorMessage } from '../services/api';
 
 type Mode = 'totp' | 'backup';
 
@@ -86,8 +87,8 @@ export function TwoFactorVerifyPage() {
         setCode(['', '', '', '', '', '']);
         setTimeout(() => inputRefs.current[0]?.focus(), 50);
       }
-    } catch {
-      setTotpError('Verification failed. Please try again.');
+    } catch (err) {
+      setTotpError(extractErrorMessage(err, 'Verification failed. Please try again.'));
       setCode(['', '', '', '', '', '']);
       setTimeout(() => inputRefs.current[0]?.focus(), 50);
     } finally {
@@ -115,8 +116,8 @@ export function TwoFactorVerifyPage() {
       else{
       setBackupError('Invalid backup code. Please double-check and try again.');
       }
-    } catch(err: any) {
-      setBackupError(`${err.message}, Please try again.`);
+    } catch (err) {
+      setBackupError(extractErrorMessage(err, 'Verification failed. Please try again.'));
     } finally {
       setIsBackupVerifying(false);
     }

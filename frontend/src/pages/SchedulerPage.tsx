@@ -13,6 +13,7 @@ import { useAuth } from '../context/AuthContext';
 import type { Topic } from '../types';
 import type { TopicSchedule } from '../types';
 import { Link } from 'react-router-dom';
+import { extractErrorMessage } from '../services/api';
 
 const schema = z.object({
   topicId: z.string().min(1, 'Please select a topic'),
@@ -67,7 +68,7 @@ export function SchedulerPage() {
       setSchedules(schedulesData);
     } catch (error) {
       console.error("Fetch error", error);
-      toast('Failed to load data', 'error');
+      toast(extractErrorMessage(error, 'Failed to load data'), 'error');
     } finally {
       setIsLoading(false);
       setIsRefreshing(false);
@@ -112,7 +113,7 @@ export function SchedulerPage() {
       toast('Schedule created successfully', 'success');
     } catch (error) {
       console.error("Create schedule error", error);
-      toast('Failed to create schedule', 'error');
+      toast(extractErrorMessage(error, 'Failed to create schedule'), 'error');
     }
   };
 
@@ -124,7 +125,7 @@ export function SchedulerPage() {
       setSchedules(prev => prev.map(s => s.topicId === topicId ? { ...s, isActive: newActiveState } : s));
       toast(currentState ? 'Schedule paused' : 'Schedule resumed', 'success');
     } catch (error) {
-       toast('Failed to toggle schedule', 'error');
+       toast(extractErrorMessage(error, 'Failed to toggle schedule'), 'error');
     } finally {
       setTogglingId(null);
     }
@@ -137,7 +138,7 @@ export function SchedulerPage() {
       setSchedules(prev => prev.filter(s => s.topicId !== topicId));
       toast('Schedule deleted', 'success');
     } catch (error) {
-      toast('Failed to delete schedule', 'error');
+      toast(extractErrorMessage(error, 'Failed to delete schedule'), 'error');
     } finally {
       setDeletingId(null);
     }

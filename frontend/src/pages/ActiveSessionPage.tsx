@@ -5,6 +5,7 @@ import { Button } from '../components/ui/Button';
  import { authService } from '../services/authService';
 import { session } from '@/types';
 import { useAuth } from '../context/AuthContext';
+import { extractErrorMessage } from '../services/api';
 export function ActiveSessionPage() {
   const navigate = useNavigate();
   const {refreshSession} = useAuth()
@@ -18,7 +19,7 @@ export function ActiveSessionPage() {
       const res = await authService.getActiveSession();
       setActiveSession(res)
     } catch (error) {
-      console.error(error);
+      console.error(extractErrorMessage(error, 'Failed to load session'));
       
     }
   }
@@ -38,7 +39,7 @@ export function ActiveSessionPage() {
       await refreshSession();
         navigate('/dashboard')
     } catch(error) {
-      console.error(error)
+      console.error(extractErrorMessage(error, 'Failed to terminate session'));
        window.location.href = '/';
     }finally{
       setIsLoggingOut(false);

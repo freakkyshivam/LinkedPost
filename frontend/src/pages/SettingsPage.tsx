@@ -8,7 +8,7 @@ import {
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { useNavigate } from 'react-router-dom';
-import api from '../services/api';
+import api, { extractErrorMessage } from '../services/api';
 import { useToast } from '../context/ToastContext';
 import { twoFactorService } from '../services/twoFactorService';
 
@@ -64,8 +64,8 @@ function VerifyModal({ action, hasPassword, onClose, onSuccess }: VerifyModalPro
       } else {
         setError(res.message || 'Failed to send OTP. Please try again.');
       }
-    } catch {
-      setError('Could not send OTP. Please try again.');
+    } catch (err) {
+      setError(extractErrorMessage(err, 'Could not send OTP. Please try again.'));
     } finally {
       setBusy(false);
     }
@@ -120,8 +120,8 @@ function VerifyModal({ action, hasPassword, onClose, onSuccess }: VerifyModalPro
       } else {
         setError(res.message || (hasPassword ? 'Incorrect password.' : 'Invalid OTP. Please try again.'));
       }
-    } catch {
-      setError('Verification failed. Please try again.');
+    } catch (err) {
+      setError(extractErrorMessage(err, 'Verification failed. Please try again.'));
     } finally {
       setBusy(false);
     }
@@ -407,8 +407,8 @@ export function SettingsPage() {
       updateSessionUser({ name, avatar });
       setIsEditingProfile(false);
       toast('Profile updated successfully', 'success');
-    } catch {
-      toast('Failed to update profile', 'error');
+    } catch (err) {
+      toast(extractErrorMessage(err, 'Failed to update profile'), 'error');
     } finally {
       setIsSaving(false);
     }

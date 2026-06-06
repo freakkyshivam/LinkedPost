@@ -12,6 +12,7 @@ import { Spinner } from '../components/ui/Spinner';
 import { Button } from '../components/ui/Button';
 import type { Topic } from '../types';
 import { cn } from '../lib/utils';
+import { extractErrorMessage } from '../services/api';
 
 /* ─── Character counter ring ─── */
 function CharRing({ count, max }: { count: number; max: number }) {
@@ -308,8 +309,8 @@ export function ManualPostPage() {
       };
       requestAnimationFrame(step);
       toast('AI content generated ✓', 'success');
-    } catch (err: any) {
-      toast(err?.message || 'AI generation failed — check your API keys', 'error');
+    } catch (err) {
+      toast(extractErrorMessage(err, 'AI generation failed — check your API keys'), 'error');
     } finally {
       setIsGenerating(false);
     }
@@ -324,8 +325,8 @@ export function ManualPostPage() {
       toast('Post saved as draft ✓', 'success');
       setContent('');
       setSelectedTopic(null);
-    } catch (err: any) {
-      toast(err?.message || 'Failed to save post', 'error');
+    } catch (err) {
+      toast(extractErrorMessage(err, 'Failed to save post'), 'error');
     } finally {
       setIsSaving(false);
     }
@@ -342,8 +343,8 @@ export function ManualPostPage() {
       setContent('');
       setSelectedTopic(null);
       setView('compose');
-    } catch (err: any) {
-      toast(err?.message || 'Failed to publish post', 'error');
+    } catch (err) {
+      toast(extractErrorMessage(err, 'Failed to publish post'), 'error');
     } finally {
       setIsPublishing(false);
     }

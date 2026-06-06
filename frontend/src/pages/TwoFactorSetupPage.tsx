@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { twoFactorService } from '../services/twoFactorService';
+import { extractErrorMessage } from '../services/api';
 
 type Step = 'intro' | 'scan' | 'verify' | 'done';
 
@@ -63,7 +64,7 @@ export function TwoFactorSetupPage() {
       }
     } catch (err) {
       console.error(err);
-      setSetupError('An error occurred. Please try again.');
+      setSetupError(extractErrorMessage(err, 'An error occurred. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -121,7 +122,7 @@ export function TwoFactorSetupPage() {
       }
     } catch (error) {
       console.error(error);
-      setCodeError('Verification failed. Please try again.');
+      setCodeError(extractErrorMessage(error, 'Verification failed. Please try again.'));
       setCode(['', '', '', '', '', '']);
       inputRefs.current[0]?.focus();
     } finally {

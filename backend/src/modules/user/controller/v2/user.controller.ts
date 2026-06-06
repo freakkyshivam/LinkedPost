@@ -164,8 +164,68 @@ export const setPassword = async(req:Request, res : Response)=>{
   })
 }
 
+  await redis.del(`password:set:${userId}`); // consume OTP — prevent replay
+
   return res.status(200).json({
     success : true,
     msg : "Password set successfully"
   })
+}
+
+// update password  
+export const updatePassword = async(req: Request, res: Response) => {
+  const userId = req.user?.id;
+  if (!userId) {
+    return res.status(401).json({ success: false, msg: "Unauthorized" });
+  }
+
+  const [user] = await db.select().from(users).where(eq(users.id, userId));
+  if (!user) {
+    return res.status(401).json({ success: false, msg: "Unauthorized" });
+  }
+
+  if (!user.hashPassword) {
+    return res.status(400).json({
+      success: false,
+      msg: "No password set. Use set-password instead.",
+    });
+  }
+
+  const { currentPassword, newPassword } = req.body;
+
+  if (!currentPassword || !newPassword) {
+    return res.status(400).json({ success: false, msg: "Invalid data" });
+  }
+
+  const isValid = await argon2.verify(user.hashPassword, currentPassword);
+  if (!isValid) {
+    return res.status(400).json({ success: false, msg: "Incorrect current password" });
+  }
+
+  const isSame = await argon2.verify(user.hashPassword, newPassword);
+  if (isSame) {
+    return res.status(400).json({
+      success: false,
+      msg: "New password must differ from the current password",
+    });
+  }
+
+  const hashed = await argon2.hash(newPassword);
+  await db.update(users).set({ hashPassword: hashed }).where(eq(users.id, userId));
+
+  const [currentSession] = await db.select().from(sessions).where(eq(sessions.user_id, userId));
+  if (currentSession) {
+    await emailQueue.add("password_update_alert", {
+      type: "password_update_alert",
+      to: user.email,
+      name: user.name,
+      meta: {
+        ip: currentSession.ip!,
+        device: currentSession.user_agent!,
+        time: new Date().toLocaleString(),
+      },
+    });
+  }
+
+  return res.status(200).json({ success: true, msg: "Password updated successfully" });
 }

@@ -11,6 +11,22 @@ export const api = axios.create({
   withCredentials: true,
 });
 
+/**
+ * Extract a human-readable error message from an axios error.
+ * Priority: response.data.msg → response.data.message → fallback string.
+ */
+export function extractErrorMessage(
+  err: unknown,
+  fallback = "Something went wrong. Please try again."
+): string {
+  if (axios.isAxiosError(err)) {
+    const data = err.response?.data;
+    return data?.msg || data?.message || fallback;
+  }
+  if (err instanceof Error) return err.message || fallback;
+  return fallback;
+}
+
 api.interceptors.request.use((config) => {
   return config;
 });
@@ -26,7 +42,6 @@ api.interceptors.response.use(
 
     if (error.response) {
       const status = error.response.status;
-      const message = error.response.data?.message || "Something went wrong";
 
       if (status === 401 && !originalRequest._retry) {
         if (isRefreshing) {
@@ -46,7 +61,6 @@ api.interceptors.response.use(
           queue.forEach(({ resolve }) => resolve());
           queue = [];
 
-          console.log("Token rotated");
           return api(originalRequest);
         } catch (refreshError) {
           isRefreshing = false;
@@ -55,16 +69,18 @@ api.interceptors.response.use(
           if (window.location.pathname !== "/login" && window.location.pathname !== "/") {
             window.location.href = "/login";
           }
-          
           return Promise.reject(refreshError);
         }
       }
 
-      throw new Error(message);
+      // Re-throw the original axios error so catch blocks can read
+      // err.response.data.msg (or any other field) directly.
+      return Promise.reject(error);
     }
 
-    throw new Error("Network error — please check your connection");
+    return Promise.reject(new Error("Network error — please check your connection"));
   },
 );
 
 export default api;
+

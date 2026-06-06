@@ -6,6 +6,7 @@ import { Button } from '../components/ui/Button';
 import { Spinner, EmptyState } from '../components/ui/Spinner';
 import type { Post, PostStatus } from '../types';
 import { set } from 'react-hook-form';
+import { extractErrorMessage } from '../services/api';
 
 const statusFilters: Array<{ label: string; value: PostStatus | 'all' }> = [
   { label: 'All', value: 'all' },
@@ -157,9 +158,9 @@ function PostCard({ post, index, onUpdate }: { post: Post; index: number; onUpda
     try {
       await postService.publishPost(post.id);
       onUpdate();
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
-      alert(err.response?.data?.msg || 'Failed to publish post');
+      alert(extractErrorMessage(err, 'Failed to publish post'));
     } finally {
       setIsPublishing(false);
     }
@@ -171,9 +172,9 @@ function PostCard({ post, index, onUpdate }: { post: Post; index: number; onUpda
     try {
       await postService.deletePost(post.id);
       onUpdate();
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
-      alert(err.response?.data?.msg || 'Failed to delete post');
+      alert(extractErrorMessage(err, 'Failed to delete post'));
     } finally {
       setIsDeleting(false);
     }

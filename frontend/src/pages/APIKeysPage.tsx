@@ -8,6 +8,7 @@ import { useToast } from '../context/ToastContext';
 import { Button } from '../components/ui/Button';
 import { Spinner } from '../components/ui/Spinner';
 import type { AIProvider, APIKeys } from '../types';
+import { extractErrorMessage } from '../services/api';
 
 //  Config  
 
@@ -198,7 +199,7 @@ export function APIKeysPage() {
       setExistingKeys(keys);
     } catch(err) {
       // no keys yet
-      console.error(err)
+      console.error(extractErrorMessage(err, 'Failed to load API keys'));
     }
   };
 
@@ -212,8 +213,8 @@ export function APIKeysPage() {
       await fetchKeys();
       setEditingKey(null);
       toast('AI API key updated', 'success');
-    } catch {
-      toast('Failed to save AI key', 'error');
+    } catch (err) {
+      toast(extractErrorMessage(err, 'Failed to save AI key'), 'error');
     }
   };
 
