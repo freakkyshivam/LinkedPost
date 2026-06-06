@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { Link } from 'react-router-dom';
 import { Eye, EyeOff, Key, Save, Sparkles, Linkedin, CheckCircle2, AlertTriangle, Pencil, X, ShieldCheck } from 'lucide-react';
 import { keyService } from '../services/keyService';
 import { useToast } from '../context/ToastContext';
+import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/ui/Button';
 import { Spinner } from '../components/ui/Spinner';
 import type { AIProvider, APIKeys } from '../types';
@@ -187,6 +189,7 @@ function AIEditForm({ defaultProvider, onSave, onCancel }: {
 
 export function APIKeysPage() {
   const { toast } = useToast();
+  const { user, redirectToLinkedInConnect } = useAuth();
   const [isLoading, setIsLoading] = useState(true);
   const [existingKeys, setExistingKeys] = useState<APIKeys | null>(null);
   const [editingKey, setEditingKey] = useState<EditingKey>(null);
@@ -231,7 +234,7 @@ export function APIKeysPage() {
 
       {/* Header */}
       <div className="animate-fade-in">
-        <h1 className="font-display text-lg sm:text-xl font-bold text-text-primary mb-1">API Keys</h1>
+        <h1 className="font-display text-lg sm:text-xl font-bold text-text-primary mb-1">API Keys & Credentials</h1>
         <p className="text-xs sm:text-sm text-text-muted">Configure your LinkedIn and AI provider credentials.</p>
       </div>
 
@@ -241,6 +244,62 @@ export function APIKeysPage() {
         <p className="text-[11px] sm:text-xs text-text-muted">
           Keys are <span className="text-accent-amber font-medium">encrypted at rest</span>. Once saved, they cannot be viewed — only replaced individually.
         </p>
+      </div>
+
+      {/* ── LinkedIn Connection Card ── */}
+      <div className="bg-bg-surface border border-border-subtle rounded-xl p-4 sm:p-5 animate-slide-up opacity-0"
+        style={{ animationFillMode: 'forwards', animationDelay: '100ms' }}>
+        <div className="flex items-center gap-2.5 mb-3 justify-between">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-[#0A66C2]/10 border border-[#0A66C2]/20 flex items-center justify-center shrink-0">
+              <Linkedin className="w-4 h-4 text-[#0A66C2]" />
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-text-primary">LinkedIn Account</p>
+              <p className="text-xs text-text-muted">Used for publishing automated or manual posts</p>
+            </div>
+          </div>
+          <div className="shrink-0">
+            {user?.isLinkedInConnected ? (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-medium border bg-accent-emerald/10 text-accent-emerald border-accent-emerald/20">
+                <span className="w-1.5 h-1.5 rounded-full bg-accent-emerald animate-pulse" />
+                Connected
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-medium border bg-accent-red/10 text-accent-red border-accent-red/20">
+                <span className="w-1.5 h-1.5 rounded-full bg-accent-red animate-pulse" />
+                Setup Required
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="border-t border-border-subtle pt-4 mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <p className="text-xs font-medium text-text-secondary">Connection Status</p>
+            <p className="text-xs text-text-muted">
+              {user?.isLinkedInConnected 
+                ? `Your account is securely connected. Ready to publish posts.` 
+                : 'LinkedPost requires authorization to share content on your behalf.'}
+            </p>
+          </div>
+          {user?.isLinkedInConnected ? (
+            <Link
+              to="/dashboard/settings"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border-subtle text-xs text-text-muted hover:text-text-primary hover:border-border-default transition-all whitespace-nowrap shrink-0 text-center justify-center bg-bg-overlay"
+            >
+              Manage Connection
+            </Link>
+          ) : (
+            <button
+              onClick={redirectToLinkedInConnect}
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#0A66C2] hover:bg-[#004182] text-white text-xs font-medium transition-all whitespace-nowrap shrink-0 text-center justify-center cursor-pointer border-none"
+            >
+              <Linkedin className="w-3.5 h-3.5" />
+              Connect Profile
+            </button>
+          )}
+        </div>
       </div>
 
       {/* ── AI Provider Card ── */}

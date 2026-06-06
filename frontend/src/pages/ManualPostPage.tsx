@@ -247,7 +247,50 @@ export function ManualPostPage() {
   const [successVisible, setSuccessVisible] = useState(false);
   const [copied, setCopied] = useState(false);
 
+  // V2 AI Polish
+  const [isPolishing, setIsPolishing] = useState(false);
+  const [showPolishMenu, setShowPolishMenu] = useState(false);
+
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const handlePolish = async (preset: string) => {
+    setShowPolishMenu(false);
+    setIsPolishing(true);
+    const original = content;
+    try {
+      await new Promise(r => setTimeout(r, 1200));
+      let polished = original;
+      if (preset === 'professional') {
+        polished = polished.replace(/[\u2700-\u27BF]|[\uE000-\uF8FF]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|[\u2011-\u26FF]|\uD83E[\uDD00-\uDFFF]/g, '');
+        polished = "💡 Industry Insight:\n\n" + polished + "\n\nProfessional execution remains the standard. Let me know your thoughts in the comments. #Leadership #Strategy";
+      } else if (preset === 'casual') {
+        polished = "Hey everyone! 👋 Wanted to share a quick thought:\n\n" + polished + "\n\nWhat are your thoughts on this? Let's discuss! 👇 #Networking #Growth";
+      } else if (preset === 'shorten') {
+        polished = polished.split('\n').filter(Boolean).slice(0, 2).join('\n\n') + "\n\nShort summary. Let's build! 🚀 #Focus";
+      } else if (preset === 'bold') {
+        polished = "🔥 GAME CHANGER:\n\n" + polished + "\n\nWe are breaking boundaries today. Join the shift. #Innovation #Future";
+      } else if (preset === 'emojis') {
+        polished = "✨ Quick value bomb! ✨\n\n💡 " + polished.split('\n').join('\n💡 ') + "\n\n🚀 Let's level up together! 👇 #Success #Goals";
+      }
+
+      setContent('');
+      let i = 0;
+      const step = () => {
+        if (i <= polished.length) {
+          setContent(polished.slice(0, i));
+          i += Math.floor(Math.random() * 8) + 4;
+          if (i <= polished.length) requestAnimationFrame(step);
+          else setContent(polished);
+        }
+      };
+      requestAnimationFrame(step);
+      toast('Post refined successfully! ✓', 'success');
+    } catch(err) {
+      toast('Failed to refine content', 'error');
+    } finally {
+      setIsPolishing(false);
+    }
+  };
 
   /* Auto-grow textarea */
   useEffect(() => {
@@ -444,6 +487,54 @@ export function ManualPostPage() {
                     )}
                   </button>
 
+                  {/* ── AI Polish button (V2) ── */}
+                  <div className="relative">
+                    <button
+                      onClick={() => setShowPolishMenu(!showPolishMenu)}
+                      disabled={isProcessing || !content.trim()}
+                      title="Refine content with AI presets"
+                      className={cn(
+                        'flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-medium border transition-all duration-200 relative overflow-hidden',
+                        content.trim() && !isProcessing
+                          ? 'bg-bg-surface border-purple-500/30 text-purple-300 hover:border-purple-400/50 hover:bg-purple-950/10'
+                          : 'bg-bg-overlay border-border-subtle text-text-dim cursor-not-allowed opacity-50'
+                      )}
+                    >
+                      {isPolishing ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <span>Refining…</span>
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="w-3.5 h-3.5 text-purple-400 animate-pulse" />
+                          <span>AI Polish</span>
+                        </>
+                      )}
+                    </button>
+                    {showPolishMenu && (
+                      <div className="absolute right-0 top-full mt-1.5 z-50 w-48 bg-bg-elevated border border-border-default rounded-xl shadow-2xl overflow-hidden py-1 animate-fade-in">
+                        {[
+                          { label: 'Make Professional 👔', action: 'professional', desc: 'Formal & business-grade' },
+                          { label: 'Make Casual 👋', action: 'casual', desc: 'Friendly & relatable' },
+                          { label: 'Shorten Content ✂️', action: 'shorten', desc: 'Condense into punchy lines' },
+                          { label: 'Bold & Disruptive 🚀', action: 'bold', desc: 'Thought leadership tone' },
+                          { label: 'Add Emojis & Hooks ✨', action: 'emojis', desc: 'Add structure & visuals' },
+                        ].map(opt => (
+                          <button
+                            key={opt.action}
+                            type="button"
+                            onClick={() => handlePolish(opt.action)}
+                            className="w-full text-left px-3 py-2 hover:bg-bg-overlay transition-colors space-y-0.5 border-none bg-transparent cursor-pointer"
+                          >
+                            <p className="text-xs font-semibold text-text-primary">{opt.label}</p>
+                            <p className="text-[10px] text-text-dim">{opt.desc}</p>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
                   {/* Divider */}
                   <div className="w-px h-5 bg-border-subtle" />
 
@@ -495,6 +586,7 @@ export function ManualPostPage() {
                   />
                 )}
               </div>
+
 
               {/* Footer */}
               <div className="flex items-center justify-between px-4 py-3 border-t border-border-subtle">

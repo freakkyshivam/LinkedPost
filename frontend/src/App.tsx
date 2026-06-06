@@ -8,6 +8,7 @@ import { AuthCallbackPage } from './pages/AuthCallbackPage';
 import { AuthErrorPage } from './pages/AuthErrorPage';
 import { ActiveSessionPage } from './pages/ActiveSessionPage';
 import { LoginPage } from './pages/LoginPage';
+import { RegisterPage } from './pages/RegisterPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { TopicsPage } from './pages/TopicsPage';
 import { PostsPage } from './pages/PostsPage';
@@ -19,6 +20,9 @@ import { Navbar } from './components/Navbar';
 import { SetPasswordPage } from './pages/SetPasswordPage';
 import { TwoFactorSetupPage } from './pages/TwoFactorSetupPage';
 import { TwoFactorVerifyPage } from './pages/TwoFactorVerifyPage';
+import { FAQPage } from './pages/FAQPage';
+import { DeveloperPage } from './pages/DeveloperPage';
+import { DocsPage } from './pages/DocsPage';
 
 export default function App() {
   return (
@@ -29,8 +33,14 @@ export default function App() {
             {/* Home / Landing page — visible to everyone */}
             <Route path="/" element={<HomePage />} />
 
-            {/* Login page — choose Google or LinkedIn */}
+            {/* Auth pages */}
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+
+            {/* Informational pages */}
+            <Route path="/faq" element={<FAQPage />} />
+            <Route path="/developer" element={<DeveloperPage />} />
+            <Route path="/docs" element={<DocsPage />} />
 
             <Route path="/auth/callback" element={<AuthCallbackPage />} />
 

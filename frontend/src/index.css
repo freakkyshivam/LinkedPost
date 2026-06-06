@@ -7,7 +7,7 @@
 @layer base {
   *, *::before, *::after { box-sizing: border-box; }
 
-  html { color-scheme: dark; }
+  html { color-scheme: dark; scroll-behavior: smooth; }
 
   body {
     @apply bg-bg-base text-text-primary font-sans antialiased;

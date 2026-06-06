@@ -1,5 +1,5 @@
 import api from "./api";
-import type { Topic, TopicSchedule } from "../types";
+import type { Topic, TopicSchedule, Post, APIKeys } from "../types";
 
 // ──────────────────────────────────────────────
 // Dashboard Service
@@ -9,6 +9,7 @@ import type { Topic, TopicSchedule } from "../types";
 
 export interface DashboardData {
   totalTopics: number;
+  activeTopics: number;
   totalSchedules: number;
   activeSchedules: number;
   totalPosts: number;
@@ -16,18 +17,29 @@ export interface DashboardData {
   failedPosts: number;
   topics: Topic[];
   schedules: TopicSchedule[];
+  recentPosts: Post[];
+  apiKeys: APIKeys | null;
+}
+
+function isTopicExpired(expiryDateStr: string): boolean {
+  if (!expiryDateStr) return false;
+  const expiry = new Date(expiryDateStr);
+  const now = new Date();
+  expiry.setHours(23, 59, 59, 999);
+  return expiry.getTime() < now.getTime();
 }
 
 export const dashboardService = {
   /**
    * Aggregate dashboard data from existing endpoints.
-   * Fetches topics, schedules, and posts in parallel.
+   * Fetches topics, schedules, posts, and keys in parallel.
    */
   async getDashboardData(): Promise<DashboardData> {
-    const [topicsRes, schedulesRes, postsRes] = await Promise.allSettled([
+    const [topicsRes, schedulesRes, postsRes, keysRes] = await Promise.allSettled([
       api.get("/api/v1/user/topics"),
       api.get("/api/v1/user/schedule"),
       api.get("/api/v1/user/posts"),
+      api.get("/api/v1/user/keys"),
     ]);
 
     const topics: Topic[] =
@@ -37,25 +49,66 @@ export const dashboardService = {
           : []
         : [];
 
+    const activeTopics = topics.filter(t => !isTopicExpired(t.expiry_till)).length;
+
     const schedules: TopicSchedule[] =
       schedulesRes.status === "fulfilled" && schedulesRes.value.data?.results
         ? schedulesRes.value.data.results
         : [];
 
-    const posts: any[] =
+    // Paginated posts data
+    const firstPagePosts: any[] =
       postsRes.status === "fulfilled" && Array.isArray(postsRes.value.data?.data)
         ? postsRes.value.data.data
         : [];
 
+    const totalPages: number =
+      postsRes.status === "fulfilled" && typeof postsRes.value.data?.totalPages === "number"
+        ? postsRes.value.data.totalPages
+        : 1;
+
+    let allPosts = [...firstPagePosts];
+
+    if (totalPages > 1) {
+      const remainingPageRequests = [];
+      for (let p = 2; p <= totalPages; p++) {
+        remainingPageRequests.push(api.get(`/api/v1/user/posts?page=${p}`));
+      }
+      const settledRemaining = await Promise.allSettled(remainingPageRequests);
+      settledRemaining.forEach((res) => {
+        if (res.status === "fulfilled" && Array.isArray(res.value.data?.data)) {
+          allPosts = allPosts.concat(res.value.data.data);
+        }
+      });
+    }
+
+    const recentPosts: Post[] = allPosts.slice(0, 4).map((p: any) => ({
+      id: p.id,
+      topicId: p.topic_id,
+      topicName: p.topic_name,
+      content: p.content,
+      status: p.status,
+      createdAt: p.created_at,
+      postedAt: p.posted_at,
+    }));
+
+    const apiKeys: APIKeys | null =
+      keysRes.status === "fulfilled" && keysRes.value.data?.data
+        ? keysRes.value.data.data
+        : null;
+
     return {
       totalTopics: topics.length,
+      activeTopics,
       totalSchedules: schedules.length,
       activeSchedules: schedules.filter((s) => s.isActive).length,
-      totalPosts: posts.length,
-      postedPosts: posts.filter((p) => p.status === 'posted').length,
-      failedPosts: posts.filter((p) => p.status === 'failed').length,
+      totalPosts: allPosts.length,
+      postedPosts: allPosts.filter((p) => p.status === 'posted').length,
+      failedPosts: allPosts.filter((p) => p.status === 'failed').length,
       topics,
       schedules,
+      recentPosts,
+      apiKeys,
     };
   },
 };

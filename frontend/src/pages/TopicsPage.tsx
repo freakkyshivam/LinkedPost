@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Plus, Trash2, Hash, Tag, RefreshCw } from 'lucide-react';
+import { Plus, Trash2, Hash, Tag, RefreshCw, CalendarClock } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { topicService } from '../services/topicService';
 import { useToast } from '../context/ToastContext';
 import { Button } from '../components/ui/Button';
@@ -180,28 +181,60 @@ export function TopicsPage() {
           <div className="grid gap-2">
             {topics.map((topic, i) => {
               const colorClass = topicColors[i % topicColors.length];
+              const expired = isTopicExpired(topic.expiry_till);
               return (
                 <div
                   key={topic.id}
-                  className="group flex items-center gap-3 sm:gap-4 p-3 sm:p-4 bg-bg-surface border border-border-subtle rounded-xl hover:border-border-default transition-all duration-150"
+                  className={`group flex items-center gap-3 sm:gap-4 p-3 sm:p-4 bg-bg-surface border rounded-xl transition-all duration-150 ${
+                    expired
+                      ? 'border-dashed border-border-subtle opacity-70 hover:opacity-95 hover:border-accent-amber/40 bg-bg-surface/50'
+                      : 'border-border-subtle hover:border-border-default'
+                  }`}
                 >
-                  <div className={`w-8 h-8 sm:w-9 sm:h-9 rounded-lg border flex items-center justify-center shrink-0 ${colorClass}`}>
+                  <div className={`w-8 h-8 sm:w-9 sm:h-9 rounded-lg border flex items-center justify-center shrink-0 ${
+                    expired 
+                      ? 'bg-bg-overlay border-border-subtle text-text-muted' 
+                      : colorClass
+                  }`}>
                     <Hash className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs sm:text-sm font-medium text-text-primary truncate">{topic.topic_name}</p>
-                    <p className="text-[10px] sm:text-xs text-text-muted">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className={`text-xs sm:text-sm font-medium truncate ${expired ? 'text-text-secondary line-through' : 'text-text-primary'}`}>
+                        {topic.topic_name}
+                      </p>
+                      {expired && (
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-medium border bg-accent-amber/10 text-accent-amber border-accent-amber/20">
+                          Expired
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[10px] sm:text-xs text-text-muted mt-0.5">
                       {topic.post_count ?? 0} posts generated
                     </p>
-                     <p className="text-[10px] sm:text-xs text-text-muted">
-                      Expires {new Date(topic.expiry_till).toLocaleDateString()}
+                    <p className="text-[10px] sm:text-xs text-text-muted">
+                      {expired ? 'Expired on ' : 'Expires on '}
+                      {new Date(topic.expiry_till).toLocaleDateString()}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                  
+                  {/* Actions */}
+                  <div className={`flex items-center gap-2 ${expired ? 'opacity-100' : 'sm:opacity-0 sm:group-hover:opacity-100'} transition-opacity`}>
+                    <Link
+                      to={`/dashboard/scheduler?topicId=${topic.id}`}
+                      className={`w-8 h-8 flex items-center justify-center rounded-lg border transition-all duration-150 ${
+                        expired
+                          ? 'border-accent-amber/30 text-accent-amber bg-accent-amber/5 hover:bg-accent-amber/15'
+                          : 'border-transparent text-text-dim hover:text-accent-blue-bright hover:bg-accent-blue/10 hover:border-accent-blue/20'
+                      }`}
+                      title="Schedule post for this topic"
+                    >
+                      <CalendarClock className="w-4 h-4" />
+                    </Link>
                     <button
                       onClick={() => handleDelete(topic.id, topic.topic_name)}
                       disabled={deletingId === topic.id}
-                      className="w-8 h-8 flex items-center justify-center rounded-lg text-text-dim hover:text-accent-red hover:bg-accent-red/10 transition-all duration-150 disabled:opacity-50"
+                      className="w-8 h-8 flex items-center justify-center rounded-lg border border-transparent text-text-dim hover:text-accent-red hover:bg-accent-red/10 hover:border-accent-red/20 transition-all duration-150 disabled:opacity-50"
                     >
                       {deletingId === topic.id
                         ? <Spinner size="sm" />
@@ -217,4 +250,12 @@ export function TopicsPage() {
       </div>
     </div>
   );
+}
+
+function isTopicExpired(expiryDateStr: string): boolean {
+  if (!expiryDateStr) return false;
+  const expiry = new Date(expiryDateStr);
+  const now = new Date();
+  expiry.setHours(23, 59, 59, 999);
+  return expiry.getTime() < now.getTime();
 }

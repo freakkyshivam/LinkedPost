@@ -12,7 +12,7 @@ import { schedulerService } from '../services/schedulerService';
 import { useAuth } from '../context/AuthContext';
 import type { Topic } from '../types';
 import type { TopicSchedule } from '../types';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { extractErrorMessage } from '../services/api';
 
 const schema = z.object({
@@ -33,6 +33,7 @@ const SCHEDULE_LABELS: Record<string, string> = {
 export function SchedulerPage() {
   const { toast } = useToast();
   const { user } = useAuth();
+  const [searchParams] = useSearchParams();
   const [topics, setTopics] = useState<Topic[]>([]);
   const [schedules, setSchedules] = useState<TopicSchedule[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -55,7 +56,7 @@ export function SchedulerPage() {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [searchParams]);
 
   const fetchData = async () => {
     setIsRefreshing(true);
@@ -66,6 +67,16 @@ export function SchedulerPage() {
       ]);
       setTopics(topicsData);
       setSchedules(schedulesData);
+
+      // Pre-select if param exists
+      const topicIdParam = searchParams.get('topicId');
+      if (topicIdParam && topicsData.some(t => t.id === topicIdParam)) {
+        reset({
+          topicId: topicIdParam,
+          schedule_option: 'daily',
+          time: '09:00'
+        });
+      }
     } catch (error) {
       console.error("Fetch error", error);
       toast(extractErrorMessage(error, 'Failed to load data'), 'error');

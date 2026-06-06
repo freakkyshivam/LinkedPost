@@ -81,5 +81,22 @@ export const authService = {
       console.error(extractErrorMessage(error, 'Failed to terminate other session'));
       throw error;
     }
-  }
+  },
+
+  /**
+   * Sign in with email + password.
+   * Calls POST /api/v2/auth/login — backend returns { success, data: AuthUser }
+   * On 2FA required, backend redirects to /auth/2fa/verify (same as Google flow).
+   */
+  async loginWithEmail(
+    email: string,
+    password: string
+  ): Promise<{ success: boolean; data?: AuthUser; msg?: string }> {
+    const { data } = await api.post(
+      '/api/v2/auth/login',
+      { email, password },
+      { withCredentials: true }
+    );
+    return data;
+  },
 };

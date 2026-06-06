@@ -297,7 +297,7 @@ export function SetPasswordPage() {
           <div className="h-px bg-border-subtle" />
 
           {/* OTP section */}
-          {otpStep === 'idle' ? (
+          {otpStep !== 'otp-sent' ? (
             <div className="space-y-3">
               <div className="flex items-center gap-3 p-3 rounded-xl bg-accent-blue/5 border border-accent-blue/15 text-xs text-text-muted">
                 <MailCheck className="w-4 h-4 text-accent-blue-bright shrink-0" />
@@ -352,21 +352,18 @@ export function SetPasswordPage() {
                   Letters A–Z (except I) and digits 2–9 · {otpValue.length}/{OTP_LENGTH}
                 </p>
               </div>
-              {/* Resend button */}
               <button
                 type="button"
                 onClick={handleSendOtp}
-                disabled={otpStep === 'sending' || resendTimer > 0}
+                disabled={resendTimer > 0}
                 className={`w-full text-xs text-center transition-colors pt-1
-                  ${resendTimer > 0 || otpStep === 'sending'
+                  ${resendTimer > 0
                     ? 'text-text-dim cursor-not-allowed'
                     : 'text-text-muted hover:text-text-secondary cursor-pointer'}`}
               >
                 {resendTimer > 0
                   ? `Resend available in ${resendTimer}s`
-                  : otpStep === 'sending'
-                    ? 'Sending…'
-                    : "Didn't receive the code? Resend"}
+                  : "Didn't receive the code? Resend"}
               </button>
             </div>
           )}
