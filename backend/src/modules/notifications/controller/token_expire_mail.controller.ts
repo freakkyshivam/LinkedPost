@@ -28,6 +28,7 @@ cron.schedule("0 9 * * *", async () => {
       .select()
       .from(users)
       .where(eq(users.id, token.user_id));
+      if(user){
     await emailQueue.add("token_expiring", {
       type: "token_expiring",
       name: user?.name,
@@ -35,6 +36,7 @@ cron.schedule("0 9 * * *", async () => {
       daysLeft: 7,
       expiryDate: after7Days.toDateString(),
     });
+  }
   }
 
   // query: jinke expires_at already past hai → token_expired email
@@ -59,6 +61,8 @@ cron.schedule("0 9 * * *", async () => {
       .where(
         and(eq(posts.user_id, token.user_id), eq(posts.status, "pending")),
       );
+
+      if(user && activeTopics && pendingPosts){
     await emailQueue.add("token_expired", {
       type: "token_expired",
       name: user?.name,
@@ -67,5 +71,6 @@ cron.schedule("0 9 * * *", async () => {
       activeTopics: activeTopics.length,
       pendingPosts: pendingPosts.length,
     });
+  }
   }
 });
