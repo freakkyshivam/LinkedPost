@@ -91,7 +91,7 @@ export const authService = {
   async loginWithEmail(
     email: string,
     password: string
-  ): Promise<{ success: boolean; data?: AuthUser; msg?: string }> {
+  ): Promise<{ success: boolean; data?: AuthUser; msg?: string,isActiveSession?:boolean, is2Fa?:boolean }> {
     const { data } = await api.post(
       '/api/v2/auth/login',
       { email, password },

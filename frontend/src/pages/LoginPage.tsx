@@ -47,10 +47,17 @@ export function LoginPage() {
     setIsLoading(true);
     try {
       const res = await authService.loginWithEmail(email.trim(), password);
+      console.log(res);
+      
       if (res.success) {
         await refreshSession();
         navigate('/dashboard', { replace: true });
-      } else {
+      }else if( res.isActiveSession ){
+        navigate('/auth/active-session',{replace : true})
+      }else if( res.is2Fa ){
+        navigate('/auth/2fa/verify',{replace : true})
+      }
+       else {
         setError(res.msg || 'Login failed. Please check your credentials.');
       }
     } catch (err) {
