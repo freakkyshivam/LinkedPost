@@ -48,7 +48,7 @@ export const loginWithPassword = async (req: Request, res: Response) => {
     await new Promise((resolve) => req.session.save(resolve));
     // return res.redirect(`${clientUrl}/auth/2fa/verify`);
     return res.status(200).json({
-        success : true,
+        success : false,
         msg : "Two Factor authentication enabled",
         is2Fa : true,
         frontendRedirectUrl : '/auth/2fa/verify',
@@ -63,7 +63,7 @@ export const loginWithPassword = async (req: Request, res: Response) => {
     await new Promise((resolve) => req.session.save(resolve));
     // return res.redirect(`${clientUrl}/auth/active-session`);
      return res.status(200).json({
-        success : true,
+        success : false,
         msg : "Active session exists",
         frontendRedirectUrl : '/auth/active-session',
          isActiveSession : true
@@ -72,6 +72,12 @@ export const loginWithPassword = async (req: Request, res: Response) => {
 
   return res.status(200).json({
     success : true,
-    msg : "Login successfully"
+    msg : "Login successfully",
+    data : {
+      name : user.name,
+      email : user.email,
+      twoFactorEnabled : user.twoFactorEnabled,
+      hasPassword : user.hashPassword !== null
+    }
   })
 };

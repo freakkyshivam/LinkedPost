@@ -49,12 +49,12 @@ export function LoginPage() {
       const res = await authService.loginWithEmail(email.trim(), password);
       console.log(res);
       
-      if (res.success) {
+      if (res.success && res.data) {       
         await refreshSession();
         navigate('/dashboard', { replace: true });
-      }else if( res.isActiveSession ){
+      }else if( res.isActiveSession ){    
         navigate('/auth/active-session',{replace : true})
-      }else if( res.is2Fa ){
+      }else if( res.is2Fa ){     
         navigate('/auth/2fa/verify',{replace : true})
       }
        else {
