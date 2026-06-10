@@ -1,10 +1,14 @@
 import type { Request, Response } from "express";
 import argon2 from "argon2";
 import db from "../../../../db/db.js";
-import { users } from "../../../../db/index.js";
+import { sessions, users } from "../../../../db/index.js";
 import { eq } from "drizzle-orm";
 import { env } from "../../../../config/env.js";
 import { saveSessions } from "../../utils/auth.utils.js";
+import { generateOtp } from "../../utils/generate_otp.js";
+import { emailQueue } from "../../../notifications/queue/queue.js";
+import redis from "../../../../config/redis.js";
+ 
 
 const clientUrl = env.CLIENT_URL;
 
@@ -81,3 +85,119 @@ export const loginWithPassword = async (req: Request, res: Response) => {
     }
   })
 };
+
+export const generateResetPasswordOtp = async(req : Request, res : Response)=>{
+
+  const {email} = req.body;
+  
+
+  if(!email){
+    return res.status(400).json({
+      success : false,
+      msg : "Invalid data"
+    })
+  }
+
+  const [user] = await db.select().from(users).where(eq(users.email, email));
+
+ if(!user){
+    return res.status(200).json({
+        success: true,
+        msg: "If this email exists, OTP has been sent"
+    })
+}
+
+  const secret = generateOtp(8);
+
+  if(!secret){
+    throw Error("Internal server error")
+  }
+
+  await redis.set(`password:reset:${user.id}`, secret, 'EX', 600)
+  req.session.pendingUserId = user.id;
+
+  await emailQueue.add("",{
+    type : "password_reset_otp",
+    to : user.email,
+    name : user.name,
+    otp : secret
+  })
+
+  return res.status(200).json({
+    success : true,
+    msg :"Password reset otp sent to email"
+  })
+}
+
+export const verifyResetPasswordOtpAndUpdatePassword = async(req : Request, res : Response)=>{
+
+  const {otp, password} = req.body;
+  const device = req.headers['user-agent'];
+  const ip = req.ip
+  
+  if(!otp || !password){
+    return res.status(400).json({
+      success : false,
+      msg : 'Invalid data'
+    })
+  }
+
+  const userId = req.session.pendingUserId;
+
+  if(!userId){
+    return res.status(403).json({
+      success : false,
+      msg : "Session expired..."
+    })
+  }
+
+  const [user] = await db.select().from(users).where(eq(users.id, userId))
+
+  if(!user){
+    return res.status(404).json({
+      success : false,
+      msg : "Invalid data"
+    })
+  }
+
+  const secret = await redis.get(`password:reset:${userId}`);
+
+  if(!secret){
+    return res.status(410).json({
+      success : false,
+      msg : "Expired otp"
+    })
+  }
+
+  if(secret !== otp){
+    return res.status(400).json({
+      success : false,
+      msg : 'Wrong otp'
+    })
+  }
+
+    const hashPassword = await argon2.hash(password)
+
+  await db.update(users).set({
+    hashPassword 
+  }).where(eq(users.id, userId));
+
+  await emailQueue.add('',{
+    type : "password_reset_alert",
+    to : user.email,
+    name : user.name,
+    meta : {
+      ip : ip!,
+      device : device!,
+      time : new Date().toLocaleString()
+    }
+  })
+
+ await redis.del(`password:reset:${userId}`);
+ delete req.session.pendingUserId;
+
+  return res.status(200).json({
+    success : true,
+    msg : "Password reset successfully"
+  })
+}

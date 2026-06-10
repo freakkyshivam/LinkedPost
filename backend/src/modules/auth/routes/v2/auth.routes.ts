@@ -5,7 +5,7 @@ import { asyncHandler } from '../../../../shared/utils/asyncHandler.js';
 import {twoFactorSetUp,verifyTwoFactorSetup, verifyTwoFactorLogin,disableTwoFactor, requestTwoFactorDisabledOtp} from '../../controllers/v2/twoFa.controller.js'
 import {initiateGoogle,googleCallback} from '../../controllers/v2/google.controller.js'
 
-import {loginWithPassword} from '../../controllers/v2/auth.controller.js'
+import {loginWithPassword, generateResetPasswordOtp, verifyResetPasswordOtpAndUpdatePassword} from '../../controllers/v2/auth.controller.js'
 
 const router = express.Router();
 
@@ -21,6 +21,8 @@ router.post('/2fa/disable/request-otp',requireToken, asyncHandler(requestTwoFact
 router.post('/2fa/login/verify', asyncHandler(verifyTwoFactorLogin));
 
 router.post('/login', asyncHandler(loginWithPassword));
+router.post('/request/password/reset-otp', asyncHandler(generateResetPasswordOtp));
+router.post('/verify/password/reset-otp', asyncHandler(verifyResetPasswordOtpAndUpdatePassword));
 
 
 export default router
