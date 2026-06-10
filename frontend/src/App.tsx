@@ -23,6 +23,7 @@ import { TwoFactorVerifyPage } from './pages/TwoFactorVerifyPage';
 import { FAQPage } from './pages/FAQPage';
 import { DeveloperPage } from './pages/DeveloperPage';
 import { DocsPage } from './pages/DocsPage';
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 
 export default function App() {
   return (
@@ -36,6 +37,7 @@ export default function App() {
             {/* Auth pages */}
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
             {/* Informational pages */}
             <Route path="/faq" element={<FAQPage />} />
