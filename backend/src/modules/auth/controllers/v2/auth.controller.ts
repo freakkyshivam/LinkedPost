@@ -86,7 +86,7 @@ export const loginWithPassword = async (req: Request, res: Response) => {
   })
 };
 
-export const generateResetPasswordOtp = async(req : Request, res : Response)=>{
+export const forgotPassword = async(req : Request, res : Response)=>{
 
   const {email} = req.body;
   
@@ -116,7 +116,7 @@ export const generateResetPasswordOtp = async(req : Request, res : Response)=>{
   await redis.set(`password:reset:${user.id}`, secret, 'EX', 600)
   req.session.pendingUserId = user.id;
 
-  await emailQueue.add("",{
+  await emailQueue.add("password_reset_otp",{
     type : "password_reset_otp",
     to : user.email,
     name : user.name,
@@ -129,7 +129,7 @@ export const generateResetPasswordOtp = async(req : Request, res : Response)=>{
   })
 }
 
-export const verifyResetPasswordOtpAndUpdatePassword = async(req : Request, res : Response)=>{
+export const resetPassword = async(req : Request, res : Response)=>{
 
   const {otp, password} = req.body;
   const device = req.headers['user-agent'];

@@ -65,7 +65,7 @@ export function ForgotPasswordPage() {
     setReqError('');
     setReqLoading(true);
     try {
-      await api.post('/api/v2/auth/request/password/reset-otp', { email: email.trim() });
+      await api.post('/api/v2/auth/forgot-password', { email: email.trim() });
       setStep('verify');
       startCooldown();
     } catch (err) {
@@ -92,7 +92,7 @@ export function ForgotPasswordPage() {
     setVerError('');
     setReqLoading(true);
     try {
-      await api.post('/api/v2/auth/request/password/reset-otp', { email: email.trim() });
+      await api.post('/api/v2/auth/forgot-password', { email: email.trim() });
       setOtpDigits(Array(OTP_LENGTH).fill(''));
       setTimeout(() => inputRefs.current[0]?.focus(), 100);
       startCooldown();
@@ -143,7 +143,7 @@ export function ForgotPasswordPage() {
     setVerError('');
     setVerLoading(true);
     try {
-      await api.post('/api/v2/auth/verify/password/reset-otp', { otp, password });
+      await api.post('/api/v2/auth/reset-password', { otp, password });
       setStep('success');
     } catch (err) {
       setVerError(extractErrorMessage(err, 'OTP verification failed. Please try again.'));
