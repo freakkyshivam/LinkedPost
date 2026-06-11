@@ -213,19 +213,20 @@ export const updatePassword = async(req: Request, res: Response) => {
   const hashed = await argon2.hash(newPassword);
   await db.update(users).set({ hashPassword: hashed }).where(eq(users.id, userId));
 
-  const [currentSession] = await db.select().from(sessions).where(eq(sessions.user_id, userId));
-  if (currentSession) {
+    const ip = req.ip;
+    const device = req.headers['user-agent']
+ 
     await emailQueue.add("password_update_alert", {
       type: "password_update_alert",
       to: user.email,
       name: user.name,
       meta: {
-        ip: currentSession.ip!,
-        device: currentSession.user_agent!,
+        ip: ip!,
+        device: device!,
         time: new Date().toLocaleString(),
       },
     });
-  }
+  
 
   return res.status(200).json({ success: true, msg: "Password updated successfully" });
 }
