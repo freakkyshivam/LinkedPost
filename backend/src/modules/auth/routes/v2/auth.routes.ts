@@ -22,7 +22,7 @@ import {
 
 import twoFaRouter from './twoFa.routes.js'
 
-import { authRateLimit } from "../../../../shared/rateLimit/auth-rate-limit.js";
+import { authRateLimit,loginRateLimit,otpRateLimit } from "../../../../shared/rateLimit/auth-rate-limit.js";
 
 const router = express.Router();
 
@@ -31,11 +31,11 @@ router.get("/google", initiateGoogle);
 router.get("/google/callback", asyncHandler(googleCallback));
 
 // # Two FA 
-router.use('/2fa',authRateLimit,twoFaRouter);
+router.use('/2fa',twoFaRouter);
  
  
 router.post(
-  "/forgot-password",authRateLimit,
+  "/forgot-password",otpRateLimit,
   asyncHandler(forgotPassword),
 );
 router.post(
@@ -44,6 +44,6 @@ router.post(
 );
 
 // email + password login routes
-router.post("/login",authRateLimit, asyncHandler(loginWithPassword));
+router.post("/login",loginRateLimit, asyncHandler(loginWithPassword));
 
 export default router;

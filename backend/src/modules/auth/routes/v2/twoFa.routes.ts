@@ -11,22 +11,26 @@ import {
   requestTwoFactorDisabledOtp,
 } from "../../controllers/v2/twoFa.controller.js";
 
+import { loginRateLimit,otpRateLimit,generalAuthRateLimit } from "../../../../shared/rateLimit/auth-rate-limit.js";
+
 const router = express.Router();
 
-router.post("/setup", requireToken, asyncHandler(twoFactorSetUp));
+router.post("/setup",generalAuthRateLimit, requireToken, asyncHandler(twoFactorSetUp));
 router.post(
   "/setup/verify",
+  otpRateLimit,
   requireToken,
   asyncHandler(verifyTwoFactorSetup),
 );
-router.post("/disable", requireToken, asyncHandler(disableTwoFactor));
+router.post("/disable",generalAuthRateLimit, requireToken, asyncHandler(disableTwoFactor));
 router.post(
   "/disable/request-otp",
+  otpRateLimit,
   requireToken,
   asyncHandler(requestTwoFactorDisabledOtp),
 );
 
-router.post("/login/verify", asyncHandler(verifyTwoFactorLogin));
+router.post("/login/verify",loginRateLimit, asyncHandler(verifyTwoFactorLogin));
 
 
 export default router;
