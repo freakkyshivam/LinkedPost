@@ -13,6 +13,14 @@ export const getMe = async (req: Request, res: Response) => {
     if (!req.user?.id) {
       return res.status(401).json({ success: false, msg: 'Unauthorized' });
     }
+ 
+    const cacheKey = `user:me:${req.user.id}`;
+
+    const cached = await redis.get(cacheKey);
+
+    if (cached) {
+      return res.json(JSON.parse(cached));
+    }
 
     const [user] = await db
       .select({
@@ -44,15 +52,26 @@ export const getMe = async (req: Request, res: Response) => {
       .where(eq(keys.user_id, req.user.id))
       .limit(1);
 
-    return res.json({
+      const response = {
       success: true,
       data: {
-        ...user,
-        isLinkedInConnected: !!linkedinToken && linkedinToken.expires_at > new Date(),
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        avatar: user.avatar,
+        createdAt: user.createdAt,
+        twoFactorEnabled: user.twoFactorEnabled,
+        hasPassword: user.hashPassword !== null,
+        isLinkedInConnected:
+          !!linkedinToken &&
+          linkedinToken.expires_at > new Date(),
         hasApiKeys: !!apiKey,
-        hasPassword : user.hashPassword !== null
-      }
-    })
+      },
+    };
+
+    await redis.set(cacheKey, JSON.stringify(response),'EX',300)
+
+    return res.json(response)
   } catch (error) {
     console.error('getMe error:', error);
     return res.status(500).json({ success: false, msg: 'Internal server error' });
