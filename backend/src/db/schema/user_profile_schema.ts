@@ -30,7 +30,7 @@ export const toneEnum = pgEnum('tone_enum',[
 ])
 
 export const user_profile = pgTable("user_profile", {
-  id: uuid().primaryKey().defaultRandom().unique(),
+  id: uuid().primaryKey().defaultRandom(),
 
   user_id : uuid("user_id").references(()=>users.id).notNull(),
 
