@@ -5,5 +5,8 @@ export * from './schema/topics_schema.js'
 export * from './schema/session_schema.js'
 export * from './schema/schedular_schema.js'
 export * from './schema/linkedin_tokens.js'
+
+// v2
 export * from './schema/backup_codes_schema.js'
 export * from './schema/user_profile_schema.js'
+export * from './schema/posts_v2_schema.js'
