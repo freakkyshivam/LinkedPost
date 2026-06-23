@@ -20,14 +20,7 @@ export const roleEnum = pgEnum("role_enum", [
   "Other",
 ]);
 
-export const toneEnum = pgEnum('tone_enum',[
-    'Professional', 
-    'Casual', 
-    'Technical', 
-    'Storytelling', 
-    'Motivational',
-    'Other'
-])
+
 
 export const user_profile = pgTable("user_profile", {
   id: uuid().primaryKey().defaultRandom(),
@@ -35,8 +28,6 @@ export const user_profile = pgTable("user_profile", {
   user_id : uuid("user_id").references(()=>users.id).notNull(),
 
   role: roleEnum('role').default('Student').notNull(),
-  tone : toneEnum('tone').default('Professional').notNull(),
-
   focus : varchar("focus", {length : 255}).notNull(),
   goal : varchar("goal", {length : 255}).notNull(),
 
