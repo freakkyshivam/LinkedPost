@@ -9,7 +9,6 @@ import { Button } from './ui/Button';
 const NAV_LINKS = [
   { label: 'Features',     href: '/#features' },
   { label: 'How it works', href: '/#how-it-works' },
-  { label: 'Docs',         href: '/docs' },
   { label: 'FAQ',          href: '/faq' },
   { label: 'Developer',    href: '/developer' },
   { label: 'Contact',      href: 'mailto:skc722768@gmail.com' },

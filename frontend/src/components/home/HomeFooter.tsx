@@ -47,6 +47,11 @@ export function HomeFooter() {
                 </Link>
               </li>
               <li>
+                <Link to="/workflows" className="text-text-secondary hover:text-accent-blue-bright transition-colors">
+                  Core Workflows
+                </Link>
+              </li>
+              <li>
                 <Link to="/faq" className="text-text-secondary hover:text-accent-blue-bright transition-colors">
                   FAQ
                 </Link>
