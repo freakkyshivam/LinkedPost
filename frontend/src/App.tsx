@@ -22,7 +22,6 @@ import { TwoFactorSetupPage } from './pages/TwoFactorSetupPage';
 import { TwoFactorVerifyPage } from './pages/TwoFactorVerifyPage';
 import { FAQPage } from './pages/FAQPage';
 import { DeveloperPage } from './pages/DeveloperPage';
-import { DocsPage } from './pages/DocsPage';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 
 export default function App() {
@@ -42,7 +41,6 @@ export default function App() {
             {/* Informational pages */}
             <Route path="/faq" element={<FAQPage />} />
             <Route path="/developer" element={<DeveloperPage />} />
-            <Route path="/docs" element={<DocsPage />} />
 
             <Route path="/auth/callback" element={<AuthCallbackPage />} />
 
