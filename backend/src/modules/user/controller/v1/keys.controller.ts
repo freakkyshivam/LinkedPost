@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { KeysValidators } from "../../../../shared/validators/keys.validator.js";
+import { KeysValidators } from "../../../../shared/validators/v1/keys.validator.js";
 import { keys } from "../../../../db/index.js";
 import db from "../../../../db/db.js";
 import { eq } from "drizzle-orm";

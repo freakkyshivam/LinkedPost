@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { topicValidators } from "../../../../shared/validators/topic.validator.js";
+import { topicValidators } from "../../../../shared/validators/v1/topic.validator.js";
 import db from "../../../../db/db.js";
 import { topics } from "../../../../db/index.js";
 import { and, eq } from "drizzle-orm";
