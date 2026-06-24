@@ -5,13 +5,13 @@ import { asyncHandler } from "../../../../shared/utils/asyncHandler.js";
 
 
 import {getMe, sendSetPasswordOtp, setPassword, updatePassword } from "../../controller/v2/user.controller.js";
-
+import { onboarding } from "../../controller/v2/onboarding.controller.js";
 const router = express.Router();
 
 router.get("/me", requireToken, asyncHandler(getMe));
 router.post("/set-password/request-otp", requireToken, asyncHandler(sendSetPasswordOtp));
 router.post("/set-password", requireToken, asyncHandler(setPassword));
 router.patch("/update-password", requireToken, asyncHandler(updatePassword));
-
+router.post('/onboarding',requireToken,asyncHandler(onboarding))
 
 export default router;
