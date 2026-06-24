@@ -1,56 +1,60 @@
-import type { Request,Response } from "express";
+import type { Request, Response } from "express";
 import { user_profile } from "../../../../db/index.js";
 import db from "../../../../db/db.js";
 import { eq } from "drizzle-orm";
 import redis from "../../../../config/redis.js";
 
-export const onboarding = async(req : Request,res : Response)=>{
+import { onboardingValidator } from "../../../../shared/validators/v2/onboarding.validator.js";
 
-    const user_id = req.user?.id;
+export const onboarding = async (req: Request, res: Response) => {
+  const user_id = req.user?.id;
 
-    if(!user_id){
-        return res.status(401).json({
-            success : false,
-            msg : 'Unauthorized'
-        })
-    }
+  if (!user_id) {
+    return res.status(401).json({
+      success: false,
+      msg: "Unauthorized",
+    });
+  }
 
-    const {role, focus, goal} = req.body;
+  const validatorResult = await onboardingValidator.safeParseAsync(req.body);
 
-    if(!role || !focus || !goal){
-        return res.status(400).json({
-            success : false,
-            msg : "Invalid data, Please fill all details...!"
-        })
-    }
+  if (!validatorResult.success) {
+    return res.status(400).json({
+      success: false,
+      msg: validatorResult.error.flatten().fieldErrors,
+    });
+  }
 
-    const [existingProfile] = await db
-        .select()
-        .from(user_profile)
-        .where(eq(user_profile.user_id, user_id));
+  const { role, focus, goal } = validatorResult.data;
 
-    // Invalidate user cache
-    const cacheKey = `user:me:${user_id}`;
-    await redis.del(cacheKey);
+  const [existingProfile] = await db
+    .select()
+    .from(user_profile)
+    .where(eq(user_profile.user_id, user_id));
 
-    if (existingProfile) {
-        await db.update(user_profile)
-            .set({ role, focus, goal })
-            .where(eq(user_profile.user_id, user_id));
-        return res.status(200).json({
-            success : true,
-            msg : "User preferences updated successfully"
-        });
-    } else {
-        await db.insert(user_profile).values({
-            role,
-            focus,
-            goal,
-            user_id
-        });
-        return res.status(201).json({
-            success : true,
-            msg : "Onboarding profile is completed"
-        });
-    }
-}
+  // Invalidate user cache
+  const cacheKey = `user:me:${user_id}`;
+  await redis.del(cacheKey);
+
+  if (existingProfile) {
+    await db
+      .update(user_profile)
+      .set({ role, focus, goal })
+      .where(eq(user_profile.user_id, user_id));
+    return res.status(200).json({
+      success: true,
+      msg: "User preferences updated successfully",
+    });
+  } else {
+    await db.insert(user_profile).values({
+      role,
+      focus,
+      goal,
+      user_id,
+    });
+    return res.status(201).json({
+      success: true,
+      msg: "Onboarding profile is completed",
+    });
+  }
+};
