@@ -23,8 +23,8 @@ import { writingStyleValidator } from "../../../../shared/validators/v2/writing_
 
     if(cacheRes){
         return res.status(200).json({
-            success : false,
-            result : cacheRes
+            success : true,
+            result : JSON.parse(cacheRes)
         })
     }
 
