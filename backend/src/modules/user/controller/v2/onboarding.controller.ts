@@ -48,19 +48,29 @@ export const onboarding = async (req: Request, res: Response) => {
       msg: "User prersona updated successfully",
     });
   } else {
-    // save new user persona
-    await db.insert(user_persona).values({
-      role,
-      focus,
-      goal,
-      user_id,
-      onboarding_complete: true,
-    });
+    await db.transaction(async (tx) => {
+      // save new user persona
+      await tx.insert(user_persona).values({
+        role,
+        focus,
+        goal,
+        user_id,
+        onboarding_complete: true,
+      });
 
-    //  save user writing style with default value
-    await db.insert(writing_style).values({
-    user_id,
-});
+      const [existingWritingStyle] = await tx
+        .select()
+        .from(writing_style)
+        .where(eq(writing_style.user_id, user_id));
+
+      if (!existingWritingStyle) {
+        //  save user writing style with default value
+        await tx.insert(writing_style).values({
+          user_id,
+          updated_at: new Date(),
+        });
+      }
+    });
 
     return res.status(201).json({
       success: true,
