@@ -19,6 +19,8 @@ export const posts_v2 = pgTable("posts_v2", {
 
     generated_content : text("generated_content").notNull(), // ai generated content
     final_content : text("final_content"), // if user edit generated content
+
+    images: text("images").array(), // array of image URLs
  
   status: postStatusEnum("post_status").notNull().default('draft'),
   schedule_at: timestamp("schedule_at", { withTimezone: true }), // null until scheduled
