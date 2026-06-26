@@ -24,6 +24,8 @@ import { FAQPage } from './pages/FAQPage';
 import { DeveloperPage } from './pages/DeveloperPage';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 
+import { OnboardingPage } from './pages/OnboardingPage';
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -56,7 +58,8 @@ export default function App() {
 
             {/* Protected app routes — unauthenticated users are redirected to OAuth provider */}
             <Route element={<ProtectedRoute />}>
-             
+              <Route path="/onboarding" element={<OnboardingPage />} />
+              
               <Route element={<DashboardLayout />}>
                 <Route path="/dashboard" element={<DashboardPage />} />
                 <Route path="/dashboard/topics" element={<TopicsPage />} />
