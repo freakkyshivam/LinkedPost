@@ -8,12 +8,12 @@ export const writingStyleValidator = z.object({
     "Storytelling",
     "Motivational",
     "Other",
-  ]),
+  ]).optional(),
 
-  post_length: z.enum(["short", "medium", "long"]),
+  post_length: z.enum(["short", "medium", "long"]).optional(),
 
-  post_language: z.enum(["English", "Hinglish"]),
+  post_language: z.enum(["English", "Hinglish"]).optional(),
 
-  hashtag_enabled: z.boolean(),
-  emoji_enabled: z.boolean(),
+  hashtag_enabled: z.boolean().optional(),
+  emoji_enabled: z.boolean().optional(),
 });

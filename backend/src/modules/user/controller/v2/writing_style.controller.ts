@@ -73,8 +73,8 @@ import { writingStyleValidator } from "../../../../shared/validators/v2/writing_
     if(tone) updateData.tone = tone;
     if(post_length) updateData.post_length = post_length;
     if(post_language) updateData.post_language = post_language;
-    if(emoji_enabled) updateData.emoji_enabled = emoji_enabled;
-    if(hashtag_enabled) updateData.hashtag_enabled = hashtag_enabled;
+    if(emoji_enabled !== undefined) updateData.emoji_enabled = emoji_enabled;
+    if(hashtag_enabled !== undefined) updateData.hashtag_enabled = hashtag_enabled;
 
     await db.update(writing_style).set({
         ...updateData,
