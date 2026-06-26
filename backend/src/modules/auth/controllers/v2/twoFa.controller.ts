@@ -82,7 +82,7 @@ export const verifyTwoFactorSetup = async (req: Request, res: Response) => {
     generateBackupCode,
   );
 
-  const userId = req.user.id;
+  const user_id= req.user.id;
 
   await db.transaction(async (tx) => {
     await tx
@@ -91,22 +91,26 @@ export const verifyTwoFactorSetup = async (req: Request, res: Response) => {
         twoFactorEnabled: true,
         twoFactorSecret: secret,
       })
-      .where(eq(users.id, userId));
+      .where(eq(users.id, user_id));
 
     const backupCodeRows = backup_codes.map((code) => ({
-      user_id: userId,
+      user_id: user_id,
       codes: crypto.createHash("sha256").update(code).digest("hex"),
     }));
 
     await tx.insert(backupCodesTable).values(backupCodeRows);
   });
 
+   // Invalidate user cache
+  const cacheKey = `user:me:${user_id}`;
+  await redis.del(cacheKey);
+
     const [user] = await db.select({
       email : users.email,
       name : users.email,
       ip : sessions.ip,
       userAgent : sessions.user_agent
-    }).from(users).where(eq(users.id, userId)).leftJoin(sessions, eq(sessions.user_id,userId))
+    }).from(users).where(eq(users.id, user_id)).leftJoin(sessions, eq(sessions.user_id,user_id))
 
    if(user){ emailQueue.add('2fa_enabled_alert',{
       type : "2fa_enabled_alert",
@@ -233,8 +237,8 @@ export const verifyTwoFactorLogin = async (req: Request, res: Response) => {
 
 // Disable two factor login
 export const disableTwoFactor = async (req : Request, res : Response)=>{
-  const userId = req.user?.id
-  if(!userId){
+  const user_id = req.user?.id
+  if(!user_id){
     return res.status(401).json({
       success : false,
       msg : "Unauthorized"
@@ -250,7 +254,7 @@ export const disableTwoFactor = async (req : Request, res : Response)=>{
     })
   }
 
-  const [user] = await db.select().from(users).where(eq(users.id, userId));
+  const [user] = await db.select().from(users).where(eq(users.id, user_id));
 
   if(!user){
     return res.status(401).json({
@@ -260,7 +264,7 @@ export const disableTwoFactor = async (req : Request, res : Response)=>{
   }
 
   if(verifyType === 'otp'){
-    const secret = await redis.get(`2fa:pending:${userId}`);
+    const secret = await redis.get(`2fa:pending:${user_id}`);
 
     if (!secret) {
       return res.status(400).json({
@@ -298,11 +302,15 @@ export const disableTwoFactor = async (req : Request, res : Response)=>{
    await tx.update(users).set({
       twoFactorEnabled : false,
       twoFactorSecret : null
-    }).where(eq(users.id, userId));
+    }).where(eq(users.id, user_id));
 
     // delete all backupcodes
-    await tx.delete(backupCodesTable).where(eq(backupCodesTable.user_id, userId))
+    await tx.delete(backupCodesTable).where(eq(backupCodesTable.user_id, user_id))
   })
+
+   // Invalidate user cache
+  const cacheKey = `user:me:${user_id}`;
+  await redis.del(cacheKey);
 
   return res.status(200).json({
     success : true,
