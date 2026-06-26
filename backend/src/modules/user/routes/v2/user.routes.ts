@@ -4,7 +4,8 @@ import { requireToken } from "../../../../shared/middlewares/auth.middleware.js"
 import { asyncHandler } from "../../../../shared/utils/asyncHandler.js";
 
 
-import {getMe, sendSetPasswordOtp, setPassword, updatePassword } from "../../controller/v2/user.controller.js";
+import {getMe} from "../../controller/v2/user.controller.js";
+import {sendSetPasswordOtp, setPassword, updatePassword} from '../../controller/v2/password.controller.js'
 import { onboarding } from "../../controller/v2/onboarding.controller.js";
 const router = express.Router();
 
