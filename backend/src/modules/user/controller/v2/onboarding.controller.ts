@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import redis from "../../../../config/redis.js";
 
 import { onboardingValidator } from "../../../../shared/validators/v2/onboarding.validator.js";
+import { writing_style } from "../../../../db/schema/writing_style_schema.js";
 
 export const onboarding = async (req: Request, res: Response) => {
   const user_id = req.user?.id;
@@ -36,6 +37,7 @@ export const onboarding = async (req: Request, res: Response) => {
   const cacheKey = `user:me:${user_id}`;
   await redis.del(cacheKey);
 
+  // update exiting user persona
   if (existingProfile) {
     await db
       .update(user_persona)
@@ -43,9 +45,10 @@ export const onboarding = async (req: Request, res: Response) => {
       .where(eq(user_persona.user_id, user_id));
     return res.status(200).json({
       success: true,
-      msg: "User preferences updated successfully",
+      msg: "User prersona updated successfully",
     });
   } else {
+    // save new user persona
     await db.insert(user_persona).values({
       role,
       focus,
@@ -53,6 +56,12 @@ export const onboarding = async (req: Request, res: Response) => {
       user_id,
       onboarding_complete: true,
     });
+
+    //  save user writing style with default value
+    await db.insert(writing_style).values({
+    user_id,
+});
+
     return res.status(201).json({
       success: true,
       msg: "Onboarding profile is completed",
