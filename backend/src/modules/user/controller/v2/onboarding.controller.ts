@@ -39,7 +39,7 @@ export const onboarding = async (req: Request, res: Response) => {
   if (existingProfile) {
     await db
       .update(user_profile)
-      .set({ role, focus, goal })
+      .set({ role, focus, goal, onboarding_complete: true })
       .where(eq(user_profile.user_id, user_id));
     return res.status(200).json({
       success: true,
@@ -51,6 +51,7 @@ export const onboarding = async (req: Request, res: Response) => {
       focus,
       goal,
       user_id,
+      onboarding_complete: true,
     });
     return res.status(201).json({
       success: true,
