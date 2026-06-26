@@ -16,10 +16,23 @@ export const getUserPreferences = async (req: Request, res: Response) => {
     });
   }
 
+  const cacheKey = `user:preferences:${user_id}`;
+
+  const cacheRes = await redis.get(cacheKey);
+
+  if (cacheRes) {
+    return res.status(200).json({
+      success: true,
+      result: JSON.parse(cacheRes),
+    });
+  }
+
   const [result] = await db
     .select()
     .from(user_preferences)
     .where(eq(user_preferences.user_id, user_id));
+
+  await redis.set(cacheKey, JSON.stringify(result), "EX", 300);
 
   return res.status(200).json({
     success: true,
@@ -64,13 +77,19 @@ export const updateUserPreferences = async (req: Request, res: Response) => {
   if (review_windows_hours)
     updateData.review_windows_hours = review_windows_hours;
 
-  await db.update(user_preferences).set({
-    ...updateData,
-    updated_at : new Date(),
-  }).where(eq(user_preferences.user_id, user_id));
+  await db
+    .update(user_preferences)
+    .set({
+      ...updateData,
+      updated_at: new Date(),
+    })
+    .where(eq(user_preferences.user_id, user_id));
+
+    const cacheKey = `user:preferences:${user_id}`;
+    await redis.del(cacheKey)
 
   return res.status(200).json({
-    success : true,
-    msg : "User preferences updated"
-  })
+    success: true,
+    msg: "User preferences updated",
+  });
 };
