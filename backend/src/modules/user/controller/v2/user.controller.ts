@@ -7,7 +7,7 @@ import {
   linkedinTokens,
   keys,
   sessions,
-  user_profile,
+  user_persona,
 } from "../../../../db/index.js";
 import { eq } from "drizzle-orm";
 import { toHumanReadable } from "../../../../shared/utils/cron_utils.js";
@@ -60,10 +60,10 @@ export const getMe = async (req: Request, res: Response) => {
       .where(eq(keys.user_id, req.user.id))
       .limit(1);
 
-    const [is_user_profile] = await db
+    const [is_user_persona] = await db
       .select()
-      .from(user_profile)
-      .where(eq(user_profile.user_id, req.user.id));
+      .from(user_persona)
+      .where(eq(user_persona.user_id, req.user.id));
 
     const response = {
       success: true,
@@ -78,10 +78,10 @@ export const getMe = async (req: Request, res: Response) => {
         isLinkedInConnected:
           !!linkedinToken && linkedinToken.expires_at > new Date(),
         hasApiKeys: !!apiKey,
-        is_user_profile : is_user_profile ? {
-          role: is_user_profile.role,
-          focus: is_user_profile.focus,
-          goal: is_user_profile.goal,
+        is_user_profile : is_user_persona? {
+          role: is_user_persona.role,
+          focus: is_user_persona.focus,
+          goal: is_user_persona.goal,
         } : false
       },
     };
@@ -136,15 +136,15 @@ export const sendSetPasswordOtp = async (req: Request, res: Response) => {
 // set password
 
 export const setPassword = async (req: Request, res: Response) => {
-  const userId = req.user?.id;
-  if (!userId) {
+  const user_id = req.user?.id;
+  if (!user_id) {
     return res.status(401).json({
       success: false,
       msg: "Unauthorized",
     });
   }
 
-  const [user] = await db.select().from(users).where(eq(users.id, userId));
+  const [user] = await db.select().from(users).where(eq(users.id, user_id));
 
   if (!user) {
     return res.status(401).json({
@@ -162,7 +162,7 @@ export const setPassword = async (req: Request, res: Response) => {
     });
   }
 
-  const secret = await redis.get(`password:set:${userId}`);
+  const secret = await redis.get(`password:set:${user_id}`);
 
   if (!secret) {
     return res.status(400).json({
@@ -185,12 +185,16 @@ export const setPassword = async (req: Request, res: Response) => {
     .set({
       hashPassword: hashPassword,
     })
-    .where(eq(users.id, userId));
+    .where(eq(users.id, user_id));
+
+     // Invalidate user cache
+  const cacheKey = `user:me:${user_id}`;
+  await redis.del(cacheKey);
 
   const [currentSession] = await db
     .select()
     .from(sessions)
-    .where(eq(sessions.user_id, userId));
+    .where(eq(sessions.user_id, user_id));
 
   if (currentSession) {
     await emailQueue.add("password_update_alert", {
@@ -205,7 +209,7 @@ export const setPassword = async (req: Request, res: Response) => {
     });
   }
 
-  await redis.del(`password:set:${userId}`); // consume OTP — prevent replay
+  await redis.del(`password:set:${user_id}`); // consume OTP — prevent replay
 
   return res.status(200).json({
     success: true,
