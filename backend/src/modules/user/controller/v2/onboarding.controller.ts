@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { user_persona } from "../../../../db/index.js";
+import { user_persona, user_preferences } from "../../../../db/index.js";
 import db from "../../../../db/db.js";
 import { eq } from "drizzle-orm";
 import redis from "../../../../config/redis.js";
@@ -28,7 +28,7 @@ export const onboarding = async (req: Request, res: Response) => {
 
   const { role, focus, goal } = validatorResult.data;
 
-  const [existingProfile] = await db
+  const [existingPersona] = await db
     .select()
     .from(user_persona)
     .where(eq(user_persona.user_id, user_id));
@@ -38,7 +38,7 @@ export const onboarding = async (req: Request, res: Response) => {
   await redis.del(cacheKey);
 
   // update exiting user persona
-  if (existingProfile) {
+  if (existingPersona) {
     await db
       .update(user_persona)
       .set({ role, focus, goal, onboarding_complete: true })
@@ -58,18 +58,21 @@ export const onboarding = async (req: Request, res: Response) => {
         onboarding_complete: true,
       });
 
-      const [existingWritingStyle] = await tx
-        .select()
-        .from(writing_style)
-        .where(eq(writing_style.user_id, user_id));
-
-      if (!existingWritingStyle) {
+   
         //  save user writing style with default value
         await tx.insert(writing_style).values({
           user_id,
           updated_at: new Date(),
-        });
-      }
+        }).onConflictDoNothing()
+      
+
+      // save user preferences with default value
+ 
+        await tx.insert(user_preferences).values({
+          user_id,
+          updated_at : new Date(),
+        }).onConflictDoNothing()
+
     });
 
     return res.status(201).json({
