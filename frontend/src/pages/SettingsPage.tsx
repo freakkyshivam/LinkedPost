@@ -4,7 +4,7 @@ import {
   Linkedin, CheckCircle2, UserCircle, Key, Edit2, Lock,
   ShieldCheck, AlertTriangle, Loader2, Eye, EyeOff,
   RefreshCw, ShieldOff, X, MailCheck,
-  PenTool, Languages, Smile, Hash, ChevronDown,
+  PenTool, Languages, Smile, Hash, ChevronDown, Zap, Mail, Clock,
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
@@ -535,6 +535,64 @@ export function SettingsPage() {
     }
   };
 
+  /* User Preferences State */
+  const [autoPublishEnabled, setAutoPublishEnabled] = useState(false);
+  const [emailNotificationEnabled, setEmailNotificationEnabled] = useState(true);
+  const [reviewWindowsHours, setReviewWindowsHours] = useState(24);
+  const [isLoadingPreferences, setIsLoadingPreferences] = useState(true);
+
+  // Fetch preferences on mount
+  useEffect(() => {
+    const fetchPreferences = async () => {
+      try {
+        const { data } = await api.get('/api/v2/user/preferences');
+        if (data.success && data.result) {
+          setAutoPublishEnabled(data.result.auto_publish_enabled);
+          setEmailNotificationEnabled(data.result.email_notification_enabled);
+          setReviewWindowsHours(data.result.review_windows_hours);
+        }
+      } catch (err) {
+        console.error('Failed to load preferences', err);
+      } finally {
+        setIsLoadingPreferences(false);
+      }
+    };
+    fetchPreferences();
+  }, []);
+
+  // Direct update handler for user preferences
+  const handleUpdatePreferences = async (updates: {
+    auto_publish_enabled?: boolean;
+    email_notification_enabled?: boolean;
+    review_windows_hours?: number;
+  }) => {
+    if (updates.auto_publish_enabled !== undefined) setAutoPublishEnabled(updates.auto_publish_enabled);
+    if (updates.email_notification_enabled !== undefined) setEmailNotificationEnabled(updates.email_notification_enabled);
+    if (updates.review_windows_hours !== undefined) setReviewWindowsHours(updates.review_windows_hours);
+
+    try {
+      const payload = {
+        auto_publish_enabled: updates.auto_publish_enabled !== undefined ? updates.auto_publish_enabled : autoPublishEnabled,
+        email_notification_enabled: updates.email_notification_enabled !== undefined ? updates.email_notification_enabled : emailNotificationEnabled,
+        review_windows_hours: updates.review_windows_hours !== undefined ? updates.review_windows_hours : reviewWindowsHours,
+      };
+
+      await api.patch('/api/v2/user/preferences', payload);
+      toast('Preference saved', 'success');
+    } catch (err) {
+      toast(extractErrorMessage(err, 'Failed to save preference'), 'error');
+      // Reload on error
+      try {
+        const { data } = await api.get('/api/v2/user/preferences');
+        if (data.success && data.result) {
+          setAutoPublishEnabled(data.result.auto_publish_enabled);
+          setEmailNotificationEnabled(data.result.email_notification_enabled);
+          setReviewWindowsHours(data.result.review_windows_hours);
+        }
+      } catch (_) {}
+    }
+  };
+
   return (
     <div className="max-w-4xl space-y-8 animate-fade-in mx-auto">
       {/* Modals */}
@@ -863,40 +921,136 @@ export function SettingsPage() {
               </div>
             )}
           </div>
-          
+
+          {/* Card 3: User Preferences */}
+        <div className="bg-bg-surface border border-border-subtle rounded-2xl p-6 shadow-sm">
+          <div className="mb-5">
+            <h3 className="text-base font-semibold text-text-primary">User Preferences</h3>
+            <p className="text-xs text-text-muted mt-0.5">Configure review windows, automatic publishing, and email delivery. Updates are saved automatically.</p>
+          </div>
+
+          {isLoadingPreferences ? (
+            <div className="flex items-center justify-center py-6">
+              <Loader2 className="w-6 h-6 text-accent-blue animate-spin" />
+            </div>
+          ) : (
+            <div className="space-y-5">
+              <div className="grid grid-cols-1 gap-4">
+                
+                <div>
+                  <label className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">Review Window Hours</label>
+                  <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
+                    {[1, 3, 6, 12, 24, 48, 72].map((hours) => (
+                      <button
+                        key={hours}
+                        type="button"
+                        onClick={() => handleUpdatePreferences({ review_windows_hours: hours })}
+                        className={`py-2 rounded-lg border text-xs font-medium cursor-pointer transition-all duration-150 ${
+                          reviewWindowsHours === hours
+                            ? 'bg-accent-blue/10 border-accent-blue text-accent-blue-bright shadow-glow-sm'
+                            : 'bg-bg-elevated border-border-subtle hover:border-border-default text-text-secondary'
+                        }`}
+                      >
+                        {hours}h
+                      </button>
+                    ))}
+                  </div>
+                  <span className="block text-[10px] text-text-muted font-normal mt-1.5">
+                    Duration generated draft posts stay in queue for edit/review.
+                  </span>
+                </div>
+
+                <div className="flex flex-col gap-3 pt-2">
+                  {/* Auto Publish Toggle */}
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-bg-elevated border border-border-subtle">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-lg bg-accent-blue/10 flex items-center justify-center text-accent-blue-bright shrink-0">
+                        <Zap className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <p className="text-xs font-semibold text-text-primary">Auto Publish posts</p>
+                        <p className="text-[10px] text-text-muted font-normal">If enabled, posts are published automatically after the manual review window expires. Otherwise, they are archived after the review window completes.</p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleUpdatePreferences({ auto_publish_enabled: !autoPublishEnabled })}
+                      className={`w-9 h-5 rounded-full p-0.5 transition-colors cursor-pointer shrink-0 ${
+                        autoPublishEnabled ? 'bg-accent-emerald' : 'bg-border-strong'
+                      }`}
+                    >
+                      <div className={`w-4 h-4 bg-white rounded-full transition-transform ${autoPublishEnabled ? 'translate-x-4' : 'translate-x-0'}`} />
+                    </button>
+                  </div>
+
+                  {/* Email Notification Toggle */}
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-bg-elevated border border-border-subtle">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-lg bg-accent-cyan/10 flex items-center justify-center text-accent-cyan shrink-0">
+                        <Mail className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <p className="text-xs font-semibold text-text-primary">Email Notifications</p>
+                        <p className="text-[10px] text-text-muted font-normal">Receive success, failure, and queue notifications via email.</p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleUpdatePreferences({ email_notification_enabled: !emailNotificationEnabled })}
+                      className={`w-9 h-5 rounded-full p-0.5 transition-colors cursor-pointer shrink-0 ${
+                        emailNotificationEnabled ? 'bg-accent-emerald' : 'bg-border-strong'
+                      }`}
+                    >
+                      <div className={`w-4 h-4 bg-white rounded-full transition-transform ${emailNotificationEnabled ? 'translate-x-4' : 'translate-x-0'}`} />
+                    </button>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          )}
         </div>
       </div>
+    </div>
 
       {/* Security Section */}
       <div>
         <h2 className="text-xs font-semibold text-text-dim uppercase tracking-wider mb-3">Security</h2>
-        <div className="space-y-3">
+        <div className="space-y-4">
 
           {/* Password card — "Set Password" if no password, "Update Password" if they have one */}
           <div className="bg-bg-surface border border-border-subtle rounded-2xl p-6 shadow-sm">
-            <div className="flex items-start justify-between">
-              <div className="flex items-start gap-4">
-                <div className="w-12 h-12 bg-accent-blue/10 rounded-xl flex items-center justify-center shrink-0 border border-accent-blue/15">
-                  <Lock className="w-5 h-5 text-accent-blue-bright" />
-                </div>
-                <div>
-                  <h2 className="text-base font-semibold text-text-primary mb-1">
-                    {hasPassword ? 'Password' : 'Set Password'}
-                  </h2>
-                  <p className="text-sm text-text-muted max-w-lg">
-                    {hasPassword
-                      ? 'Update your account password for email-based sign-in.'
-                      : 'You haven\'t set a password yet. Add one to enable email-based sign-in.'}
-                  </p>
-                </div>
+            <div className="flex items-center justify-between mb-5">
+              <div>
+                <h3 className="text-base font-semibold text-text-primary">
+                  {hasPassword ? 'Password' : 'Set Password'}
+                </h3>
+                <p className="text-xs text-text-muted mt-0.5">
+                  {hasPassword
+                    ? 'Update your account password for email-based sign-in.'
+                    : "You haven't set a password yet. Add one to enable email-based sign-in."}
+                </p>
               </div>
               <Button
-                variant="outline"
+                variant="ghost"
+                size="sm"
                 onClick={() => navigate('/dashboard/settings/set-password')}
-                className="shrink-0"
+                className="h-8 px-2 shrink-0"
               >
-                {hasPassword ? 'Update Password' : 'Set Password'}
+                <Edit2 className="w-3.5 h-3.5 mr-1.5" /> {hasPassword ? 'Update Password' : 'Set Password'}
               </Button>
+            </div>
+
+            <div className="p-4 rounded-xl bg-bg-overlay border border-border-subtle flex items-start gap-3">
+              <div className="w-9 h-9 rounded-lg bg-accent-blue/10 flex items-center justify-center text-accent-blue-bright shrink-0 mt-0.5">
+                <Lock className="w-4.5 h-4.5" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-text-primary">Password Protection</p>
+                <p className="text-xs text-text-secondary mt-0.5">
+                  {hasPassword ? 'A secure password is set for this account.' : 'No password is set yet.'}
+                </p>
+              </div>
             </div>
           </div>
 
@@ -904,78 +1058,88 @@ export function SettingsPage() {
           {!user?.twoFactorEnabled ? (
             /* 2FA not set up yet → show setup prompt */
             <div className="bg-bg-surface border border-border-subtle rounded-2xl p-6 shadow-sm">
-              <div className="flex items-start justify-between">
-                <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 bg-accent-emerald/10 rounded-xl flex items-center justify-center shrink-0 border border-accent-emerald/15">
-                    <ShieldCheck className="w-5 h-5 text-accent-emerald" />
-                  </div>
-                  <div>
-                    <h2 className="text-base font-semibold text-text-primary mb-1">Two-Factor Authentication</h2>
-                    <p className="text-sm text-text-muted max-w-lg">
-                      Add an extra layer of security with a TOTP authenticator app like Google Authenticator or Authy.
-                    </p>
-                  </div>
+              <div className="flex items-center justify-between mb-5">
+                <div>
+                  <h3 className="text-base font-semibold text-text-primary">Two-Factor Authentication</h3>
+                  <p className="text-xs text-text-muted mt-0.5">Add an extra layer of security with a TOTP authenticator app like Google Authenticator or Authy.</p>
                 </div>
-                <Button variant="outline" onClick={() => navigate('/dashboard/settings/2fa-setup')} className="shrink-0">
-                  Set Up 2FA
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => navigate('/dashboard/settings/2fa-setup')}
+                  className="h-8 px-2 shrink-0"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5 mr-1.5" /> Set Up 2FA
                 </Button>
+              </div>
+
+              <div className="p-4 rounded-xl bg-bg-overlay border border-border-subtle flex items-start gap-3">
+                <div className="w-9 h-9 rounded-lg bg-accent-amber/10 flex items-center justify-center text-accent-amber shrink-0 mt-0.5">
+                  <ShieldOff className="w-4.5 h-4.5" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-text-primary">Two-Factor Auth Disabled</p>
+                  <p className="text-xs text-text-secondary mt-0.5">Your account is currently protected by password/OAuth only.</p>
+                </div>
               </div>
             </div>
           ) : (
             /* 2FA is enabled → show manage options */
             <div className="bg-bg-surface border border-border-subtle rounded-2xl p-6 shadow-sm">
               {/* Header row */}
-              <div className="flex items-start gap-4 mb-5">
-                <div className="w-12 h-12 bg-accent-emerald/10 rounded-xl flex items-center justify-center shrink-0 border border-accent-emerald/15">
-                  <ShieldCheck className="w-5 h-5 text-accent-emerald" />
+              <div className="flex items-center justify-between mb-5">
+                <div>
+                  <h3 className="text-base font-semibold text-text-primary">Two-Factor Authentication</h3>
+                  <p className="text-xs text-text-muted mt-0.5">Your account is protected with two-factor authentication. You can generate fresh backup codes or disable 2FA below.</p>
                 </div>
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1">
-                    <h2 className="text-base font-semibold text-text-primary">Two-Factor Authentication</h2>
-                    <span className="text-xs font-semibold text-accent-emerald bg-accent-emerald/10 border border-accent-emerald/20 px-2 py-0.5 rounded-full flex items-center gap-1">
-                      <CheckCircle2 className="w-3 h-3" /> Enabled
-                    </span>
+                <div className="text-xs font-semibold text-accent-emerald bg-accent-emerald/10 border border-accent-emerald/20 px-3 py-1 rounded-full flex items-center gap-1.5 h-8 shrink-0">
+                  <CheckCircle2 className="w-3.5 h-3.5" /> Enabled
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                {/* Status Box */}
+                <div className="p-4 rounded-xl bg-bg-overlay border border-border-subtle flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-lg bg-accent-emerald/10 flex items-center justify-center text-accent-emerald shrink-0 mt-0.5">
+                    <ShieldCheck className="w-4.5 h-4.5" />
                   </div>
-                  <p className="text-sm text-text-muted max-w-lg">
-                    Your account is protected with two-factor authentication. You can generate fresh backup codes or disable 2FA below.
-                  </p>
+                  <div>
+                    <p className="text-sm font-semibold text-text-primary">Two-Factor Auth Active</p>
+                    <p className="text-xs text-text-secondary mt-0.5">TOTP protection is active on this account.</p>
+                  </div>
                 </div>
+
+                {/* Action buttons */}
+                <div className="pt-4 border-t border-border-subtle flex items-center gap-3 flex-wrap">
+                  {/* Generate new backup codes */}
+                  <button
+                    id="generate-backup-codes-btn"
+                    onClick={() => setActiveAction('generate-backup')}
+                    className="flex items-center gap-2 px-3 py-2 rounded-lg bg-accent-blue/5 border border-accent-blue/20 hover:bg-accent-blue/10 hover:border-accent-blue/35 text-accent-blue-bright text-xs font-medium transition-all duration-200 group"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5 group-hover:rotate-180 transition-transform duration-500" />
+                    Generate New Backup Codes
+                  </button>
+
+                  {/* Disable 2FA */}
+                  <button
+                    id="disable-2fa-btn"
+                    onClick={() => setActiveAction('disable-2fa')}
+                    className="flex items-center gap-2 px-3 py-2 rounded-lg bg-accent-red/5 border border-accent-red/20 hover:bg-accent-red/10 hover:border-accent-red/35 text-accent-red text-xs font-medium transition-all duration-200"
+                  >
+                    <ShieldOff className="w-3.5 h-3.5" />
+                    Disable Two-Factor Auth
+                  </button>
+                </div>
+
+                {/* Note about verification requirement */}
+                <p className="text-[10px] text-text-dim mt-2 flex items-center gap-1.5">
+                  <Lock className="w-3 h-3 shrink-0" />
+                  {hasPassword
+                    ? "You'll be asked to confirm with your password before making changes."
+                    : "Since you have no password, a one-time code will be sent to your email for verification."}
+                </p>
               </div>
-
-              {/* Action buttons */}
-              <div className="pt-5 border-t border-border-subtle flex items-center gap-3 flex-wrap">
-                {/* Generate new backup codes */}
-                <button
-                  id="generate-backup-codes-btn"
-                  onClick={() => setActiveAction('generate-backup')}
-                  className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-accent-blue/5 border border-accent-blue/20
-                    hover:bg-accent-blue/10 hover:border-accent-blue/35 text-accent-blue-bright text-sm font-medium
-                    transition-all duration-200 group"
-                >
-                  <RefreshCw className="w-4 h-4 group-hover:rotate-180 transition-transform duration-500" />
-                  Generate New Backup Codes
-                </button>
-
-                {/* Disable 2FA */}
-                <button
-                  id="disable-2fa-btn"
-                  onClick={() => setActiveAction('disable-2fa')}
-                  className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-accent-red/5 border border-accent-red/20
-                    hover:bg-accent-red/10 hover:border-accent-red/35 text-accent-red text-sm font-medium
-                    transition-all duration-200"
-                >
-                  <ShieldOff className="w-4 h-4" />
-                  Disable Two-Factor Auth
-                </button>
-              </div>
-
-              {/* Note about verification requirement */}
-              <p className="text-[11px] text-text-dim mt-3 flex items-center gap-1.5">
-                <Lock className="w-3 h-3 shrink-0" />
-                {hasPassword
-                  ? 'You\'ll be asked to confirm with your password before making changes.'
-                  : 'Since you have no password, a one-time code will be sent to your email for verification.'}
-              </p>
             </div>
           )}
 
