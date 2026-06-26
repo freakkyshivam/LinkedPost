@@ -22,7 +22,7 @@ export const roleEnum = pgEnum("role_enum", [
 
 
 
-export const user_profile = pgTable("user_profile", {
+export const user_persona = pgTable("user_profile", {
   id: uuid().primaryKey().defaultRandom(),
 
   user_id : uuid("user_id").references(()=>users.id).notNull(),

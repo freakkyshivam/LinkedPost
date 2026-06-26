@@ -65,7 +65,7 @@ Archive
 ## API Endpoints (Pending)
 
 ### Onboarding
-- `POST /api/v2/user/onboarding` — profile + writing style save
+- `POST /api/v2/user/onboarding` — user_persona
 
 ### User Profile
 - `GET /api/v2/user/profile` — profile fetch

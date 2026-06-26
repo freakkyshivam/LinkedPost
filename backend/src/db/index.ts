@@ -8,7 +8,7 @@ export * from './schema/linkedin_tokens.js'
 
 // v2
 export * from './schema/backup_codes_schema.js'
-export * from './schema/user_profile_schema.js'
+export * from './schema/user_persona_schema.js'
 export * from './schema/posts_v2_schema.js'
 export * from './schema/draft_tokens_schema.js'
 export * from './schema/user_preferences_schema.js'

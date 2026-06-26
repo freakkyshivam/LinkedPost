@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { user_profile } from "../../../../db/index.js";
+import { user_persona } from "../../../../db/index.js";
 import db from "../../../../db/db.js";
 import { eq } from "drizzle-orm";
 import redis from "../../../../config/redis.js";
@@ -29,8 +29,8 @@ export const onboarding = async (req: Request, res: Response) => {
 
   const [existingProfile] = await db
     .select()
-    .from(user_profile)
-    .where(eq(user_profile.user_id, user_id));
+    .from(user_persona)
+    .where(eq(user_persona.user_id, user_id));
 
   // Invalidate user cache
   const cacheKey = `user:me:${user_id}`;
@@ -38,15 +38,15 @@ export const onboarding = async (req: Request, res: Response) => {
 
   if (existingProfile) {
     await db
-      .update(user_profile)
+      .update(user_persona)
       .set({ role, focus, goal, onboarding_complete: true })
-      .where(eq(user_profile.user_id, user_id));
+      .where(eq(user_persona.user_id, user_id));
     return res.status(200).json({
       success: true,
       msg: "User preferences updated successfully",
     });
   } else {
-    await db.insert(user_profile).values({
+    await db.insert(user_persona).values({
       role,
       focus,
       goal,
