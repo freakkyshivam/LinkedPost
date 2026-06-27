@@ -1,5 +1,4 @@
  
-import axios from 'axios';
 import api, { extractErrorMessage } from "./api";
 import { session } from "@/types";
 
@@ -40,7 +39,7 @@ export const authService = {
    */
   async getSession(): Promise<AuthUser | null> {
     try {
-      const { data } = await axios.get(`${API_BASE}/api/v2/user/me`, {
+      const { data } = await api.get(`${API_BASE}/api/v2/user/me`, {
         withCredentials: true,
       });
       console.log(data);
