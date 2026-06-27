@@ -13,6 +13,7 @@ import { onboarding } from "../../controller/v2/onboarding.controller.js";
 import {getUserWritingStyle,updateWritingStyle} from '../../controller/v2/writing_style.controller.js'
 
 import {getUserPreferences, updateUserPreferences} from '../../controller/v2/user_preferences.controller.js'
+import { getAllPosts } from "../../controller/v2/post.controller.js";
 const router = express.Router();
 
 router.get("/me", requireToken, asyncHandler(getMe));
@@ -32,5 +33,9 @@ router.patch('/writing-style', requireToken, asyncHandler(updateWritingStyle));
 // user preferences endpoints
 router.get('/preferences', requireToken, asyncHandler(getUserPreferences))
 router.patch('/preferences', requireToken, asyncHandler(updateUserPreferences));
+
+// post releted endpoints
+router.get('/posts', requireToken, asyncHandler(getAllPosts))
+
 
 export default router;
