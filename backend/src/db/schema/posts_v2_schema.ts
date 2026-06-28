@@ -1,4 +1,4 @@
-import { pgTable, uuid, pgEnum, timestamp, text } from "drizzle-orm/pg-core";
+import { pgTable, uuid, pgEnum, timestamp, text, varchar } from "drizzle-orm/pg-core";
 
 import users from "./user_schema.js";
 
@@ -7,6 +7,7 @@ export const postStatusEnum = pgEnum("post_status_enum", [
   "published",
   "failed",
   "archived",
+  "deleted"
 ]);
 
 export const posts_v2 = pgTable("posts_v2", {
@@ -25,6 +26,8 @@ export const posts_v2 = pgTable("posts_v2", {
   status: postStatusEnum("post_status").notNull().default("draft"),
   schedule_at: timestamp("schedule_at", { withTimezone: true }), // null until scheduled
   published_at: timestamp("published_at", { withTimezone: true }), // null until published
+
+  linkedin_post_urn : varchar("linkedin_post_urn"),
 
   deleted_at: timestamp("deleted_at", { withTimezone: true }), // null = not deleted
 
