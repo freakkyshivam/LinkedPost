@@ -27,4 +27,21 @@ export const generateContent = async (
   }
 }
 
+export const generateContentV2 = async (
+  prompt : string,
+  aiProvider: string,
+  encryptedKey: string,
+  userId: string,
+): Promise<string> => {
+
+  const apiKey = decrypt(encryptedKey, userId)
+
+   switch (aiProvider) {
+    case 'gemini':  return await generateWithGemini(prompt, apiKey)
+    case 'openai': return await generateWithOpenAI(prompt, apiKey)
+    case 'claude':  return await generateWithClaude(prompt, apiKey)
+    case 'groq':    return await generateWithGroq(prompt, apiKey)
+    default: throw new Error(`Unsupported AI provider: ${aiProvider}`)
+  }
+}
  
