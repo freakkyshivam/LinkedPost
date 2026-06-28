@@ -14,12 +14,12 @@ export function ProtectedRoute() {
   const isOnboardingPage = window.location.pathname === '/onboarding';
 
   // If user has not completed onboarding and is trying to access dashboard
-  if (user && !user.is_user_profile && !isOnboardingPage) {
+  if (user && !user.is_user_persona && !isOnboardingPage) {
     return <Navigate to="/onboarding" replace />;
   }
 
   // If user completed onboarding and is trying to access onboarding page
-  if (user && user.is_user_profile && isOnboardingPage) {
+  if (user && user.is_user_persona && isOnboardingPage) {
     return <Navigate to="/dashboard" replace />;
   }
 

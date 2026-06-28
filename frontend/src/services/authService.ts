@@ -14,6 +14,11 @@ export interface AuthUser {
   hasApiKeys?: boolean;
   twoFactorEnabled?: boolean;
   hasPassword?: boolean;
+  is_user_persona?: false | {
+    role: string;
+    focus: string;
+    goal: string;
+  };
 }
 
 export const authService = {

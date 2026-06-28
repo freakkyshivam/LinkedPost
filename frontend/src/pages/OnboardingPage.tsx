@@ -49,7 +49,7 @@ export function OnboardingPage() {
 
       toast('Onboarding completed! Welcome to LinkedPost 🎉', 'success');
 
-      // Refresh user session, updating `is_user_profile` status
+      // Refresh user session, updating `is_user_persona` status
       await refreshSession();
       
       // Redirect to dashboard
