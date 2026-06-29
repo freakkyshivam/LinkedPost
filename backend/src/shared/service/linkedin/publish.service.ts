@@ -1,9 +1,9 @@
  
 import axios from 'axios'
-import db from '../../../../db/db.js'
-import { linkedinTokens, users } from '../../../../db/index.js'
+import db from '../../../db/db.js'
+import { linkedinTokens, users } from '../../../db/index.js'
 import { eq } from 'drizzle-orm'
-import { decrypt } from '../../../../shared/utils/encrypt-decrypt-key.js'
+import { decrypt } from '../../utils/encrypt-decrypt-key.js'
 
 export const publishToLinkedIn = async (
   userId: string,

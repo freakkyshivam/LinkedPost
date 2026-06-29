@@ -15,7 +15,7 @@ import { userInsights } from "../../../../db/schema/user_insights.schema.js";
 import {
  
   generateContentV2,
-} from "../../../automation/service/ai/content-generation.service.js";
+} from "../../../../shared/service/ai/content-generation.service.js";
  
 // generate post and  save into draft
 export const generatePost = async (req: Request, res: Response) => {

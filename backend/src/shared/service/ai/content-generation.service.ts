@@ -1,6 +1,6 @@
  
-import { buildPrompt } from '../../constant/content-prompt.js'
-import { decrypt } from '../../../../shared/utils/encrypt-decrypt-key.js'
+import { buildPrompt } from '../../../modules/automation/constant/v1/content-prompt.js'
+import { decrypt } from '../../utils/encrypt-decrypt-key.js'
 import { generateWithGemini } from './gemini.service.js'
 import { generateWithOpenAI } from './openai.service.js'
 import { generateWithGroq } from './groq.service.js'

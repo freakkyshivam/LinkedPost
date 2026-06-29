@@ -1,9 +1,9 @@
 import { Worker, type Job } from "bullmq";
 import redis from "../../../config/redis.js";
-import { generateContent } from "../service/ai/content-generation.service.js";
+import { generateContent } from "../../../shared/service/ai/content-generation.service.js";
 import db from "../../../db/db.js";
 import { posts, topics, users } from "../../../db/index.js";
-import { publishToLinkedIn } from "../service/linkedin/publish.service.js";
+import { publishToLinkedIn } from "../../../shared/service/linkedin/publish.service.js";
 import { eq, sql } from "drizzle-orm";
 import { emailQueue } from "../../notifications/queue/queue.js";
 
