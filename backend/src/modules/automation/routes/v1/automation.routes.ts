@@ -1,8 +1,8 @@
 
 import express from 'express'
-import { requireToken } from '../../../shared/middlewares/auth.middleware.js';
-import { asyncHandler } from '../../../shared/utils/asyncHandler.js';
-import { setScheduler,removeSchedule } from '../schedular/schedular.controller.js';
+import { requireToken } from '../../../../shared/middlewares/auth.middleware.js';
+import { asyncHandler } from '../../../../shared/utils/asyncHandler.js';
+import { setScheduler,removeSchedule } from '../../schedular/v1/schedular.controller.js';
 const router = express.Router();
 
 

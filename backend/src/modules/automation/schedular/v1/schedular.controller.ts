@@ -1,12 +1,12 @@
 import type { Request, Response } from "express";
-import { scheduler } from "../../../db/schema/schedular_schema.js";
-import { topics } from "../../../db/index.js";
-import db from "../../../db/db.js";
+import { scheduler } from "../../../../db/schema/schedular_schema.js";
+import { topics } from "../../../../db/index.js";
+import db from "../../../../db/db.js";
 import {
   toCronExpression,
   getNextRunTime,
   toHumanReadable
-} from "../../../shared/utils/cron_utils.js";
+} from "../../../../shared/utils/cron_utils.js";
 
 import { eq, and } from "drizzle-orm";
 

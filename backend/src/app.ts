@@ -6,16 +6,17 @@ import authRouterV1 from './modules/auth/routes/v1/auth.route.js'
 import session from 'express-session'
 import cookieParser from 'cookie-parser';
 import userRouter from './modules/user/routes/v1/user.routes.js'
-import schedularRouter from './modules/automation/routes/automation.routes.js'
+import schedularRouter from './modules/automation/routes/v1/automation.routes.js'
 import { env } from './config/env.js';
  
 import './config/redis.js'  
-import './modules/automation/queue/worker.js'
-import { startSchedular } from './modules/automation/schedular/schedular.service.js'
+import './modules/automation/queue/v1/worker.js'
+import { startSchedular } from './modules/automation/schedular/v1/schedular.service.js'
 import './modules/notifications/queue/worker.js'  
 
 import authRouterV2 from './modules/auth/routes/v2/auth.routes.js'
 import userRouterV2 from './modules/user/routes/v2/user.routes.js'
+import postRouter from './modules/post/routes/v2/post.routes.js'
 
 const app = express();
 
@@ -60,6 +61,7 @@ app.use('/api/v1/automation',schedularRouter)
 
 app.use('/api/v2/auth', authRouterV2);
 app.use('/api/v2/user', userRouterV2);
+app.use('/api/v2/posts', postRouter)
 
 app.get('/', (req, res)=>{
     res.send("Server is running")

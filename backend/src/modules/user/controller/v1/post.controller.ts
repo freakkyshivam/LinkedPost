@@ -5,7 +5,7 @@ import { and, asc, desc, eq, sql, count } from "drizzle-orm";
 
 import { publishToLinkedIn } from "../../../automation/service/linkedin/publish.service.js";
 import { emailQueue } from "../../../notifications/queue/queue.js";
-import { generateContent } from "../../../automation/service/ai/content-generation.service.js";
+import { generateContent } from "../../../automation/service/ai/service/v1/content-generation.service.js";
 import { success } from "zod";
 
 export const getAllPosts = async (req: Request, res: Response) => {

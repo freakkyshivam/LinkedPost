@@ -6,8 +6,11 @@ import { asyncHandler } from '../../../../shared/utils/asyncHandler.js'
 import { getAllPosts,getPostsByIdAndUserId } from '../../controllers/v2/post.controller.js';
 import { publishPost } from '../../controllers/v2/publish.controller.js';
 import { deletePost } from '../../controllers/v2/delete.controller.js';
+import { generatePost } from '../../controllers/v2/generate.controller.js';
 
 const router = express.Router();
+
+router.post('/generate', requireToken, asyncHandler(generatePost))
 
 // get all posts
 router.get('/', requireToken, asyncHandler(getAllPosts));
@@ -17,5 +20,7 @@ router.get('/:postId', requireToken, asyncHandler(getPostsByIdAndUserId));
 router.post('/:postId', requireToken, asyncHandler(publishPost));
 // delete post from linkedin and soft delete from db
 router.delete('/:postId', requireToken, asyncHandler(deletePost))
+
+
 
 export default router;

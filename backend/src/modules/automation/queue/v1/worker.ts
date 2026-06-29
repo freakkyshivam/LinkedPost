@@ -1,11 +1,11 @@
 import { Worker, type Job } from "bullmq";
-import redis from "../../../config/redis.js";
-import { generateContent } from "../service/ai/content-generation.service.js";
-import db from "../../../db/db.js";
-import { posts, topics, users } from "../../../db/index.js";
-import { publishToLinkedIn } from "../service/linkedin/publish.service.js";
+import redis from "../../../../config/redis.js";
+import { generateContent } from "../../service/ai/service/v1/content-generation.service.js";
+import db from "../../../../db/db.js";
+import { posts, topics, users } from "../../../../db/index.js";
+import { publishToLinkedIn } from "../../service/linkedin/publish.service.js";
 import { eq, sql } from "drizzle-orm";
-import { emailQueue } from "../../notifications/queue/queue.js";
+import { emailQueue } from "../../../notifications/queue/queue.js";
 
 export interface PostJobData {
   userId: string;
