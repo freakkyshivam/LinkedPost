@@ -13,7 +13,7 @@ import { onboarding } from "../../controller/v2/onboarding.controller.js";
 import {getUserWritingStyle,updateWritingStyle} from '../../controller/v2/writing_style.controller.js'
 
 import {getUserPreferences, updateUserPreferences} from '../../controller/v2/user_preferences.controller.js'
-import { deletePost, generatePost, getAllPosts, getPostsByIdAndUserId, publishPost } from "../../controller/v2/post.controller.js";
+ 
 const router = express.Router();
 
 router.get("/me", requireToken, asyncHandler(getMe));
@@ -34,11 +34,5 @@ router.patch('/writing-style', requireToken, asyncHandler(updateWritingStyle));
 router.get('/preferences', requireToken, asyncHandler(getUserPreferences))
 router.patch('/preferences', requireToken, asyncHandler(updateUserPreferences));
 
-// post releted endpoints
-router.get('/posts', requireToken, asyncHandler(getAllPosts))
-router.get('/posts/:postId', requireToken, asyncHandler(getPostsByIdAndUserId))
-
-router.post('/generate', requireToken, asyncHandler(generatePost));
-router.post('/publish', requireToken, asyncHandler(publishPost));
-router.delete('/delete/:postId', requireToken, asyncHandler(deletePost));
+ 
 export default router;
