@@ -3,7 +3,7 @@ import cron from "node-cron";
 import db from "../../../../db/db.js";
 import { scheduler, keys, topics } from "../../../../db/index.js";
 import { eq, lte, and } from "drizzle-orm";
-import { postQueue } from "../queue/queue.js";
+import { postQueue } from "../../queue/v1/queue.js";
 import { getNextRunTime } from "../../../../shared/utils/cron_utils.js";
 
 export const startSchedular = async () => {

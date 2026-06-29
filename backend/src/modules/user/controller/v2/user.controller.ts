@@ -78,7 +78,7 @@ export const getMe = async (req: Request, res: Response) => {
         isLinkedInConnected:
           !!linkedinToken && linkedinToken.expires_at > new Date(),
         hasApiKeys: !!apiKey,
-        is_user_persona : is_user_persona? {
+        is_user_profile : is_user_persona? {
           role: is_user_persona.role,
           focus: is_user_persona.focus,
           goal: is_user_persona.goal,

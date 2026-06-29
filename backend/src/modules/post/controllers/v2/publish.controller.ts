@@ -5,7 +5,7 @@ import {
 } from "../../../../db/index.js";
 import { and, eq, isNull } from "drizzle-orm";
  
-import { publishToLinkedIn } from "../../../../shared/service/linkedin/publish.service.js";
+import { publishToLinkedIn } from "../../../automation/service/linkedin/publish.service.js";
  
 
 

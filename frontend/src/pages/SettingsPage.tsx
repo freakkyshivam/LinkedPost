@@ -433,7 +433,7 @@ export function SettingsPage() {
   const [isSavingPersona, setIsSavingPersona] = useState(false);
 
   // Persona Fields
-  const currentPersona = user?.is_user_persona || { role: 'Developer', focus: '', goal: '' };
+  const currentPersona = user?.is_user_profile || { role: 'Developer', focus: '', goal: '' };
   const [role, setRole] = useState<'Student' | 'Developer' | 'Job Seeker' | 'Intern' | 'HR' | 'Founder' | 'Freelancer' | 'Other'>(currentPersona.role as any);
   const [focus, setFocus] = useState(currentPersona.focus);
   const [goal, setGoal] = useState(currentPersona.goal);
@@ -448,10 +448,10 @@ export function SettingsPage() {
 
   // Sync state if user persona updates in AuthContext
   useEffect(() => {
-    if (user?.is_user_persona) {
-      setRole(user.is_user_persona.role as any);
-      setFocus(user.is_user_persona.focus);
-      setGoal(user.is_user_persona.goal);
+    if (user?.is_user_profile) {
+      setRole(user.is_user_profile.role as any);
+      setFocus(user.is_user_profile.focus);
+      setGoal(user.is_user_profile.goal);
     }
   }, [user]);
 

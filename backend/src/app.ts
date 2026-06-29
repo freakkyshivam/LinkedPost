@@ -61,7 +61,7 @@ app.use('/api/v1/automation',schedularRouter)
 
 app.use('/api/v2/auth', authRouterV2);
 app.use('/api/v2/user', userRouterV2);
-app.use('/api/v2/posts',postRouter)
+app.use('/api/v2/posts', postRouter)
 
 app.get('/', (req, res)=>{
     res.send("Server is running")
