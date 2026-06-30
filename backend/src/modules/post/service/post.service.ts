@@ -5,9 +5,19 @@ import { userInsights } from "../../../db/index.js";
 import { keys } from "../../../db/index.js";
 import { writing_style } from "../../../db/index.js";
 
-import { eq } from "drizzle-orm";
+import { eq, and, isNull } from "drizzle-orm";
 import { contentGenerationService } from "../../automation/service/ai/service/v2/content_gene_v2.service.js";
 import { buildPrompt } from "./prompt.service.js";
+
+import {
+  linkedinTokens,
+  posts_v2,
+  users,
+} from "../../../db/index.js";
+
+import { decrypt } from "../../../shared/utils/encrypt-decrypt-key.js";
+import axios from "axios";
+import type { tryCatch } from "bullmq";
 
 export const getUserPostContext = async (user_id: string) => {
     const [[persona], [insights], [style], [key]] = await Promise.all([
@@ -40,4 +50,65 @@ export const generatePostContent = async (user_id: string) => {
     );
     
     return { content, key };
+}
+
+export const deletePostService = async(postId : string, user_id : string)=>{
+    const [postData] = await db
+        .select()
+        .from(posts_v2)
+        .where(
+          and(
+            eq(posts_v2.id, postId as string),
+            isNull(posts_v2.deleted_at),
+          ),
+        );
+    
+      if (!postData) {
+        throw new Error("Post not found or post already deleted");
+      }
+    
+      //   get stored token
+      const [tokenRow] = await db
+        .select()
+        .from(linkedinTokens)
+        .where(eq(linkedinTokens.user_id, user_id))
+        .limit(1);
+    
+      if (!tokenRow) {
+        throw new Error("No LinkedIn token found — user must connect LinkedIn");
+      }
+    
+      if (tokenRow.expires_at < new Date()) {
+        throw new Error("LinkedIn token expired — user must reconnect LinkedIn");
+      }
+    
+      //   get linkedin_id from users table
+      const [user] = await db
+        .select({ linkedin_id: users.linkedin_id })
+        .from(users)
+        .where(eq(users.id, user_id))
+        .limit(1);
+    
+      if (!user?.linkedin_id) {
+        throw new Error("No LinkedIn ID found for user");
+      }
+    
+      //  decrypt token
+      const accessToken = decrypt(tokenRow.access_token, user_id);
+    
+      const encodedUrn = encodeURIComponent(postData.linkedin_post_urn!);
+
+      try {
+        await axios.delete(`https://api.linkedin.com/rest/posts/${encodedUrn}`, {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "LinkedIn-Version": "202506",
+          "X-Restli-Protocol-Version": "2.0.0",
+        },
+      });
+      } catch (error) {
+        throw new Error("Linkedin post deletion failed")
+      }
+    
+      
 }
