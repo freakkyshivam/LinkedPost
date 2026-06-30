@@ -23,17 +23,11 @@ export const getAllPosts = async (req: Request, res: Response) => {
     .from(posts_v2)
     .where(and(eq(posts_v2.user_id, user_id), isNull(posts_v2.deleted_at)));
 
-  if (posts.length === 0) {
-    return res.status(404).json({
-      success: false,
-      msg: "No post found",
-    });
-  }
-
   return res.status(200).json({
     success: true,
     result: posts,
-  });
+    count: posts.length
+});
 };
 
 // get single posts by id and user-id
