@@ -57,8 +57,9 @@ export const publishPost = async (req: Request, res: Response) => {
     published_content: content,
     published_at: new Date(),
     linkedin_post_urn: data.id,
+    status:"published",
     updated_at: new Date(),
-  });
+  }).where(eq(posts_v2.id, postId as string));
 
   const postUrl = `https://www.linkedin.com/feed/update/${data.id}`;
 
