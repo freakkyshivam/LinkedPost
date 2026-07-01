@@ -7,7 +7,7 @@ import { getAllPosts,getPostsByIdAndUserId } from '../../controllers/v2/post.con
 import { publishPost } from '../../controllers/v2/publish.controller.js';
 import { deletePost } from '../../controllers/v2/delete.controller.js';
 import { generatePost } from '../../controllers/v2/generate.controller.js';
-import { getDraft } from '../../controllers/v2/edit_draft.controller.js';
+import { getDraft } from '../../controllers/v2/draft.controller.js';
 
 const router = express.Router();
 
