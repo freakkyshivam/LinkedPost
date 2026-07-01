@@ -6,7 +6,7 @@ import { eq } from "drizzle-orm";
 import { env } from "../../../../config/env.js";
 import { saveSessions } from "../../utils/auth.utils.js";
 import { generateOtp } from "../../utils/generate_otp.js";
-import { emailQueue } from "../../../notifications/queue/queue.js";
+import { emailQueue } from "../../../notifications/queue/v1/queue.js";
 import redis from "../../../../config/redis.js";
  
 

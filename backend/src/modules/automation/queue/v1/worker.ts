@@ -5,7 +5,7 @@ import db from "../../../../db/db.js";
 import { posts, topics, users } from "../../../../db/index.js";
 import { publishToLinkedIn } from "../../service/linkedin/publish.service.js";
 import { eq, sql } from "drizzle-orm";
-import { emailQueue } from "../../../notifications/queue/queue.js";
+import { emailQueue } from "../../../notifications/queue/v1/queue.js";
 
 export interface PostJobData {
   userId: string;

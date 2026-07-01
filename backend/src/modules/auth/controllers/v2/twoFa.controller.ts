@@ -13,8 +13,8 @@ import {
   saveSessions,
 } from "../../utils/auth.utils.js";
 import { env } from "../../../../config/env.js";
-import { emailQueue } from "../../../notifications/queue/queue.js";
-import { type EmailJobData } from "../../../notifications/queue/worker.js";
+import { emailQueue } from "../../../notifications/queue/v1/queue.js";
+import { type EmailJobData } from "../../../notifications/queue/v1/worker.js";
 import { generateOtp } from "../../utils/generate_otp.js"; 
 import redis from "../../../../config/redis.js";
 import argon2 from 'argon2'

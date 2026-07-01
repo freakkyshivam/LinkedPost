@@ -4,7 +4,7 @@ import { users, sessions } from "../../../../db/index.js";
 import { eq } from "drizzle-orm";
 import { generateOtp } from "../../../auth/utils/generate_otp.js";
 import redis from "../../../../config/redis.js";
-import { emailQueue } from "../../../notifications/queue/queue.js";
+import { emailQueue } from "../../../notifications/queue/v1/queue.js";
 import argon2 from "argon2";
 
 // send set new password otp

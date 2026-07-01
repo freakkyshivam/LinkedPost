@@ -9,9 +9,9 @@
     passwordUpdatedAlertTemplate,
     passwordResetAlertTemplate,
     passwordResetOtpTemplate
- } from '../template/email.templates.v2.js'
-import transporter from '../../../config/nodemailer.js';
-import { env } from '../../../config/env.js';
+ } from '../../template/v2/email.templates.v2.js'
+import transporter from '../../../../config/nodemailer.js';
+import { env } from '../../../../config/env.js';
 
 type metaI = {
     ip: string;

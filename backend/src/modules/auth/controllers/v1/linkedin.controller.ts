@@ -12,7 +12,7 @@ import db from "../../../../db/db.js";
 import { and, eq } from "drizzle-orm";
 import axios from "axios";
 import { saveLinkedinToken } from "../../utils/save_linkedin_tokens.js";
-import { emailQueue } from "../../../notifications/queue/queue.js";
+import { emailQueue } from "../../../notifications/queue/v1/queue.js";
 
  
 // inititate linkedin

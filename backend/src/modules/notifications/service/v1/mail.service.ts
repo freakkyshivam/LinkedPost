@@ -4,9 +4,9 @@ import {
   tokenExpiringSoonEmailTemplate,
   tokenExpiredEmailTemplate,
   postSuccessEmailTemplate
-} from '../template/email.templates.js'
-import transporter from '../../../config/nodemailer.js';
-import { env } from '../../../config/env.js';
+} from '../../template/v1/email.templates.js'
+import transporter from '../../../../config/nodemailer.js';
+import { env } from '../../../../config/env.js';
 
 
 export const sendWelcomeEmail = async(name : string, email : string)=>{

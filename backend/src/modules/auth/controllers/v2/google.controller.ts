@@ -12,7 +12,7 @@ import {
 } from "../../strategies/google.strategy.js";
 import { saveUser } from "../../utils/save_user_in_db.js";
 import { saveSessions } from "../../utils/auth.utils.js";
-import { emailQueue } from "../../../notifications/queue/queue.js";
+import { emailQueue } from "../../../notifications/queue/v1/queue.js";
 
 // initiate google
 export const initiateGoogle = (req: Request, res: Response) => {

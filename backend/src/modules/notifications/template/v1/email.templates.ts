@@ -1,4 +1,4 @@
-import { env } from "../../../config/env.js"
+import { env } from "../../../../config/env.js"
 
 const dashboardUrl = `${env.CLIENT_URL}/dashboard`
 const settingsUrl  = `${env.CLIENT_URL}/dashboard/settings`

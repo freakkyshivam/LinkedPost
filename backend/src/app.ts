@@ -12,7 +12,7 @@ import { env } from './config/env.js';
 import './config/redis.js'  
 import './modules/automation/queue/v1/worker.js'
 import { startSchedular } from './modules/automation/schedular/v1/schedular.service.js'
-import './modules/notifications/queue/worker.js'  
+import './modules/notifications/queue/v1/worker.js'  
 
 import authRouterV2 from './modules/auth/routes/v2/auth.routes.js'
 import userRouterV2 from './modules/user/routes/v2/user.routes.js'

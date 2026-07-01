@@ -1,12 +1,13 @@
 import { Worker, type Job } from 'bullmq'
-import redis from '../../../config/redis.js'
+import redis from '../../../../config/redis.js'
 import {
   sendWelcomeEmail,
   sendPostFailedEmail,
   sendTokenExpiringSoonEmail,
   sendTokenExpiredEmail,
   sendPostSuccessEmail
-} from '../service/mail.service.js'
+} from '../../service/v1/mail.service.js'
+
 import {
   sendTwoFaEnabledAlertEmail,
   sendTwoFaDisabledAlertEmail,
@@ -17,7 +18,7 @@ import {
   sendNewBackupCodesOtpEmail,
   sendPasswordResetOtpEmail,
   sendSetPasswordOtpEmail
-} from '../service/mail.v2.service.js'
+} from '../../service/v2/mail.v2.service.js'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Shared base — every job has these
