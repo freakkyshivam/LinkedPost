@@ -18,7 +18,7 @@ export const  hashDraftToken = (token : string)=>{
 }
 
 // validate token from db
-export const validateDraftToken =  async (token :  string, res : Response)=>{
+export const validateDraftToken =  async (token :  string)=>{
     const tokenHash = crypto.createHash('sha256').update(token as string) .digest('hex')
     
       const [tokenData] = await db
@@ -26,24 +26,9 @@ export const validateDraftToken =  async (token :  string, res : Response)=>{
         .from(draft_tokens)
         .where(eq(draft_tokens.token_hash, tokenHash));
     
-      if (!tokenData) {
-        return res.status(401).json({
-          success: false,
-          msg: "Unauthorized",
-        });
-      }
-    
-      if (new Date() > tokenData?.expires_at) {
-        return res.status(401).json({
-          success: false,
-          msg: "Token is expired",
-        });
-      }
-    
-      if (tokenData.used) {
-        return res.status(401).json({ success: false, msg: "Token already used" });
-    }
-
-    return tokenData.post_id ;
+     if (!tokenData) throw new Error('INVALID_TOKEN');
+    if (new Date() > tokenData.expires_at) throw new Error('TOKEN_EXPIRED');
+    if (tokenData.used) throw new Error('TOKEN_USED');
+    return tokenData.post_id;
     
 }
