@@ -7,11 +7,14 @@ import { getAllPosts,getPostsByIdAndUserId } from '../../controllers/v2/post.con
 import { publishPost } from '../../controllers/v2/publish.controller.js';
 import { deletePost } from '../../controllers/v2/delete.controller.js';
 import { generatePost } from '../../controllers/v2/generate.controller.js';
+import { getDraft } from '../../controllers/v2/edit_draft.controller.js';
 
 const router = express.Router();
 
+//  Generate Post route
 router.post('/generate', requireToken, asyncHandler(generatePost))
 
+// # Post releted endpoints
 // get all posts
 router.get('/', requireToken, asyncHandler(getAllPosts));
 // get post by id
@@ -21,6 +24,7 @@ router.post('/:postId', requireToken, asyncHandler(publishPost));
 // delete post from linkedin and soft delete from db
 router.delete('/:postId', requireToken, asyncHandler(deletePost))
 
-
+// # Draft releted endpoints
+router.get('/review/:token', asyncHandler(getDraft))
 
 export default router;
