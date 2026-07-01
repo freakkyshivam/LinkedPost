@@ -36,3 +36,40 @@ export const getDraft = async (req: Request, res: Response) => {
 
 };
 
+
+// update draft (only content )
+export const updateDraftViaToken = async (req : Request, res : Response)=>{
+
+    const {token} = req.params;
+
+    if(!token || !token.length){
+      return res.status(401).json({
+        success : false,
+        msg : "Unauthorized"
+      })
+    }
+
+    const postId = await validateDraftToken(token as string, res);
+
+    const {edited_content} = req.body;
+
+    if(!edited_content){
+      return res.status(400).json({
+        success : false,
+        msg : "Content is required"
+      })
+    }
+
+        
+    const [postData] = await db.update(posts_v2).set({
+      edited_content,
+      updated_at : new Date()
+    }).where(eq(posts_v2.id, postId as string))
+    .returning();
+
+    return res.status(200).json({
+      success : false,
+      msg : "Content is edited",
+      result : postData
+    })
+}
