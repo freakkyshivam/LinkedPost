@@ -100,9 +100,9 @@ Archive
 | Queue | Purpose | JobId Pattern |
 |-------|---------|---------------|
 | `draft-generation-v2` | Generate post from user profile | `gen_${userId}_${date}` |
-| `email-notification-v2` | Send magic link email | `email_${postId}` |
+| `email-notification-v2` | Send magic link email | `email_${postId}`  optional| 
 | `auto-publish-v2` | Auto publish after expiry | `auto_${postId}` |
-| `publish-v2` | LinkedIn API call | `pub_${postId}` |
+ 
 
 ---
 
@@ -138,10 +138,10 @@ User ke profile se context banao:
 
 ### Phase 1 (Current — MVP)
 - [x] Schema complete
-- [ ] Onboarding API
-- [ ] User profile/preferences/writing style APIs
-- [ ] Draft generation (manual trigger)
-- [ ] Magic link flow
+- [x] Onboarding API
+- [x] User profile/preferences/writing style APIs
+- [x] Draft generation (manual trigger)
+- [x] Magic link flow
 - [ ] Auto publish
 
 ### Phase 2
