@@ -33,9 +33,7 @@ export const onboarding = async (req: Request, res: Response) => {
     .from(user_persona)
     .where(eq(user_persona.user_id, user_id));
 
-  // Invalidate user cache
   const cacheKey = `user:me:${user_id}`;
-  await redis.del(cacheKey);
 
   // update exiting user persona
   if (existingPersona) {
@@ -43,6 +41,10 @@ export const onboarding = async (req: Request, res: Response) => {
       .update(user_persona)
       .set({ role, focus, goal, onboarding_complete: true })
       .where(eq(user_persona.user_id, user_id));
+    
+    // Invalidate user cache after writing to DB
+    await redis.del(cacheKey);
+
     return res.status(200).json({
       success: true,
       msg: "User prersona updated successfully",
@@ -58,22 +60,21 @@ export const onboarding = async (req: Request, res: Response) => {
         onboarding_complete: true,
       });
 
-   
-        //  save user writing style with default value
-        await tx.insert(writing_style).values({
-          user_id,
-          updated_at: new Date(),
-        }).onConflictDoNothing()
-      
+      //  save user writing style with default value
+      await tx.insert(writing_style).values({
+        user_id,
+        updated_at: new Date(),
+      }).onConflictDoNothing()
 
       // save user preferences with default value
- 
-        await tx.insert(user_preferences).values({
-          user_id,
-          updated_at : new Date(),
-        }).onConflictDoNothing()
-
+      await tx.insert(user_preferences).values({
+        user_id,
+        updated_at : new Date(),
+      }).onConflictDoNothing()
     });
+
+    // Invalidate user cache after transaction commits
+    await redis.del(cacheKey);
 
     return res.status(201).json({
       success: true,
