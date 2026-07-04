@@ -3,7 +3,7 @@ import express from 'express'
 import { requireToken } from '../../../../shared/middlewares/auth.middleware.js'
 import { asyncHandler } from '../../../../shared/utils/asyncHandler.js'
 
-import { getAllPosts,getPostsByIdAndUserId } from '../../controllers/v2/post.controller.js';
+import { getAllPosts,getPostsByIdAndUserId,createPost } from '../../controllers/v2/post.controller.js';
 import { publishPost } from '../../controllers/v2/publish.controller.js';
 import { deletePost } from '../../controllers/v2/delete.controller.js';
 import { generatePost } from '../../controllers/v2/generate.controller.js';
@@ -15,6 +15,8 @@ const router = express.Router();
 router.post('/generate', requireToken, asyncHandler(generatePost))
 
 // # Post releted endpoints
+// create a manual post
+router.post('/', requireToken, asyncHandler(createPost));
 // get all posts
 router.get('/', requireToken, asyncHandler(getAllPosts));
 // get post by id
