@@ -1,6 +1,6 @@
 import { cn } from '../../lib/utils';
 
-type BadgeVariant = 'posted' | 'pending' | 'failed' | 'default' | 'blue';
+type BadgeVariant = 'posted' | 'pending' | 'failed' | 'default' | 'blue' | 'published' | 'draft' | 'archived';
 
 interface BadgeProps {
   variant?: BadgeVariant;
@@ -11,16 +11,22 @@ interface BadgeProps {
 export function Badge({ variant = 'default', children, className }: BadgeProps) {
   const variants: Record<BadgeVariant, string> = {
     posted: 'bg-accent-emerald/10 text-accent-emerald border-accent-emerald/20',
+    published: 'bg-accent-emerald/10 text-accent-emerald border-accent-emerald/20',
     pending: 'bg-accent-amber/10 text-accent-amber border-accent-amber/20',
+    draft: 'bg-accent-amber/10 text-accent-amber border-accent-amber/20',
     failed: 'bg-accent-red/10 text-accent-red border-accent-red/20',
+    archived: 'bg-bg-overlay text-text-muted border-border-subtle',
     default: 'bg-bg-overlay text-text-secondary border-border-subtle',
     blue: 'bg-accent-blue/10 text-accent-blue-bright border-accent-blue/20',
   };
 
   const dots: Partial<Record<BadgeVariant, string>> = {
     posted: 'bg-accent-emerald',
+    published: 'bg-accent-emerald',
     pending: 'bg-accent-amber',
+    draft: 'bg-accent-amber',
     failed: 'bg-accent-red',
+    archived: 'bg-text-dim',
   };
 
   return (

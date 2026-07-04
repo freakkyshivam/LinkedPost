@@ -50,17 +50,19 @@ export interface CreateSchedulePayload {
 }
 
 // Post Types
-export type PostStatus = 'posted' | 'pending' | 'failed';
+export type PostStatus = 'published' | 'draft' | 'failed' | 'archived' | 'posted' | 'pending';
 
 export interface Post {
   id: string;
-  topicId: string;
-  topicName: string;
+  topicId?: string;
+  topicName?: string;
   content: string;
   status: PostStatus;
   postedAt?: string;
   scheduledAt?: string;
   createdAt: string;
+  images?: string[];
+  linkedinPostUrn?: string;
 }
 
 // API Keys Types

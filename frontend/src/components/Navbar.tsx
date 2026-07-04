@@ -71,6 +71,7 @@ export function Navbar() {
             <span className="font-display text-lg font-bold text-text-primary tracking-tight">
               LinkedPost
             </span>
+            <span className="text-[9px] font-bold text-accent-blue-bright bg-accent-blue/10 border border-accent-blue/20 px-1.5 py-0.5 rounded-md uppercase tracking-wider">v2</span>
           </button>
 
           {/* ── Desktop nav links ── */}

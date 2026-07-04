@@ -8,11 +8,15 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { cn } from '../lib/utils';
 
+const IS_V2 = true;
+
 const navItems = [
   { to: '/', icon: Home, label: 'Home', end: true },
   { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard', end: true },
-  { to: '/dashboard/topics', icon: Hash, label: 'Topics' },
-  { to: '/dashboard/scheduler', icon: CalendarClock, label: 'Scheduler' },
+  ...(!IS_V2 ? [
+    { to: '/dashboard/topics', icon: Hash, label: 'Topics' },
+    { to: '/dashboard/scheduler', icon: CalendarClock, label: 'Scheduler' },
+  ] : []),
   { to: '/dashboard/posts', icon: FileText, label: 'Posts' },
   { to: '/dashboard/compose', icon: PenSquare, label: 'Compose Post' },
   { to: '/dashboard/keys', icon: Key, label: 'API Keys' },
@@ -44,6 +48,7 @@ export function DashboardLayout() {
           <Linkedin className="w-4 h-4 text-white" />
         </div>
         <span className="font-display text-base font-bold text-text-primary tracking-tight">LinkedPost</span>
+        <span className="text-[10px] font-semibold text-accent-blue-bright bg-accent-blue/10 border border-accent-blue/20 px-1.5 py-0.5 rounded-md uppercase tracking-wider">v2</span>
       </div>
 
       {/* Nav */}
@@ -135,6 +140,9 @@ export function DashboardLayout() {
           <div className="flex-1" />
 
           <div className="flex items-center gap-3">
+            <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-accent-emerald/10 border border-accent-emerald/20 text-accent-emerald text-[10px] font-bold tracking-wider uppercase">
+              API v2
+            </div>
             <div className="flex items-center gap-2.5 py-1.5 pl-1.5 pr-3 rounded-lg bg-bg-surface border border-border-subtle">
               <div className="w-6 h-6 rounded-md bg-accent-blue/20 border border-accent-blue/30 flex items-center justify-center">
                 <span className="text-[10px] font-bold text-accent-blue-bright">{initials}</span>

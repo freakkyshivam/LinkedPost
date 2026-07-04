@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FileText, Calendar, Hash, RefreshCw, Trash2, Send, BarChart2, ThumbsUp, MessageSquare, TrendingUp } from 'lucide-react';
+import { FileText, Calendar, Hash, RefreshCw, Trash2, Send, BarChart2, ThumbsUp, MessageSquare, TrendingUp, Linkedin } from 'lucide-react';
 import { postService } from '../services/postService';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -10,9 +10,10 @@ import { extractErrorMessage } from '../services/api';
 
 const statusFilters: Array<{ label: string; value: PostStatus | 'all' }> = [
   { label: 'All', value: 'all' },
-  { label: 'Posted', value: 'posted' },
-  { label: 'Pending', value: 'pending' },
+  { label: 'Published', value: 'published' },
+  { label: 'Draft', value: 'draft' },
   { label: 'Failed', value: 'failed' },
+  { label: 'Archived', value: 'archived' },
 ];
 
 export function PostsPage() {
@@ -53,13 +54,22 @@ export function PostsPage() {
     loadPosts();
   }
 
-  const filtered = filter === 'all' ? posts : posts.filter(p => p.status === filter);
+  const filtered = filter === 'all' 
+    ? posts 
+    : filter === 'published'
+      ? posts.filter(p => p.status === 'published' || p.status === 'posted')
+      : filter === 'draft'
+        ? posts.filter(p => p.status === 'draft' || p.status === 'pending')
+        : posts.filter(p => p.status === filter);
 
   const counts = {
     all: posts.length,
-    posted: posts.filter(p => p.status === 'posted').length,
-    pending: posts.filter(p => p.status === 'pending').length,
+    published: posts.filter(p => p.status === 'published' || p.status === 'posted').length,
+    draft: posts.filter(p => p.status === 'draft' || p.status === 'pending').length,
     failed: posts.filter(p => p.status === 'failed').length,
+    archived: posts.filter(p => p.status === 'archived').length,
+    posted: posts.filter(p => p.status === 'published' || p.status === 'posted').length, // Fallbacks
+    pending: posts.filter(p => p.status === 'draft' || p.status === 'pending').length,
   };
 
   return (
@@ -78,7 +88,7 @@ export function PostsPage() {
       </div>
 
       {/* Queue Alert Indicator */}
-      {counts.pending > 0 && (
+      {counts.draft > 0 && (
         <div className="bg-accent-blue/5 border border-accent-blue/20 rounded-xl p-3.5 flex items-center justify-between gap-3 animate-fade-in">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-lg bg-accent-blue/10 flex items-center justify-center shrink-0 border border-accent-blue/20">
@@ -87,7 +97,7 @@ export function PostsPage() {
             <div>
               <p className="text-xs font-semibold text-text-primary">Automation Queue Active</p>
               <p className="text-[11px] text-text-muted mt-0.5">
-                You have {counts.pending} scheduled {counts.pending === 1 ? 'post' : 'posts'} pending publication.
+                You have {counts.draft} draft {counts.draft === 1 ? 'post' : 'posts'} pending publication.
               </p>
             </div>
           </div>
@@ -186,12 +196,15 @@ function PostCard({ post, index, onUpdate }: { post: Post; index: number; onUpda
   const [expanded, setExpanded] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [showAlert, setShowAlert] = useState(false);
+  const [alertMessage, setAlertMessage] = useState('');
 
   const isLong = post.content.length > 200;
 
-  const timeStr = post.status === 'pending' && post.scheduledAt
+  const timeStr = (post.status === 'draft' || post.status === 'pending') && post.scheduledAt
     ? `Scheduled ${formatTime(post.scheduledAt)}`
-    : post.status === 'posted' && post.postedAt
+    : (post.status === 'published' || post.status === 'posted') && post.postedAt
     ? `Posted ${formatTime(post.postedAt)}`
     : formatTime(post.createdAt);
 
@@ -202,25 +215,40 @@ function PostCard({ post, index, onUpdate }: { post: Post; index: number; onUpda
       onUpdate();
     } catch (err) {
       console.error(err);
-      alert(extractErrorMessage(err, 'Failed to publish post'));
+      setAlertMessage(extractErrorMessage(err, 'Failed to publish post'));
+      setShowAlert(true);
     } finally {
       setIsPublishing(false);
     }
   };
 
-  const handleDelete = async () => {
-    if (!window.confirm('Delete this post?')) return;
+  const handleDeleteClick = () => {
+    setShowConfirm(true);
+  };
+
+  const handleConfirmDelete = async () => {
+    setShowConfirm(false);
     setIsDeleting(true);
     try {
       await postService.deletePost(post.id);
       onUpdate();
     } catch (err) {
       console.error(err);
-      alert(extractErrorMessage(err, 'Failed to delete post'));
+      setAlertMessage(extractErrorMessage(err, 'Failed to delete post'));
+      setShowAlert(true);
     } finally {
       setIsDeleting(false);
     }
   };
+
+  const isPublished = post.status === 'published' || post.status === 'posted';
+  const deleteMessage = isPublished
+    ? 'WARNING: Deleting this post will permanently remove it from your LinkedIn profile as well. Do you want to proceed?'
+    : 'Are you sure you want to delete this post?';
+
+  const linkedinUrl = post.linkedinPostUrn
+    ? `https://www.linkedin.com/feed/update/${post.linkedinPostUrn}`
+    : null;
 
   return (
     <div
@@ -255,39 +283,19 @@ function PostCard({ post, index, onUpdate }: { post: Post; index: number; onUpda
         )}
       </div>
 
-      {/* V2 Post Analytics */}
-      {post.status === 'posted' && (() => {
-        let hash = 0;
-        for (let i = 0; i < post.id.length; i++) {
-          hash = post.id.charCodeAt(i) + ((hash << 5) - hash);
-        }
-        const absHash = Math.abs(hash);
-        const views = (absHash % 1200) + 120;
-        const likes = Math.floor(views * ((absHash % 6) + 2) / 100) + 2;
-        const comments = Math.floor(likes * ((absHash % 3) + 1) / 10);
-        const engagement = ((likes + comments) / views * 100).toFixed(1);
-
-        return (
-          <div className="mt-3.5 p-3 rounded-xl bg-bg-overlay/10 border border-border-subtle/50 flex flex-wrap items-center justify-between gap-3 text-[11px] text-text-muted">
-            <div className="flex items-center gap-1">
-              <BarChart2 className="w-3.5 h-3.5 text-accent-blue-bright" />
-              <span className="font-semibold text-text-secondary">{views}</span> views
-            </div>
-            <div className="flex items-center gap-1">
-              <ThumbsUp className="w-3.5 h-3.5 text-accent-emerald" />
-              <span className="font-semibold text-text-secondary">{likes}</span> reactions
-            </div>
-            <div className="flex items-center gap-1">
-              <MessageSquare className="w-3.5 h-3.5 text-purple-400" />
-              <span className="font-semibold text-text-secondary">{comments}</span> comments
-            </div>
-            <div className="flex items-center gap-1 font-semibold text-accent-cyan bg-accent-cyan/10 px-2 py-0.5 rounded-lg border border-accent-cyan/20">
-              <TrendingUp className="w-3.5 h-3.5" />
-              <span>{engagement}% engagement</span>
-            </div>
-          </div>
-        );
-      })()}
+      {/* Images Grid */}
+      {post.images && post.images.length > 0 && (
+        <div className={`grid gap-2 mt-3 rounded-xl overflow-hidden border border-border-subtle ${post.images.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
+          {post.images.map((imgUrl, i) => (
+            <img
+              key={i}
+              src={imgUrl}
+              alt={`Post attachment ${i + 1}`}
+              className="w-full h-48 sm:h-64 object-cover hover:scale-[1.01] transition-transform duration-200"
+            />
+          ))}
+        </div>
+      )}
 
       {/* Footer */}
       <div className="flex items-center justify-between mt-3 sm:mt-4 pt-2.5 sm:pt-3 border-t border-border-subtle">
@@ -297,7 +305,18 @@ function PostCard({ post, index, onUpdate }: { post: Post; index: number; onUpda
         </div>
         
         <div className="flex items-center gap-1.5">
-          {post.status !== 'posted' && (
+          {linkedinUrl && (
+            <a
+              href={linkedinUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[10px] sm:text-xs font-semibold bg-[#0A66C2]/15 border border-[#0A66C2]/30 text-[#70b5f9] hover:bg-[#0A66C2]/25 transition-all"
+            >
+              <Linkedin className="w-3 h-3" />
+              <span>View Post</span>
+            </a>
+          )}
+          {post.status !== 'published' && post.status !== 'posted' && (
             <Button variant="primary" size="sm" onClick={handlePublish} isLoading={isPublishing} className="h-7 text-[10px] sm:text-xs px-2.5 rounded-md">
               <Send className="w-3 h-3 sm:mr-1.5" /> 
               <span className="hidden sm:inline">
@@ -305,11 +324,24 @@ function PostCard({ post, index, onUpdate }: { post: Post; index: number; onUpda
               </span>
             </Button>
           )}
-          <Button variant="danger" size="sm" onClick={handleDelete} isLoading={isDeleting} className="h-7 px-2 rounded-md">
+          <Button variant="danger" size="sm" onClick={handleDeleteClick} isLoading={isDeleting} className="h-7 px-2 rounded-md">
             <Trash2 className="w-3.5 h-3.5" />
           </Button>
         </div>
       </div>
+
+      {/* Modals */}
+      <ConfirmModal
+        isOpen={showConfirm}
+        message={deleteMessage}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setShowConfirm(false)}
+      />
+      <AlertModal
+        isOpen={showAlert}
+        message={alertMessage}
+        onClose={() => setShowAlert(false)}
+      />
       
     </div>
   );
@@ -334,4 +366,61 @@ function formatTime(dateStr: string) {
   if (hours < 24) return `${hours}h ago`;
   if (days < 7) return `${days}d ago`;
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+function ConfirmModal({
+  isOpen,
+  message,
+  onConfirm,
+  onCancel,
+}: {
+  isOpen: boolean;
+  message: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 transition-all duration-300">
+      <div className="bg-bg-surface border border-border-default rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl animate-scale-in">
+        <h3 className="text-sm font-bold text-text-primary">Confirm Action</h3>
+        <p className="text-xs text-text-muted leading-relaxed">{message}</p>
+        <div className="flex items-center justify-end gap-2.5 pt-2">
+          <Button variant="secondary" size="sm" onClick={onCancel} className="h-8 text-xs px-3">
+            Cancel
+          </Button>
+          <Button variant="danger" size="sm" onClick={onConfirm} className="h-8 text-xs px-3">
+            Confirm
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AlertModal({
+  isOpen,
+  message,
+  onClose,
+}: {
+  isOpen: boolean;
+  message: string;
+  onClose: () => void;
+}) {
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 transition-all duration-300">
+      <div className="bg-bg-surface border border-border-default rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl animate-scale-in">
+        <h3 className="text-sm font-bold text-text-primary">Alert</h3>
+        <p className="text-xs text-text-muted leading-relaxed">{message}</p>
+        <div className="flex items-center justify-end pt-2">
+          <Button variant="primary" size="sm" onClick={onClose} className="h-8 text-xs px-4">
+            OK
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
 }

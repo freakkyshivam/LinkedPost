@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   Hash, CalendarClock, Sparkles, Clock, ArrowUpRight,
   TrendingUp, Activity, Zap, Key, FileText, Linkedin, PenSquare,
-  CheckCircle2, AlertCircle, Trash2, Send, Eye, ThumbsUp, MessageSquare
+  CheckCircle2, AlertCircle, Trash2, Send, Eye, ThumbsUp, MessageSquare, Settings
 } from 'lucide-react';
 import { dashboardService, type DashboardData } from '../services/dashboardService';
 import { useAuth } from '../context/AuthContext';
@@ -168,12 +168,18 @@ function RecentPostItem({
 
   let StatusIcon = Clock;
   let statusColor = "text-accent-cyan bg-accent-cyan/10 border-accent-cyan/20 animate-pulse-slow";
-  if (post.status === 'posted') {
+  if (post.status === 'posted' || post.status === 'published') {
     StatusIcon = CheckCircle2;
     statusColor = "text-accent-emerald bg-accent-emerald/10 border-accent-emerald/20";
+  } else if (post.status === 'draft' || post.status === 'pending') {
+    StatusIcon = Clock;
+    statusColor = "text-accent-amber bg-accent-amber/10 border-accent-amber/20";
   } else if (post.status === 'failed') {
     StatusIcon = AlertCircle;
     statusColor = "text-accent-red bg-accent-red/10 border-accent-red/20";
+  } else if (post.status === 'archived') {
+    StatusIcon = Trash2;
+    statusColor = "text-text-muted bg-bg-overlay border-border-subtle";
   }
 
   const snippet = post.content.length > 90 ? `${post.content.slice(0, 90)}...` : post.content;
@@ -193,7 +199,7 @@ function RecentPostItem({
         <div className="flex items-center justify-between gap-2 mb-1 flex-wrap">
           <div className="flex items-center gap-1.5 min-w-0">
             <span className="text-[10px] font-mono text-text-muted bg-bg-overlay px-1.5 py-0.5 rounded border border-border-subtle truncate">
-              {post.topicName || 'Manual Post'}
+              {post.topicName || 'Personal Brand'}
             </span>
           </div>
           <span className="text-[10px] text-text-dim shrink-0">
@@ -203,7 +209,7 @@ function RecentPostItem({
         <p className="text-xs text-text-secondary leading-relaxed line-clamp-2 pr-1">{snippet}</p>
 
         {/* Action buttons if not published */}
-        {post.status !== 'posted' && (
+        {post.status !== 'posted' && post.status !== 'published' && post.status !== 'archived' && (
           <div className="flex items-center gap-3 mt-2 pt-2 border-t border-border-subtle/50">
             <button
               onClick={() => onPublish(post.id)}
@@ -311,8 +317,29 @@ export function DashboardPage() {
     'bg-accent-cyan/10 text-accent-cyan border-accent-cyan/20',
     'bg-accent-emerald/10 text-accent-emerald border-accent-emerald/20',
     'bg-accent-amber/10 text-accent-amber border-accent-amber/20',
-    'bg-purple-500/10 text-purple-400 border-purple-500/20',
   ];
+  const IS_V2 = true;
+
+  const hasPersona = !!user?.is_user_persona || !!user?.is_user_profile;
+  const v2Steps = [
+    { label: 'Connect LinkedIn Profile', done: !!user?.isLinkedInConnected, link: '/dashboard/settings' },
+    { label: 'Configure AI API Keys', done: !!data?.apiKeys?.hasKeys, link: '/dashboard/keys' },
+    { label: 'Complete User Persona', done: hasPersona, link: '/dashboard/settings' },
+    { label: 'Configure Preferences', done: true, link: '/dashboard/settings' },
+  ];
+  const v2DoneCount = v2Steps.filter(s => s.done).length;
+  const v2Percent = (v2DoneCount / 4) * 100;
+  const v2AllDone = v2DoneCount === 4;
+
+  const steps = IS_V2 ? v2Steps : [
+    { label: 'Connect LinkedIn Profile', done: !!user?.isLinkedInConnected, link: '/dashboard/settings' },
+    { label: 'Configure AI API Keys', done: !!data?.apiKeys?.hasKeys, link: '/dashboard/keys' },
+    { label: 'Create Content Topic', done: data && data.totalTopics > 0, link: '/dashboard/topics' },
+    { label: 'Schedule Auto Posting', done: data && data.totalSchedules > 0, link: '/dashboard/scheduler' },
+  ];
+  const doneCount = IS_V2 ? v2DoneCount : steps.filter(s => s.done).length;
+  const percent = IS_V2 ? v2Percent : (doneCount / 4) * 100;
+  const allDone = IS_V2 ? v2AllDone : doneCount === 4;
 
   return (
     <div className="space-y-6 sm:space-y-8 max-w-5xl animate-fade-in">
@@ -330,16 +357,6 @@ export function DashboardPage() {
 
       {/* Onboarding Checklist / System Status Banner */}
       {(() => {
-        const steps = [
-          { label: 'Connect LinkedIn Profile', done: !!user?.isLinkedInConnected, link: '/dashboard/settings' },
-          { label: 'Configure AI API Keys', done: !!data?.apiKeys?.hasKeys, link: '/dashboard/keys' },
-          { label: 'Create Content Topic', done: data && data.totalTopics > 0, link: '/dashboard/topics' },
-          { label: 'Schedule Auto Posting', done: data && data.totalSchedules > 0, link: '/dashboard/scheduler' },
-        ];
-        const doneCount = steps.filter(s => s.done).length;
-        const percent = (doneCount / 4) * 100;
-        const allDone = doneCount === 4;
-
         if (allDone) {
           return (
             <div className="bg-gradient-to-r from-accent-emerald/10 to-accent-blue/10 border border-accent-emerald/20 rounded-xl p-3 flex items-center justify-between gap-3 animate-fade-in">
@@ -351,7 +368,9 @@ export function DashboardPage() {
                 <p className="text-xs font-semibold text-text-primary">
                   System Status: <span className="text-accent-emerald font-bold uppercase">Online</span>
                 </p>
-                <span className="text-[11px] text-text-muted hidden sm:inline">| Scheduler active & credentials configured.</span>
+                <span className="text-[11px] text-text-muted hidden sm:inline">
+                  {IS_V2 ? '| Persona completed and auto-publishing configured.' : '| Scheduler active & credentials configured.'}
+                </span>
               </div>
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold border bg-accent-emerald/10 text-accent-emerald border-accent-emerald/20">
                 Fully Configured ✓
@@ -405,124 +424,173 @@ export function DashboardPage() {
 
       {/* Stats grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <StatCard
-          label="Active Topics"
-          value={data?.activeTopics ?? 0}
-          icon={Hash}
-          color="bg-accent-blue/10 text-accent-blue-bright"
-          sublabel={`${data?.totalTopics ?? 0} total`}
-          delay="animate-delay-100"
-          sparklinePath="M 0 25 Q 25 15 50 18 T 100 5"
-          colorName="text-accent-blue-bright"
-        />
-        <StatCard
-          label="Active Schedules"
-          value={data?.activeSchedules ?? 0}
-          icon={CalendarClock}
-          color="bg-accent-emerald/10 text-accent-emerald"
-          sublabel={`${data?.totalSchedules ?? 0} total`}
-          delay="animate-delay-200"
-          sparklinePath="M 0 15 Q 25 5 50 20 T 100 10"
-          colorName="text-accent-emerald"
-        />
-        <StatCard
-          label="Generated Posts"
-          value={data?.totalPosts ?? 0}
-          icon={FileText}
-          color="bg-purple-500/10 text-purple-400"
-          sublabel={`${data?.postedPosts ?? 0} published`}
-          delay="animate-delay-300"
-          sparklinePath="M 0 28 L 20 20 L 40 25 L 60 12 L 80 18 L 100 2"
-          colorName="text-purple-400"
-        />
-        <StatCard
-          label="Automation"
-          value={data?.activeSchedules && data.activeSchedules > 0 ? 'Running' : 'Idle'}
-          icon={Activity}
-          color="bg-accent-amber/10 text-accent-amber"
-          sublabel={data?.activeSchedules ? `${data.activeSchedules} active` : 'No active schedules'}
-          delay="animate-delay-400"
-          sparklinePath="M 0 15 L 20 15 L 30 5 L 40 25 L 50 15 L 100 15"
-          colorName="text-accent-amber"
-        />
+        {IS_V2 ? (
+          <>
+            <StatCard
+              label="Total Generated"
+              value={data?.totalPosts ?? 0}
+              icon={FileText}
+              color="bg-accent-blue/10 text-accent-blue-bright"
+              sublabel="Total posts generated"
+              delay="animate-delay-100"
+              sparklinePath="M 0 25 Q 25 15 50 18 T 100 5"
+              colorName="text-accent-blue-bright"
+            />
+            <StatCard
+              label="Published"
+              value={data?.postedPosts ?? 0}
+              icon={CheckCircle2}
+              color="bg-accent-emerald/10 text-accent-emerald"
+              sublabel="Posted on LinkedIn"
+              delay="animate-delay-200"
+              sparklinePath="M 0 15 Q 25 5 50 20 T 100 10"
+              colorName="text-accent-emerald"
+            />
+            <StatCard
+              label="Drafts / Awaiting Review"
+              value={(data as any)?.draftPosts ?? 0}
+              icon={Clock}
+              color="bg-accent-amber/10 text-accent-amber"
+              sublabel="Pending manual review"
+              delay="animate-delay-300"
+              sparklinePath="M 0 28 L 20 20 L 40 25 L 60 12 L 80 18 L 100 2"
+              colorName="text-accent-amber"
+            />
+            <StatCard
+              label="System Status"
+              value={allDone ? 'Online' : 'Pending Setup'}
+              icon={Activity}
+              color={allDone ? "bg-accent-emerald/10 text-accent-emerald" : "bg-accent-amber/10 text-accent-amber"}
+              sublabel={allDone ? 'Active & Running' : 'Check requirements'}
+              delay="animate-delay-400"
+              sparklinePath="M 0 15 L 20 15 L 30 5 L 40 25 L 50 15 L 100 15"
+              colorName={allDone ? "text-accent-emerald" : "text-accent-amber"}
+            />
+          </>
+        ) : (
+          <>
+            <StatCard
+              label="Active Topics"
+              value={data?.activeTopics ?? 0}
+              icon={Hash}
+              color="bg-accent-blue/10 text-accent-blue-bright"
+              sublabel={`${data?.totalTopics ?? 0} total`}
+              delay="animate-delay-100"
+              sparklinePath="M 0 25 Q 25 15 50 18 T 100 5"
+              colorName="text-accent-blue-bright"
+            />
+            <StatCard
+              label="Active Schedules"
+              value={data?.activeSchedules ?? 0}
+              icon={CalendarClock}
+              color="bg-accent-emerald/10 text-accent-emerald"
+              sublabel={`${data?.totalSchedules ?? 0} total`}
+              delay="animate-delay-200"
+              sparklinePath="M 0 15 Q 25 5 50 20 T 100 10"
+              colorName="text-accent-emerald"
+            />
+            <StatCard
+              label="Generated Posts"
+              value={data?.totalPosts ?? 0}
+              icon={FileText}
+              color="bg-purple-500/10 text-purple-400"
+              sublabel={`${data?.postedPosts ?? 0} published`}
+              delay="animate-delay-300"
+              sparklinePath="M 0 28 L 20 20 L 40 25 L 60 12 L 80 18 L 100 2"
+              colorName="text-purple-400"
+            />
+            <StatCard
+              label="Automation"
+              value={data?.activeSchedules && data.activeSchedules > 0 ? 'Running' : 'Idle'}
+              icon={Activity}
+              color="bg-accent-amber/10 text-accent-amber"
+              sublabel={data?.activeSchedules ? `${data.activeSchedules} active` : 'No active schedules'}
+              delay="animate-delay-400"
+              sparklinePath="M 0 15 L 20 15 L 30 5 L 40 25 L 50 15 L 100 15"
+              colorName="text-accent-amber"
+            />
+          </>
+        )}
       </div>
 
-      {/* Content Grid — Topics + Schedules side by side on desktop, stacked on mobile */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
-        {/* Recent Topics */}
-        <div className="animate-slide-up opacity-0 animate-delay-400" style={{ animationFillMode: 'forwards' }}>
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-xs sm:text-sm font-semibold text-text-secondary">Your Topics</h2>
-            <Link
-              to="/dashboard/topics"
-              className="text-[11px] sm:text-xs text-accent-blue-bright hover:text-accent-blue transition-colors flex items-center gap-1"
-            >
-              Manage <ArrowUpRight className="w-3 h-3" />
-            </Link>
+      {/* Content Grid — Topics + Schedules (V1 only) */}
+      {!IS_V2 && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
+          {/* Recent Topics */}
+          <div className="animate-slide-up opacity-0 animate-delay-400" style={{ animationFillMode: 'forwards' }}>
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-xs sm:text-sm font-semibold text-text-secondary">Your Topics</h2>
+              <Link
+                to="/dashboard/topics"
+                className="text-[11px] sm:text-xs text-accent-blue-bright hover:text-accent-blue transition-colors flex items-center gap-1"
+              >
+                Manage <ArrowUpRight className="w-3 h-3" />
+              </Link>
+            </div>
+
+            {data && data.topics.length > 0 ? (
+              <div className="grid gap-2">
+                {data.topics.slice(0, 5).map((topic, i) => (
+                  <TopicChip key={topic.id} topic={topic} colorClass={topicColors[i % topicColors.length]} />
+                ))}
+                {data.topics.length > 5 && (
+                  <Link
+                    to="/dashboard/topics"
+                    className="text-center text-[11px] text-text-muted hover:text-text-secondary py-2 transition-colors"
+                  >
+                    +{data.topics.length - 5} more topics
+                  </Link>
+                )}
+              </div>
+            ) : (
+              <div className="bg-bg-surface border border-border-subtle rounded-xl p-6 sm:p-8 text-center">
+                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-bg-overlay border border-border-subtle flex items-center justify-center mx-auto mb-3">
+                  <Hash className="w-4 h-4 sm:w-5 sm:h-5 text-text-muted" />
+                </div>
+                <p className="text-xs font-medium text-text-secondary mb-1">No topics yet</p>
+                <p className="text-[11px] text-text-muted">Add topics to start generating content.</p>
+              </div>
+            )}
           </div>
 
-          {data && data.topics.length > 0 ? (
-            <div className="grid gap-2">
-              {data.topics.slice(0, 5).map((topic, i) => (
-                <TopicChip key={topic.id} topic={topic} colorClass={topicColors[i % topicColors.length]} />
-              ))}
-              {data.topics.length > 5 && (
-                <Link
-                  to="/dashboard/topics"
-                  className="text-center text-[11px] text-text-muted hover:text-text-secondary py-2 transition-colors"
-                >
-                  +{data.topics.length - 5} more topics
-                </Link>
-              )}
+          {/* Active Schedules */}
+          <div className="animate-slide-up opacity-0 animate-delay-400" style={{ animationFillMode: 'forwards' }}>
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-xs sm:text-sm font-semibold text-text-secondary">Schedules</h2>
+              <Link
+                to="/dashboard/scheduler"
+                className="text-[11px] sm:text-xs text-accent-blue-bright hover:text-accent-blue transition-colors flex items-center gap-1"
+              >
+                Manage <ArrowUpRight className="w-3 h-3" />
+              </Link>
             </div>
-          ) : (
-            <div className="bg-bg-surface border border-border-subtle rounded-xl p-6 sm:p-8 text-center">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-bg-overlay border border-border-subtle flex items-center justify-center mx-auto mb-3">
-                <Hash className="w-4 h-4 sm:w-5 sm:h-5 text-text-muted" />
-              </div>
-              <p className="text-xs font-medium text-text-secondary mb-1">No topics yet</p>
-              <p className="text-[11px] text-text-muted">Add topics to start generating content.</p>
-            </div>
-          )}
-        </div>
 
-        {/* Active Schedules */}
-        <div className="animate-slide-up opacity-0 animate-delay-400" style={{ animationFillMode: 'forwards' }}>
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-xs sm:text-sm font-semibold text-text-secondary">Schedules</h2>
-            <Link
-              to="/dashboard/scheduler"
-              className="text-[11px] sm:text-xs text-accent-blue-bright hover:text-accent-blue transition-colors flex items-center gap-1"
-            >
-              Manage <ArrowUpRight className="w-3 h-3" />
-            </Link>
+            {data && data.schedules.length > 0 ? (
+              <div className="grid gap-2">
+                {data.schedules.slice(0, 5).map((schedule) => (
+                  <SchedulePreviewCard key={schedule.id} schedule={schedule} />
+                ))}
+                {data.schedules.length > 5 && (
+                  <Link
+                    to="/dashboard/scheduler"
+                    className="text-center text-[11px] text-text-muted hover:text-text-secondary py-2 transition-colors"
+                  >
+                    +{data.schedules.length - 5} more schedules
+                  </Link>
+                )}
+              </div>
+            ) : (
+              <div className="bg-bg-surface border border-border-subtle rounded-xl p-6 sm:p-8 text-center">
+                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-bg-overlay border border-border-subtle flex items-center justify-center mx-auto mb-3">
+                  <CalendarClock className="w-4 h-4 sm:w-5 sm:h-5 text-text-muted" />
+                </div>
+                <p className="text-xs font-medium text-text-secondary mb-1">No schedules yet</p>
+                <p className="text-[11px] text-text-muted">Create a schedule to automate posting.</p>
+              </div>
+            )}
           </div>
-
-          {data && data.schedules.length > 0 ? (
-            <div className="grid gap-2">
-              {data.schedules.slice(0, 5).map((schedule) => (
-                <SchedulePreviewCard key={schedule.id} schedule={schedule} />
-              ))}
-              {data.schedules.length > 5 && (
-                <Link
-                  to="/dashboard/scheduler"
-                  className="text-center text-[11px] text-text-muted hover:text-text-secondary py-2 transition-colors"
-                >
-                  +{data.schedules.length - 5} more schedules
-                </Link>
-              )}
-            </div>
-          ) : (
-            <div className="bg-bg-surface border border-border-subtle rounded-xl p-6 sm:p-8 text-center">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-bg-overlay border border-border-subtle flex items-center justify-center mx-auto mb-3">
-                <CalendarClock className="w-4 h-4 sm:w-5 sm:h-5 text-text-muted" />
-              </div>
-              <p className="text-xs font-medium text-text-secondary mb-1">No schedules yet</p>
-              <p className="text-[11px] text-text-muted">Create a schedule to automate posting.</p>
-            </div>
-          )}
         </div>
-      </div>
+      )}
 
       {/* New Activity & Health Row */}
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 sm:gap-5">
@@ -637,236 +705,199 @@ export function DashboardPage() {
                 </div>
               </div>
 
-              {/* Automation Cron Status */}
-              <div className="flex items-center justify-between gap-3 p-3 bg-bg-base/40 border border-border-subtle rounded-xl hover:border-border-default transition-all group">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-purple-500/10 border border-purple-500/20 flex items-center justify-center shrink-0">
-                    <Activity className="w-4 h-4 text-purple-400" />
+              {/* Automation Cron Status / Auto-Publish Status (V2) */}
+              {IS_V2 ? (
+                <div className="flex items-center justify-between gap-3 p-3 bg-bg-base/40 border border-border-subtle rounded-xl hover:border-border-default transition-all group">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-purple-500/10 border border-purple-500/20 flex items-center justify-center shrink-0">
+                      <Activity className="w-4 h-4 text-purple-400" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold text-text-primary">Auto-Publish Status</p>
+                      <p className="text-[10px] text-text-muted">Review window active</p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-xs font-semibold text-text-primary">Scheduler Engine</p>
-                    <p className="text-[10px] text-text-muted">Cron posting queue</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  {data?.activeSchedules && data.activeSchedules > 0 ? (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium border bg-accent-emerald/10 text-accent-emerald border-accent-emerald/20">
-                      <span className="w-1.5 h-1.5 rounded-full bg-accent-emerald animate-pulse" />
-                      Active ({data.activeSchedules} active)
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium border bg-accent-blue/10 text-accent-blue-bright border-accent-blue/20">
+                      Active
                     </span>
-                  ) : (
-                    <Link
-                      to="/dashboard/scheduler"
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium border bg-bg-overlay text-text-muted border-border-subtle hover:bg-bg-elevated transition-colors"
-                    >
-                      <Clock className="w-2.5 h-2.5" />
-                      Idle
-                    </Link>
-                  )}
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <div className="flex items-center justify-between gap-3 p-3 bg-bg-base/40 border border-border-subtle rounded-xl hover:border-border-default transition-all group">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-purple-500/10 border border-purple-500/20 flex items-center justify-center shrink-0">
+                      <Activity className="w-4 h-4 text-purple-400" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold text-text-primary">Scheduler Engine</p>
+                      <p className="text-[10px] text-text-muted">Cron posting queue</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {data?.activeSchedules && data.activeSchedules > 0 ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium border bg-accent-emerald/10 text-accent-emerald border-accent-emerald/20">
+                        <span className="w-1.5 h-1.5 rounded-full bg-accent-emerald animate-pulse" />
+                        Active ({data.activeSchedules} active)
+                      </span>
+                    ) : (
+                      <Link
+                        to="/dashboard/scheduler"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium border bg-bg-overlay text-text-muted border-border-subtle hover:bg-bg-elevated transition-colors"
+                      >
+                        <Clock className="w-2.5 h-2.5" />
+                        Idle
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
-          {/* Upcoming Queue & Scheduler Countdown */}
-          {(() => {
-            const activeSchedules = data?.schedules.filter(s => s.isActive) || [];
-            if (activeSchedules.length === 0) return null;
-
-            const upcomingEvents = activeSchedules.map(s => {
-              const nextRun = getNextRunTime(s);
-              return {
-                schedule: s,
-                nextRun,
-              };
-            }).sort((a, b) => a.nextRun.getTime() - b.nextRun.getTime());
-
-            return (
-              <div className="bg-bg-surface border border-border-subtle rounded-xl p-4 sm:p-5 space-y-3 animate-slide-up opacity-0" style={{ animationDelay: '495ms', animationFillMode: 'forwards' }}>
-                <div className="flex items-center justify-between">
-                  <h2 className="text-xs sm:text-sm font-semibold text-text-secondary">Next Scheduled Generations</h2>
-                  <span className="text-[10px] font-mono text-accent-cyan bg-accent-cyan/10 border border-accent-cyan/20 px-2 py-0.5 rounded-full uppercase">
-                    Queue Active
-                  </span>
-                </div>
-
-                <div className="space-y-2.5">
-                  {upcomingEvents.slice(0, 2).map((event) => {
-                    const timeStr = `${String(event.schedule.hour).padStart(2, '0')}:${String(event.schedule.minute).padStart(2, '0')}`;
-                    return (
-                      <div key={event.schedule.id} className="flex items-center justify-between gap-3 p-3 bg-bg-base/40 border border-border-subtle rounded-xl hover:border-border-default transition-all group animate-fade-in">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-8 h-8 rounded-lg bg-accent-cyan/10 border border-accent-cyan/20 flex items-center justify-center shrink-0">
-                            <CalendarClock className="w-4 h-4 text-accent-cyan" />
-                          </div>
-                          <div className="min-w-0">
-                            <p className="text-xs font-semibold text-text-primary truncate">{event.schedule.topicName}</p>
-                            <p className="text-[10px] text-text-muted mt-0.5">
-                              {event.nextRun.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} at {timeStr}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="shrink-0 text-right">
-                          <span className="text-[11px] font-mono font-medium text-accent-blue-bright">
-                            {formatRemainingTime(event.nextRun)}
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })()}
-        </div>
-      </div>
-
-      {/* V2 Performance Analytics Chart & Stats */}
-      <div className="bg-bg-surface border border-border-subtle rounded-2xl p-4 sm:p-5 space-y-6 animate-slide-up opacity-0" style={{ animationDelay: '450ms', animationFillMode: 'forwards' }}>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border-subtle/50 pb-4">
-          <div>
-            <h3 className="text-sm font-semibold text-text-primary flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-accent-cyan animate-pulse" />
-              Post Performance Analytics (V2)
-            </h3>
-            <p className="text-[11px] text-text-muted mt-0.5">Aggregate views, reach trends, and click-through performance</p>
-          </div>
-          <div className="flex items-center gap-1.5 p-1 bg-bg-elevated border border-border-subtle rounded-lg text-[10px] text-text-muted self-start sm:self-auto select-none">
-            <span className="px-2 py-0.5 rounded bg-accent-blue/15 border border-accent-blue/20 text-accent-blue-bright font-bold">7D</span>
-            <span className="px-2 py-0.5 rounded hover:text-text-primary cursor-pointer">30D</span>
-            <span className="px-2 py-0.5 rounded hover:text-text-primary cursor-pointer">All Time</span>
-          </div>
-        </div>
-
-        {/* Analytics mini cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {[
-            { label: 'Total Impressions', value: '18,420', change: '+14.2%', icon: <Eye className="w-3.5 h-3.5 text-accent-blue-bright" /> },
-            { label: 'Total Reactions', value: '942', change: '+8.6%', icon: <ThumbsUp className="w-3.5 h-3.5 text-accent-emerald" /> },
-            { label: 'Comments / Replies', value: '148', change: '+22.4%', icon: <MessageSquare className="w-3.5 h-3.5 text-purple-400" /> },
-            { label: 'Avg Engagement Rate', value: '5.9%', change: '+3.1%', icon: <TrendingUp className="w-3.5 h-3.5 text-accent-cyan" /> },
-          ].map((stat, i) => (
-            <div key={i} className="bg-bg-elevated/40 border border-border-subtle/55 rounded-xl p-3 space-y-1">
+          {/* Upcoming Queue & Scheduler Countdown (V1) or AI Writing Style (V2) */}
+          {IS_V2 ? (
+            <div className="bg-bg-surface border border-border-subtle rounded-xl p-4 sm:p-5 space-y-3 animate-slide-up opacity-0" style={{ animationDelay: '495ms', animationFillMode: 'forwards' }}>
               <div className="flex items-center justify-between">
-                <span className="text-[10px] text-text-muted uppercase font-bold tracking-wider">{stat.label}</span>
-                {stat.icon}
+                <h2 className="text-xs sm:text-sm font-semibold text-text-secondary">AI Writing Style</h2>
+                <Link
+                  to="/dashboard/settings"
+                  className="text-[10px] text-accent-blue-bright hover:underline"
+                >
+                  Edit Style
+                </Link>
               </div>
-              <div className="flex items-baseline gap-2 pt-1">
-                <span className="text-base font-bold text-text-primary font-mono">{stat.value}</span>
-                <span className="text-[9px] font-semibold text-accent-emerald">{stat.change}</span>
-              </div>
-            </div>
-          ))}
-        </div>
 
-        {/* SVG Area Chart */}
-        <div className="bg-bg-elevated/20 border border-border-subtle/40 rounded-2xl p-4">
-          <div className="flex items-center justify-between mb-3 text-[10px] text-text-dim uppercase font-bold tracking-wider">
-            <span>Impressions Trend</span>
-            <span className="text-accent-blue-bright font-mono">Mon - Sun</span>
-          </div>
-          <div className="relative h-44 w-full">
-            <svg className="w-full h-full" viewBox="0 0 500 150" preserveAspectRatio="none">
-              <defs>
-                <linearGradient id="chartGlow" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.45" />
-                  <stop offset="100%" stopColor="#06b6d4" stopOpacity="0.00" />
-                </linearGradient>
-              </defs>
-              <line x1="0" y1="30" x2="500" y2="30" stroke="#1e2d3d" strokeWidth="0.5" strokeDasharray="3 3" />
-              <line x1="0" y1="75" x2="500" y2="75" stroke="#1e2d3d" strokeWidth="0.5" strokeDasharray="3 3" />
-              <line x1="0" y1="120" x2="500" y2="120" stroke="#1e2d3d" strokeWidth="0.5" strokeDasharray="3 3" />
-              
-              <path
-                d="M 0 130 Q 80 90, 166 110 T 332 50 T 500 20 L 500 150 L 0 150 Z"
-                fill="url(#chartGlow)"
-              />
-              <path
-                d="M 0 130 Q 80 90, 166 110 T 332 50 T 500 20"
-                fill="none"
-                stroke="#3b82f6"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-              />
-              <circle cx="332" cy="50" r="5" fill="#06b6d4" stroke="#080c12" strokeWidth="2" />
-            </svg>
-            <div className="absolute top-6 left-[62%] -translate-x-1/2 bg-bg-surface border border-border-default px-2 py-1 rounded-lg shadow-xl text-[9px] font-mono text-text-primary z-10 pointer-events-none">
-              <span className="text-text-muted">Fri:</span> 2,940 views
-            </div>
-          </div>
-          <div className="flex justify-between text-[9px] font-mono text-text-dim mt-2 px-1">
-            <span>Mon</span>
-            <span>Tue</span>
-            <span>Wed</span>
-            <span>Thu</span>
-            <span>Fri</span>
-            <span>Sat</span>
-            <span>Sun</span>
-          </div>
-        </div>
-
-        {/* Top Performing Posts */}
-        <div className="space-y-2.5">
-          <div className="text-[10px] text-text-muted uppercase font-bold tracking-wider px-1">Top Performing Posts (V2)</div>
-          <div className="border border-border-subtle rounded-xl overflow-hidden divide-y divide-border-subtle/50">
-            {[
-              { text: "💡 Why learning TypeScript generics will pay off in 2026...", topic: "Dev Tips", views: "4.1K", eng: "6.8%" },
-              { text: "🚀 AI agents are changing developer workflows. Here's how to adapt...", topic: "AI & Tech", views: "3.8K", eng: "6.2%" },
-              { text: "🔥 Building in public is the best networking hack ever...", topic: "Growth", views: "2.4K", eng: "4.9%" },
-            ].map((p, idx) => (
-              <div key={idx} className="flex items-center justify-between p-3 hover:bg-bg-elevated/40 transition-colors gap-3">
-                <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-medium text-text-primary truncate">{p.text}</p>
-                  <div className="flex items-center gap-2 mt-0.5">
-                    <span className="text-[9px] text-accent-blue-bright bg-accent-blue/10 px-1.5 py-0.2 rounded font-semibold">{p.topic}</span>
-                    <span className="text-[9px] text-text-dim">Published</span>
-                  </div>
+              <div className="p-3 bg-bg-base/40 border border-border-subtle rounded-xl space-y-2">
+                <div className="flex justify-between text-[11px]">
+                  <span className="text-text-muted">Tone:</span>
+                  <span className="font-semibold text-text-primary">Personalized</span>
                 </div>
-                <div className="flex items-center gap-4 shrink-0 text-right font-mono text-[10px]">
-                  <div>
-                    <p className="text-text-secondary font-bold">{p.views}</p>
-                    <p className="text-[8px] text-text-dim">Views</p>
-                  </div>
-                  <div>
-                    <p className="text-accent-cyan font-bold">{p.eng}</p>
-                    <p className="text-[8px] text-text-dim">Eng.</p>
-                  </div>
+                <div className="flex justify-between text-[11px]">
+                  <span className="text-text-muted">Formatting:</span>
+                  <span className="font-semibold text-text-primary">Emojis &amp; Hashtags Enabled</span>
                 </div>
               </div>
-            ))}
-          </div>
+            </div>
+          ) : (
+            (() => {
+              const activeSchedules = data?.schedules.filter(s => s.isActive) || [];
+              if (activeSchedules.length === 0) return null;
+
+              const upcomingEvents = activeSchedules.map(s => {
+                const nextRun = getNextRunTime(s);
+                return {
+                  schedule: s,
+                  nextRun,
+                };
+              }).sort((a, b) => a.nextRun.getTime() - b.nextRun.getTime());
+
+              return (
+                <div className="bg-bg-surface border border-border-subtle rounded-xl p-4 sm:p-5 space-y-3 animate-slide-up opacity-0" style={{ animationDelay: '495ms', animationFillMode: 'forwards' }}>
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-xs sm:text-sm font-semibold text-text-secondary">Next Scheduled Generations</h2>
+                    <span className="text-[10px] font-mono text-accent-cyan bg-accent-cyan/10 border border-accent-cyan/20 px-2 py-0.5 rounded-full uppercase">
+                      Queue Active
+                    </span>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    {upcomingEvents.slice(0, 2).map((event) => {
+                      const timeStr = `${String(event.schedule.hour).padStart(2, '0')}:${String(event.schedule.minute).padStart(2, '0')}`;
+                      return (
+                        <div key={event.schedule.id} className="flex items-center justify-between gap-3 p-3 bg-bg-base/40 border border-border-subtle rounded-xl hover:border-border-default transition-all group animate-fade-in">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-8 h-8 rounded-lg bg-accent-cyan/10 border border-accent-cyan/20 flex items-center justify-center shrink-0">
+                              <CalendarClock className="w-4 h-4 text-accent-cyan" />
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-xs font-semibold text-text-primary truncate">{event.schedule.topicName}</p>
+                              <p className="text-[10px] text-text-muted mt-0.5">
+                                {event.nextRun.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} at {timeStr}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="shrink-0 text-right">
+                            <span className="text-[11px] font-mono font-medium text-accent-blue-bright">
+                              {formatRemainingTime(event.nextRun)}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()
+          )}
         </div>
       </div>
+
+
 
       {/* Quick actions */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 animate-slide-up opacity-0" style={{ animationDelay: '500ms', animationFillMode: 'forwards' }}>
-        <Link
-          to="/dashboard/topics"
-          className="group flex items-center gap-3 sm:gap-4 p-3 sm:p-4 bg-bg-surface border border-border-subtle rounded-xl hover:border-accent-blue/30 hover:bg-bg-elevated transition-all duration-200"
-        >
-          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-accent-blue/10 border border-accent-blue/20 flex items-center justify-center group-hover:border-accent-blue/40 transition-colors shrink-0">
-            <Hash className="w-4 h-4 sm:w-5 sm:h-5 text-accent-blue-bright" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-xs sm:text-sm font-medium text-text-primary">Manage Topics</p>
-            <p className="text-[10px] sm:text-xs text-text-muted">Add content categories</p>
-          </div>
-          <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-text-dim group-hover:text-accent-blue-bright transition-colors shrink-0" />
-        </Link>
+        {IS_V2 ? (
+          <>
+            <Link
+              to="/dashboard/settings"
+              className="group flex items-center gap-3 sm:gap-4 p-3 sm:p-4 bg-bg-surface border border-border-subtle rounded-xl hover:border-accent-emerald/30 hover:bg-bg-elevated transition-all duration-200"
+            >
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-accent-emerald/10 border border-accent-emerald/20 flex items-center justify-center group-hover:border-accent-emerald/40 transition-colors shrink-0">
+                <Settings className="w-4 h-4 sm:w-5 sm:h-5 text-accent-emerald" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs sm:text-sm font-medium text-text-primary">Configure Preferences</p>
+                <p className="text-[10px] sm:text-xs text-text-muted">Auto publish &amp; reviews</p>
+              </div>
+              <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-text-dim group-hover:text-accent-emerald transition-colors shrink-0" />
+            </Link>
 
-        <Link
-          to="/dashboard/scheduler"
-          className="group flex items-center gap-3 sm:gap-4 p-3 sm:p-4 bg-bg-surface border border-border-subtle rounded-xl hover:border-accent-emerald/30 hover:bg-bg-elevated transition-all duration-200"
-        >
-          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-accent-emerald/10 border border-accent-emerald/20 flex items-center justify-center group-hover:border-accent-emerald/40 transition-colors shrink-0">
-            <CalendarClock className="w-4 h-4 sm:w-5 sm:h-5 text-accent-emerald" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-xs sm:text-sm font-medium text-text-primary">Scheduler</p>
-            <p className="text-[10px] sm:text-xs text-text-muted">Automate post timing</p>
-          </div>
-          <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-text-dim group-hover:text-accent-emerald transition-colors shrink-0" />
-        </Link>
+            <Link
+              to="/dashboard/settings"
+              className="group flex items-center gap-3 sm:gap-4 p-3 sm:p-4 bg-bg-surface border border-border-subtle rounded-xl hover:border-accent-blue/30 hover:bg-bg-elevated transition-all duration-200"
+            >
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-accent-blue/10 border border-accent-blue/20 flex items-center justify-center group-hover:border-accent-blue/40 transition-colors shrink-0">
+                <Linkedin className="w-4 h-4 sm:w-5 sm:h-5 text-accent-blue-bright" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs sm:text-sm font-medium text-text-primary">LinkedIn Connect</p>
+                <p className="text-[10px] sm:text-xs text-text-muted">Link LinkedIn profile</p>
+              </div>
+              <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-text-dim group-hover:text-accent-blue-bright transition-colors shrink-0" />
+            </Link>
+          </>
+        ) : (
+          <>
+            <Link
+              to="/dashboard/topics"
+              className="group flex items-center gap-3 sm:gap-4 p-3 sm:p-4 bg-bg-surface border border-border-subtle rounded-xl hover:border-accent-blue/30 hover:bg-bg-elevated transition-all duration-200"
+            >
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-accent-blue/10 border border-accent-blue/20 flex items-center justify-center group-hover:border-accent-blue/40 transition-colors shrink-0">
+                <Hash className="w-4 h-4 sm:w-5 sm:h-5 text-accent-blue-bright" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs sm:text-sm font-medium text-text-primary">Manage Topics</p>
+                <p className="text-[10px] sm:text-xs text-text-muted">Add content categories</p>
+              </div>
+              <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-text-dim group-hover:text-accent-blue-bright transition-colors shrink-0" />
+            </Link>
+
+            <Link
+              to="/dashboard/scheduler"
+              className="group flex items-center gap-3 sm:gap-4 p-3 sm:p-4 bg-bg-surface border border-border-subtle rounded-xl hover:border-accent-emerald/30 hover:bg-bg-elevated transition-all duration-200"
+            >
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-accent-emerald/10 border border-accent-emerald/20 flex items-center justify-center group-hover:border-accent-emerald/40 transition-colors shrink-0">
+                <CalendarClock className="w-4 h-4 sm:w-5 sm:h-5 text-accent-emerald" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs sm:text-sm font-medium text-text-primary">Scheduler</p>
+                <p className="text-[10px] sm:text-xs text-text-muted">Automate post timing</p>
+              </div>
+              <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-text-dim group-hover:text-accent-emerald transition-colors shrink-0" />
+            </Link>
+          </>
+        )}
 
         <Link
           to="/dashboard/keys"

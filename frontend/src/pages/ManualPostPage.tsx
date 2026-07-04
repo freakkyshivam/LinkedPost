@@ -227,13 +227,15 @@ function SuccessBanner({ onClose }: { onClose: () => void }) {
   );
 }
 
-/* ─── Main Page ─── */
+/* ─── Main Page V2 ─── */
 const MAX_CHARS = 3000;
 type ViewMode = 'compose' | 'preview';
 
 export function ManualPostPage() {
   const { user } = useAuth();
   const { toast } = useToast();
+
+  const IS_V2 = true;
 
   const [content, setContent] = useState('');
   const [selectedTopic, setSelectedTopic] = useState<Topic | null>(null);
@@ -250,6 +252,9 @@ export function ManualPostPage() {
   // V2 AI Polish
   const [isPolishing, setIsPolishing] = useState(false);
   const [showPolishMenu, setShowPolishMenu] = useState(false);
+
+  // Custom dialogs
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -290,6 +295,7 @@ export function ManualPostPage() {
     } finally {
       setIsPolishing(false);
     }
+
   };
 
   /* Auto-grow textarea */
@@ -302,10 +308,14 @@ export function ManualPostPage() {
 
   /* Load topics */
   useEffect(() => {
-    topicService.getTopics()
-      .then((data: any) => setTopics(data?.data ?? data ?? []))
-      .catch(() => setTopics([]))
-      .finally(() => setTopicsLoading(false));
+    if (!IS_V2) {
+      topicService.getTopics()
+        .then((data: any) => setTopics(data?.data ?? data ?? []))
+        .catch(() => setTopics([]))
+        .finally(() => setTopicsLoading(false));
+    } else {
+      setTopicsLoading(false);
+    }
   }, []);
 
   const charCount = content.length;
@@ -322,7 +332,15 @@ export function ManualPostPage() {
 
   /* Reset */
   const handleReset = () => {
-    if (content && !window.confirm('Clear this post?')) return;
+    if (content) {
+      setShowResetConfirm(true);
+    } else {
+      handleConfirmReset();
+    }
+  };
+
+  const handleConfirmReset = () => {
+    setShowResetConfirm(false);
     setContent('');
     setSelectedTopic(null);
     setSuccessVisible(false);
@@ -330,14 +348,14 @@ export function ManualPostPage() {
 
   /* AI Generate */
   const handleGenerate = async () => {
-    if (!selectedTopic) {
+    if (!IS_V2 && !selectedTopic) {
       toast('Please select a topic first to generate content', 'error');
       return;
     }
     setIsGenerating(true);
     setContent('');
     try {
-      const generated = await postService.generatePost(selectedTopic.id);
+      const generated = await postService.generatePost(IS_V2 ? undefined : selectedTopic?.id);
       if (!generated) throw new Error('Empty response from AI');
 
       // Typewriter effect
@@ -364,7 +382,7 @@ export function ManualPostPage() {
     if (!canSubmit) return;
     setIsSaving(true);
     try {
-      await postService.createManualPost({ content, topicId: selectedTopic?.id });
+      await postService.createManualPost({ content, topicId: IS_V2 ? undefined : selectedTopic?.id });
       toast('Post saved as draft ✓', 'success');
       setContent('');
       setSelectedTopic(null);
@@ -380,7 +398,7 @@ export function ManualPostPage() {
     if (!canSubmit) return;
     setIsPublishing(true);
     try {
-      const post = await postService.createManualPost({ content, topicId: selectedTopic?.id });
+      const post = await postService.createManualPost({ content, topicId: IS_V2 ? undefined : selectedTopic?.id });
       await postService.publishPost(post.id);
       setSuccessVisible(true);
       setContent('');
@@ -445,15 +463,22 @@ export function ManualPostPage() {
               {/* Toolbar */}
               <div className="flex items-center justify-between px-4 py-3 border-b border-border-subtle gap-3 flex-wrap">
                 <div className="flex items-center gap-2">
-                  {topicsLoading ? (
-                    <div className="h-9 w-32 bg-bg-overlay rounded-xl animate-pulse" />
+                  {IS_V2 ? (
+                    <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-purple-500/25 bg-purple-500/5 text-purple-300 text-xs font-semibold select-none">
+                      <Sparkles className="w-3.5 h-3.5 text-purple-400 animate-pulse" />
+                      <span>Persona: {(user?.is_user_persona as any)?.role || (user?.is_user_profile as any)?.role || 'Developer'}</span>
+                    </div>
                   ) : (
-                    <TopicDropdown
-                      topics={topics}
-                      selected={selectedTopic}
-                      onSelect={setSelectedTopic}
-                      disabled={isProcessing}
-                    />
+                    topicsLoading ? (
+                      <div className="h-9 w-32 bg-bg-overlay rounded-xl animate-pulse" />
+                    ) : (
+                      <TopicDropdown
+                        topics={topics}
+                        selected={selectedTopic}
+                        onSelect={setSelectedTopic}
+                        disabled={isProcessing}
+                      />
+                    )
                   )}
                 </div>
 
@@ -461,11 +486,11 @@ export function ManualPostPage() {
                   {/* ── AI Generate button ── */}
                   <button
                     onClick={handleGenerate}
-                    disabled={isProcessing || !selectedTopic}
-                    title={!selectedTopic ? 'Select a topic first' : 'Generate with AI'}
+                    disabled={isProcessing || (!IS_V2 && !selectedTopic)}
+                    title={!IS_V2 && !selectedTopic ? 'Select a topic first' : 'Generate with AI'}
                     className={cn(
                       'flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-medium border transition-all duration-200 relative overflow-hidden',
-                      selectedTopic && !isProcessing
+                      (IS_V2 || selectedTopic) && !isProcessing
                         ? 'bg-gradient-to-r from-purple-600/20 to-accent-cyan/10 border-purple-500/30 text-purple-300 hover:from-purple-600/30 hover:to-accent-cyan/20 hover:border-purple-400/40'
                         : 'bg-bg-overlay border-border-subtle text-text-dim cursor-not-allowed opacity-50'
                     )}
@@ -482,7 +507,7 @@ export function ManualPostPage() {
                       </>
                     )}
                     {/* Animated glow when active */}
-                    {selectedTopic && !isProcessing && (
+                    {(IS_V2 || selectedTopic) && !isProcessing && (
                       <span className="absolute inset-0 rounded-lg bg-gradient-to-r from-purple-500/0 via-purple-400/10 to-accent-cyan/0 opacity-0 hover:opacity-100 transition-opacity pointer-events-none" />
                     )}
                   </button>
@@ -577,7 +602,7 @@ export function ManualPostPage() {
                     onChange={(e) => setContent(e.target.value)}
                     disabled={isProcessing}
                     placeholder={
-                      `What do you want to share with your LinkedIn network?\n\nTips:\n• Start with a strong hook\n• Use line breaks for readability\n• Add relevant hashtags at the end\n\nOr select a topic above and click "Generate with AI" ✨`
+                      `What do you want to share with your LinkedIn network?\n\nTips:\n• Start with a strong hook\n• Use line breaks for readability\n• Add relevant hashtags at the end\n\nOr click "Generate with AI" ✨`
                     }
                     className={cn(
                       'w-full resize-none bg-transparent px-5 pt-5 pb-4 text-sm text-text-primary placeholder:text-text-dim leading-relaxed focus:outline-none font-sans min-h-[220px] disabled:opacity-70',
@@ -587,11 +612,10 @@ export function ManualPostPage() {
                 )}
               </div>
 
-
               {/* Footer */}
               <div className="flex items-center justify-between px-4 py-3 border-t border-border-subtle">
                 <div className="flex items-center gap-3">
-                  {selectedTopic && (
+                  {!IS_V2 && selectedTopic && (
                     <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-accent-blue/10 border border-accent-blue/20 text-[10px] text-accent-blue-bright font-medium">
                       <Hash className="w-2.5 h-2.5" />
                       {selectedTopic.topic_name}
@@ -658,59 +682,6 @@ export function ManualPostPage() {
               <LinkedInPreview content={content} user={user} />
             </div>
           )}
-
-          {/* AI tip card */}
-          <div className="bg-gradient-to-br from-purple-600/10 to-accent-cyan/5 border border-purple-500/20 rounded-2xl p-4 space-y-3">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-purple-500/20 border border-purple-500/30 flex items-center justify-center">
-                <Wand2 className="w-3.5 h-3.5 text-purple-400" />
-              </div>
-              <div>
-                <h3 className="text-xs font-semibold text-purple-300">AI Content Generation</h3>
-                <p className="text-[10px] text-text-dim">Powered by your configured AI</p>
-              </div>
-            </div>
-            <ol className="space-y-1.5">
-              {[
-                'Select a topic from the dropdown',
-                'Click "Generate with AI"',
-                'Edit the content to your liking',
-                'Publish directly to LinkedIn',
-              ].map((step, i) => (
-                <li key={step} className="flex items-start gap-2">
-                  <span className="shrink-0 w-4 h-4 rounded-full bg-purple-500/20 border border-purple-500/30 text-[9px] font-bold text-purple-400 flex items-center justify-center mt-0.5">
-                    {i + 1}
-                  </span>
-                  <span className="text-[11px] text-text-muted leading-relaxed">{step}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-
-          {/* Writing tips */}
-          <div className="bg-bg-surface border border-border-subtle rounded-2xl p-4 space-y-3">
-            <div className="flex items-center gap-2">
-              <div className="w-6 h-6 rounded-md bg-accent-amber/10 border border-accent-amber/20 flex items-center justify-center">
-                <Sparkles className="w-3 h-3 text-accent-amber" />
-              </div>
-              <h3 className="text-xs font-semibold text-text-secondary">Writing Tips</h3>
-            </div>
-            <ul className="space-y-2">
-              {[
-                { tip: 'Hook the reader in the first line', dot: 'bg-accent-blue/50' },
-                { tip: 'Keep paragraphs short (1–2 sentences)', dot: 'bg-accent-emerald/50' },
-                { tip: 'End with a question or call to action', dot: 'bg-purple-500/50' },
-                { tip: 'Use 3–5 relevant hashtags at the end', dot: 'bg-accent-cyan/50' },
-                { tip: 'Optimal length: 900–1200 characters', dot: 'bg-accent-amber/50' },
-              ].map(({ tip, dot }) => (
-                <li key={tip} className="flex items-start gap-2">
-                  <span className={`shrink-0 w-1.5 h-1.5 rounded-full ${dot} mt-1.5`} />
-                  <span className="text-[11px] text-text-muted leading-relaxed">{tip}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
           {/* Stats */}
           <div className="grid grid-cols-3 gap-2">
             {[
@@ -739,6 +710,45 @@ export function ManualPostPage() {
               </div>
             </div>
           )}
+        </div>
+      </div>
+
+      {/* ConfirmModal for Reset */}
+      <ConfirmModal
+        isOpen={showResetConfirm}
+        message="Are you sure you want to clear your drafted post content? This cannot be undone."
+        onConfirm={handleConfirmReset}
+        onCancel={() => setShowResetConfirm(false)}
+      />
+    </div>
+  );
+}
+
+function ConfirmModal({
+  isOpen,
+  message,
+  onConfirm,
+  onCancel,
+}: {
+  isOpen: boolean;
+  message: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 transition-all duration-300">
+      <div className="bg-bg-surface border border-border-default rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl animate-scale-in">
+        <h3 className="text-sm font-bold text-text-primary">Confirm Action</h3>
+        <p className="text-xs text-text-muted leading-relaxed">{message}</p>
+        <div className="flex items-center justify-end gap-2.5 pt-2">
+          <Button variant="secondary" size="sm" onClick={onCancel} className="h-8 text-xs px-3">
+            Cancel
+          </Button>
+          <Button variant="danger" size="sm" onClick={onConfirm} className="h-8 text-xs px-3">
+            Confirm
+          </Button>
         </div>
       </div>
     </div>

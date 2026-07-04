@@ -10,59 +10,73 @@ export interface CreateManualPostPayload {
 export const postService = {
   
   async getPosts(page: number, setTotalPages: (totalPages: number) => void): Promise<Post[]> {
-    const { data } = await api.get(`/api/v1/user/posts?page=${page}`);
-    const posts = data?.data || [];
-    setTotalPages(data.totalPages)
+    const { data } = await api.get(`/api/v2/posts?page=${page}`);
+    const posts = data?.result || data?.data || [];
+    
+    // Calculate total pages dynamically based on page size
+    const limit = 10;
+    const hasNext = posts.length === limit;
+    setTotalPages(hasNext ? page + 1 : page);
+
     return posts.map((p: any) => ({
       id: p.id,
-      content: p.content,
+      content: p.final_content || p.generated_content || p.content || '',
       status: p.status,
       topicId: p.topic_id,
-      topicName: p.topic_name,
+      topicName: p.topic_name || 'Personal Brand',
       createdAt: p.created_at,
-      postedAt: p.posted_at,
+      postedAt: p.published_at || p.posted_at,
+      scheduledAt: p.schedule_at || p.schedule_time,
+      images: p.images || [],
+      linkedinPostUrn: p.linkedin_post_urn,
     }));
   },
 
   async getPost(id: string): Promise<Post> {
-    const { data } = await api.get(`/api/v1/user/posts/${id}`);
-    const p = data?.data;
+    const { data } = await api.get(`/api/v2/posts/${id}`);
+    const p = data?.result || data?.data || data;
 
     return {
       id: p.id,
-      content: p.content,
+      content: p.final_content || p.generated_content || p.content || '',
       status: p.status,
       topicId: p.topic_id,
-      topicName: p.topic_name,
+      topicName: p.topic_name || 'Personal Brand',
       createdAt: p.created_at,
-      postedAt: p.posted_at,
+      postedAt: p.published_at || p.posted_at,
+      scheduledAt: p.schedule_at || p.schedule_time,
+      images: p.images || [],
+      linkedinPostUrn: p.linkedin_post_urn,
     };
   },
 
   async createManualPost(payload: CreateManualPostPayload): Promise<Post> {
-    const { data } = await api.post('/api/v1/user/posts', payload);
-    const p = data?.data ?? data;
+    const { data } = await api.post('/api/v2/posts', payload);
+    const p = data?.result || data?.data || data;
     return {
       id: p.id,
-      content: p.content,
+      content: p.final_content || p.generated_content || p.content || '',
       status: p.status,
       topicId: p.topic_id,
-      topicName: p.topic_name,
+      topicName: p.topic_name || 'Personal Brand',
       createdAt: p.created_at,
-      postedAt: p.posted_at,
+      postedAt: p.published_at || p.posted_at,
+      scheduledAt: p.schedule_at || p.schedule_time,
+      images: p.images || [],
+      linkedinPostUrn: p.linkedin_post_urn,
     };
   },
 
   async publishPost(id: string): Promise<void> {
-    await api.post(`/api/v1/user/posts/${id}/publish`);
+    await api.post(`/api/v2/posts/${id}/publish`);
   },
 
-  async generatePost(topicId: string): Promise<string> {
-    const { data } = await api.post(`/api/v1/user/posts/generate`, { topicId });
-    return data?.data?.content ?? data?.content ?? '';
+  async generatePost(topicId?: string): Promise<string> {
+    const { data } = await api.post(`/api/v2/posts/generate`, topicId ? { topicId } : {});
+    return data?.data?.final_content || data?.data?.generated_content || data?.data?.content || data?.content || '';
   },
 
   async deletePost(id: string): Promise<void> {
-    await api.delete(`/api/v1/user/posts/${id}`);
+    await api.delete(`/api/v2/posts/${id}`);
   },
 };
