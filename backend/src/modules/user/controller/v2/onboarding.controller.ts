@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { user_persona, user_preferences } from "../../../../db/index.js";
+import { user_persona, user_preferences, user_schedule } from "../../../../db/index.js";
 import db from "../../../../db/db.js";
 import { eq } from "drizzle-orm";
 import redis from "../../../../config/redis.js";
@@ -68,6 +68,11 @@ export const onboarding = async (req: Request, res: Response) => {
 
       // save user preferences with default value
       await tx.insert(user_preferences).values({
+        user_id,
+        updated_at : new Date(),
+      }).onConflictDoNothing()
+
+      await tx.insert(user_schedule).values({
         user_id,
         updated_at : new Date(),
       }).onConflictDoNothing()
