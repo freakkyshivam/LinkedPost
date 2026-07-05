@@ -13,7 +13,7 @@ import { onboarding } from "../../controller/v2/onboarding.controller.js";
 import {getUserWritingStyle,updateWritingStyle} from '../../controller/v2/writing_style.controller.js'
 
 import {getUserPreferences, updateUserPreferences} from '../../controller/v2/user_preferences.controller.js'
-import { getUserSchedule } from "../../controller/v2/schedular.controller.js";
+import { getUserSchedule, updateUserSchedule } from "../../controller/v2/schedular.controller.js";
  
 const router = express.Router();
 
@@ -36,5 +36,6 @@ router.get('/preferences', requireToken, asyncHandler(getUserPreferences))
 router.patch('/preferences', requireToken, asyncHandler(updateUserPreferences));
 
  // user schedule
- router.get('/schedule', requireToken, asyncHandler(getUserSchedule))
+ router.get('/schedule', requireToken, asyncHandler(getUserSchedule));
+ router.patch('/schedule', requireToken, asyncHandler(updateUserSchedule));
 export default router;
