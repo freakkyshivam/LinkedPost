@@ -12,6 +12,8 @@
  } from '../../template/v2/email.templates.v2.js'
 import transporter from '../../../../config/nodemailer.js';
 import { env } from '../../../../config/env.js';
+import { postFailedEmailTemplateV2 } from '../../template/v2/post_failed.template.v2.js';
+import { postSuccessEmailTemplateV2 } from '../../template/v2/post_success.template.v2.js';
 
 type metaI = {
     ip: string;
@@ -186,5 +188,39 @@ const { subject, html, text } = passwordResetOtpTemplate(name,otp);
     })
   } catch (error) {
     console.error("Disabled two FA otp email sending error ", error)
+  }
+}
+
+// 10. Post Failed
+export const sendPostFailedEmailV2 = async(name : string, email : string, content:string , attemptedAt: string)=>{
+const { subject, html, text } = postFailedEmailTemplateV2(name,content,attemptedAt)
+  try {
+   await transporter.sendMail({
+    from: `"LinkedPost" <${env.SENDER_EMAIL}>`, 
+      to : email,
+      text,
+      subject,
+      html
+    })
+  } catch (error) {
+    console.error("PostFailed email sending error ", error)
+  }
+}
+
+
+// 11 Post Success
+export const sendPostSuccessEmailV2 = async(name : string, email : string, content:string , publishedAt: string, postUrl : string)=>{
+const { subject, html, text } = postSuccessEmailTemplateV2(name,content,publishedAt, postUrl)
+
+  try {
+   await transporter.sendMail({
+    from: `"LinkedPost" <${env.SENDER_EMAIL}>`, 
+      to : email,
+      text,
+      subject,
+      html
+    })
+  } catch (error) {
+    console.error("PostFailed email sending error ", error)
   }
 }
