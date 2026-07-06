@@ -87,12 +87,11 @@ worker.on("failed", async (job, err) => {
         .where(eq(users.id, postData.user_id));
 
       if (user) {
-        emailQueueV2.add("post_success_v2", {
+        emailQueueV2.add("post_failed_v2", {
           name: user.name,
           to: user.email,
           contentPreview: postData.published_content,
-          publishedAt: new Date().toLocaleString(),
-          postUrl: `https://www.linkedin.com/feed/update/${postData.linkedin_post_urn}/`,
+          attemptedAt: new Date().toLocaleString(),
         });
       }
     }
