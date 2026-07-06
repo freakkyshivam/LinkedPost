@@ -1,13 +1,10 @@
 import type { Request, Response } from "express";
 import db from "../../../../db/db.js";
-import {
-  posts_v2,
-} from "../../../../db/index.js";
+import { posts_v2, users } from "../../../../db/index.js";
 import { and, eq, isNull } from "drizzle-orm";
- 
-import { publishToLinkedIn } from "../../../automation/service/linkedin/publish.service.js";
- 
 
+import { publishToLinkedIn } from "../../../automation/service/linkedin/publish.service.js";
+import { emailQueueV2 } from "../../../notifications/queue/v2/queue.js";
 
 export const publishPost = async (req: Request, res: Response) => {
   const user_id = req.user?.id;
@@ -15,7 +12,6 @@ export const publishPost = async (req: Request, res: Response) => {
   if (!user_id) {
     return res.status(401).json({
       success: false,
-
       msg: "Unauthorized",
     });
   }
@@ -28,12 +24,13 @@ export const publishPost = async (req: Request, res: Response) => {
       msg: "Unauthorized",
     });
   }
- 
 
   const [postData] = await db
     .select()
     .from(posts_v2)
-    .where(and(eq(posts_v2.id, postId as string), eq(posts_v2.user_id, user_id)));
+    .where(
+      and(eq(posts_v2.id, postId as string), eq(posts_v2.user_id, user_id)),
+    );
 
   if (!postData) {
     return res.status(400).json({
@@ -50,22 +47,55 @@ export const publishPost = async (req: Request, res: Response) => {
   }
 
   const content = postData.edited_content ?? postData.generated_content;
+  const [user] = await db.select().from(users).where(eq(users.id, user_id));
+  try {
+    const data = await publishToLinkedIn(user_id, content);
 
-  const data = await publishToLinkedIn(user_id, content);
+    await db.transaction(async (tx) => {
+      await db
+        .update(posts_v2)
+        .set({
+          published_content: content,
+          published_at: new Date(),
+          linkedin_post_urn: data.id,
+          status: "published",
+          updated_at: new Date(),
+        })
+        .where(eq(posts_v2.id, postId as string));
 
-  await db.update(posts_v2).set({
-    published_content: content,
-    published_at: new Date(),
-    linkedin_post_urn: data.id,
-    status:"published",
-    updated_at: new Date(),
-  }).where(eq(posts_v2.id, postId as string));
+      if (user) {
+        emailQueueV2.add("post_success_v2", {
+          name: user.name,
+          to: user.email,
+          contentPreview: postData.published_content,
+          publishedAt: new Date().toLocaleString(),
+          postUrl: `https://www.linkedin.com/feed/update/${postData.linkedin_post_urn}/`,
+        });
+      }
+    });
+  } catch {
+    await db
+      .update(posts_v2)
+      .set({
+        status: "failed",
+        updated_at: new Date(),
+      })
+      .where(
+        and(eq(posts_v2.user_id, user_id), eq(posts_v2.id, postData.id)),
+      );
 
-  const postUrl = `https://www.linkedin.com/feed/update/${data.id}`;
+    if (user) {
+      emailQueueV2.add("post_failed_v2", {
+        name: user.name,
+        to: user.email,
+        contentPreview: postData.published_content,
+        attemptedAt: new Date().toLocaleString(),
+      });
+    }
+  }
 
   return res.status(201).json({
     success: true,
     msg: "Post published on linkedin",
-    postUrl,
   });
 };
