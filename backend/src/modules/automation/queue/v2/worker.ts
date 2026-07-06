@@ -16,7 +16,6 @@ import {
 } from "../../../post/service/token.service.js";
 import { env } from "../../../../config/env.js";
 
-let postId:string;
 
 const worker = new Worker(
   "draft-generation-v2",
@@ -37,7 +36,6 @@ const worker = new Worker(
       throw new Error("INVALID_SAVED_POST_DATA");
     }
 
-    postId = savedPost.id
 
     const token = generateDraftToken();
     const hashToken = hashDraftToken(token);
@@ -81,17 +79,4 @@ worker.on("failed", async (job, err) => {
         error : ${err.message}
         `);
 
-  if (job && job.attemptsMade >= 3) {
-    await db
-      .update(posts_v2)
-      .set({
-        status: "failed",
-        updated_at: new Date(),
-      })
-      .where(and(
-        eq(posts_v2.user_id, job.data.user_id),
-        eq(posts_v2.id, postId)
-      )
-        );
-  }
 });
