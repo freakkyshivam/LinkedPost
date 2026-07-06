@@ -6,7 +6,6 @@ export const postFailedEmailTemplateV2 = (
   name: string,
   contentPreview: string,
   attemptedAt: string,
-  dashboardUrl: string
 ) => ({
   subject: "⚠️ We couldn't publish your LinkedIn post",
 
