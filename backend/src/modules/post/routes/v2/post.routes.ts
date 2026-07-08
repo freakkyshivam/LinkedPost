@@ -22,7 +22,7 @@ router.get('/', requireToken, asyncHandler(getAllPosts));
 // get post by id
 router.get('/:postId', requireToken, asyncHandler(getPostsByIdAndUserId));
 // publish post on linkedin
-router.post('/:postId', requireToken, asyncHandler(publishPost));
+router.post('/:postId/publisha', requireToken, asyncHandler(publishPost));
 // delete post from linkedin and soft delete from db
 router.delete('/:postId', requireToken, asyncHandler(deletePost))
 
