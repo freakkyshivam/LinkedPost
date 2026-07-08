@@ -38,34 +38,53 @@ export const dashboardService = {
    */
   async getDashboardData(): Promise<DashboardData & { draftPosts?: number }> {
     if (IS_V2) {
-      const [postsRes, keysRes] = await Promise.allSettled([
-        api.get("/api/v2/posts"),
-        api.get("/api/v1/user/keys"),
-      ]);
+      let allPosts: any[] = [];
+      let page = 1;
+      let hasMore = true;
+      let keysRes: any = null;
 
-      const firstPagePosts: any[] =
-        postsRes.status === "fulfilled" && Array.isArray(postsRes.value.data?.data)
-          ? postsRes.value.data.data
-          : [];
+      try {
+        // Fetch keys and page 1 of posts
+        const [postsResResult, keysResResult] = await Promise.allSettled([
+          api.get(`/api/v2/posts?page=${page}`),
+          api.get("/api/v1/user/keys"),
+        ]);
 
-      const totalPages: number =
-        postsRes.status === "fulfilled" && typeof postsRes.value.data?.totalPages === "number"
-          ? postsRes.value.data.totalPages
-          : 1;
-
-      let allPosts = [...firstPagePosts];
-
-      if (totalPages > 1) {
-        const remainingPageRequests = [];
-        for (let p = 2; p <= totalPages; p++) {
-          remainingPageRequests.push(api.get(`/api/v2/posts?page=${p}`));
+        if (keysResResult.status === "fulfilled") {
+          keysRes = keysResResult.value;
         }
-        const settledRemaining = await Promise.allSettled(remainingPageRequests);
-        settledRemaining.forEach((res) => {
-          if (res.status === "fulfilled" && Array.isArray(res.value.data?.data)) {
-            allPosts = allPosts.concat(res.value.data.data);
+
+        if (postsResResult.status === "fulfilled") {
+          const firstPagePosts = postsResResult.value.data?.result || postsResResult.value.data?.data || [];
+          allPosts = allPosts.concat(firstPagePosts);
+          if (firstPagePosts.length < 10) {
+            hasMore = false;
+          } else {
+            page++;
           }
-        });
+        } else {
+          hasMore = false;
+        }
+      } catch (err) {
+        console.error("Dashboard page 1 load error:", err);
+        hasMore = false;
+      }
+
+      // Fetch subsequent pages if page 1 had exactly 10 posts (meaning there could be more)
+      while (hasMore && page <= 5) {
+        try {
+          const res = await api.get(`/api/v2/posts?page=${page}`);
+          const pagePosts = res.data?.result || res.data?.data || [];
+          allPosts = allPosts.concat(pagePosts);
+          if (pagePosts.length < 10) {
+            hasMore = false;
+          } else {
+            page++;
+          }
+        } catch (err) {
+          console.error(`Dashboard page ${page} load error:`, err);
+          hasMore = false;
+        }
       }
 
       const recentPosts: Post[] = allPosts.slice(0, 4).map((p: any) => ({
@@ -79,8 +98,8 @@ export const dashboardService = {
       }));
 
       const apiKeys: APIKeys | null =
-        keysRes.status === "fulfilled" && keysRes.value.data?.data
-          ? keysRes.value.data.data
+        keysRes?.data?.data
+          ? keysRes.data.data
           : null;
 
       return {

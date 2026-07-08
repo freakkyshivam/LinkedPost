@@ -28,14 +28,6 @@ export const deletePost = async (req: Request, res: Response) => {
 
   await deletePostService(postId as string, user_id);
 
-  await db
-    .update(posts_v2)
-    .set({
-      status: "deleted",
-      deleted_at: new Date(),
-      updated_at: new Date(),
-    })
-    .where(eq(posts_v2.id, postId as string));
 
   return res.status(200).json({
     success: true,
