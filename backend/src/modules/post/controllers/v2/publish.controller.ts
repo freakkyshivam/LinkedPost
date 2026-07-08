@@ -64,13 +64,14 @@ export const publishPost = async (req: Request, res: Response) => {
         .where(eq(posts_v2.id, postId as string));
 
       if (user) {
-        emailQueueV2.add("post_success_v2", {
-          name: user.name,
-          to: user.email,
-          contentPreview: postData.published_content,
-          publishedAt: new Date().toLocaleString(),
-          postUrl: `https://www.linkedin.com/feed/update/${postData.linkedin_post_urn}/`,
-        });
+         emailQueueV2.add("post_success_v2",{
+          type : "post_success_v2",
+          to : user.email,
+          name : user.name,
+          contentPreview : content,
+          publishedAt : new Date().toLocaleString(),
+         postUrl: `https://www.linkedin.com/feed/update/${postData.linkedin_post_urn}/`,
+         })
       }
     });
   } catch {
@@ -86,9 +87,10 @@ export const publishPost = async (req: Request, res: Response) => {
 
     if (user) {
       emailQueueV2.add("post_failed_v2", {
+        type : "post_failed_v2",
         name: user.name,
         to: user.email,
-        contentPreview: postData.published_content,
+        contentPreview: postData.published_content!,
         attemptedAt: new Date().toLocaleString(),
       });
     }

@@ -45,9 +45,10 @@ const worker = new Worker("auto-publish-v2", async (job: Job) => {
 
   if (user) {
     emailQueueV2.add("post_success_v2", {
+      type : "post_success_v2",
       name: user.name,
       to: user.email,
-      contentPreview: postData.published_content,
+      contentPreview: content,
       publishedAt: new Date().toLocaleString(),
       postUrl: `https://www.linkedin.com/feed/update/${postData.linkedin_post_urn}/`,
     });
@@ -88,9 +89,10 @@ worker.on("failed", async (job, err) => {
 
       if (user) {
         emailQueueV2.add("post_failed_v2", {
+          type : "post_failed_v2",
           name: user.name,
           to: user.email,
-          contentPreview: postData.published_content,
+          contentPreview: postData.published_content!,
           attemptedAt: new Date().toLocaleString(),
         });
       }

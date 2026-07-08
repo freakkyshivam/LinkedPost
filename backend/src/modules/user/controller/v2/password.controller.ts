@@ -4,7 +4,7 @@ import { users, sessions } from "../../../../db/index.js";
 import { eq } from "drizzle-orm";
 import { generateOtp } from "../../../auth/utils/generate_otp.js";
 import redis from "../../../../config/redis.js";
-import { emailQueue } from "../../../notifications/queue/v1/queue.js";
+import { emailQueueV2 } from "../../../notifications/queue/v2/queue.js";
 import argon2 from "argon2";
 
 // send set new password otp
@@ -30,7 +30,7 @@ export const sendSetPasswordOtp = async (req: Request, res: Response) => {
 
   await redis.set(`password:set:${userId}`, secret, "EX", 600);
 
-  await emailQueue.add("password_set_otp", {
+  await emailQueueV2.add("password_set_otp", {
     type: "password_set_otp",
     to: user.email,
     name: user.name,
@@ -107,7 +107,7 @@ export const setPassword = async (req: Request, res: Response) => {
     .where(eq(sessions.user_id, user_id));
 
   if (currentSession) {
-    await emailQueue.add("password_update_alert", {
+    await emailQueueV2.add("password_update_alert", {
       type: "password_update_alert",
       to: user.email,
       name: user.name,
@@ -176,7 +176,7 @@ export const updatePassword = async (req: Request, res: Response) => {
   const ip = req.ip;
   const device = req.headers["user-agent"];
 
-  await emailQueue.add("password_update_alert", {
+  await emailQueueV2.add("password_update_alert", {
     type: "password_update_alert",
     to: user.email,
     name: user.name,

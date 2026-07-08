@@ -8,7 +8,7 @@ import { saveSessions } from "../../utils/auth.utils.js";
 import { generateOtp } from "../../utils/generate_otp.js";
 import { emailQueue } from "../../../notifications/queue/v1/queue.js";
 import redis from "../../../../config/redis.js";
- 
+ import { emailQueueV2 } from "../../../notifications/queue/v2/queue.js";
 
 const clientUrl = env.CLIENT_URL;
 
@@ -116,7 +116,7 @@ export const forgotPassword = async(req : Request, res : Response)=>{
   await redis.set(`password:reset:${user.id}`, secret, 'EX', 600)
   req.session.pendingUserId = user.id;
 
-  await emailQueue.add("password_reset_otp",{
+  await emailQueueV2.add("password_reset_otp",{
     type : "password_reset_otp",
     to : user.email,
     name : user.name,
@@ -182,7 +182,7 @@ export const resetPassword = async(req : Request, res : Response)=>{
     hashPassword 
   }).where(eq(users.id, userId));
 
-  await emailQueue.add('',{
+  await emailQueueV2.add('',{
     type : "password_reset_alert",
     to : user.email,
     name : user.name,

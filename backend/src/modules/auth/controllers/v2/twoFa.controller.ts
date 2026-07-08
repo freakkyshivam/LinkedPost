@@ -13,8 +13,8 @@ import {
   saveSessions,
 } from "../../utils/auth.utils.js";
 import { env } from "../../../../config/env.js";
-import { emailQueue } from "../../../notifications/queue/v1/queue.js";
-import { type EmailJobData } from "../../../notifications/queue/v1/worker.js";
+ import { emailQueueV2 } from "../../../notifications/queue/v2/queue.js";
+import { type EmailJobData } from "../../../notifications/queue/v2/worker.js";
 import { generateOtp } from "../../utils/generate_otp.js"; 
 import redis from "../../../../config/redis.js";
 import argon2 from 'argon2'
@@ -112,7 +112,7 @@ export const verifyTwoFactorSetup = async (req: Request, res: Response) => {
       userAgent : sessions.user_agent
     }).from(users).where(eq(users.id, user_id)).leftJoin(sessions, eq(sessions.user_id,user_id))
 
-   if(user){ emailQueue.add('2fa_enabled_alert',{
+   if(user){ emailQueueV2.add('2fa_enabled_alert',{
       type : "2fa_enabled_alert",
       to : user?.email,
       name : user?.name,
@@ -346,7 +346,7 @@ export const requestTwoFactorDisabledOtp = async(req : Request, res : Response)=
   const otp = generateOtp(8)
     await redis.set(`2fa:pending:${userId}`, otp, 'EX',600)
 
-       await emailQueue.add("",{
+       await emailQueueV2.add("2fa_disabled_otp",{
       type : "2fa_disabled_otp",
       to : user.email,
       name : user.email,

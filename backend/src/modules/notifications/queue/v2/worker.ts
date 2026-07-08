@@ -1,51 +1,144 @@
-import { Worker, type Job } from 'bullmq'
-import redis from '../../../../config/redis.js'
- 
-import {sendPostSuccessEmailV2, sendPostFailedEmailV2} from '../../service/v2/mail.v2.service.js'
+import { Worker, type Job } from "bullmq";
+import redis from "../../../../config/redis.js";
 
- 
+import {
+  sendPostSuccessEmailV2,
+  sendPostFailedEmailV2,
+} from "../../service/v2/mail.v2.service.js";
 
- 
-interface BaseEmailJob {
-  to: string
-  name: string,
-  type : "post_success_v2"  |  "post_failed_v2"
+import {
+  sendTwoFaEnabledAlertEmail,
+  sendTwoFaDisabledAlertEmail,
+  sendNewBackupCodesAlertEmail,
+  sendPasswordUpdatedAlertEmail,
+  sendPasswordResetAlertEmail,
+  sendDisableTwoFaOtpEmail,
+  sendNewBackupCodesOtpEmail,
+  sendPasswordResetOtpEmail,
+  sendSetPasswordOtpEmail
+} from '../../service/v2/mail.v2.service.js'
+export interface BaseEmailJob {
+  to: string;
+  name: string;
 }
 
- 
- 
-const emailWorkerV2 = new Worker(
-  'email-queue-v2',
-  async (job: Job) => {
-    const { type, to, name } = job.data
+export interface SecurityMeta {
+  ip: string;
+  device: string;
+  time: string;
+  location?: string;
+}
 
-    console.log(`📧 Sending ${type} email to ${to}`)
+export type EmailJobData =
+  // v2 post alert
+  | (BaseEmailJob & {
+      type: "post_failed_v2";
+      contentPreview: string;
+      attemptedAt: string;
+    })
+  | (BaseEmailJob & {
+      type: "post_success_v2";
+      contentPreview: string;
+      publishedAt: string;
+      postUrl: string;
+    })
+
+  // ── v2 alert jobs (no OTP, just notification + device meta) 
+  | (BaseEmailJob & { type: "2fa_enabled_alert"; meta: SecurityMeta })
+  | (BaseEmailJob & { type: "2fa_disabled_alert"; meta: SecurityMeta })
+  | (BaseEmailJob & {
+      type: "backup_code_generation_alert";
+      meta: SecurityMeta;
+    })
+  | (BaseEmailJob & { type: "password_update_alert"; meta: SecurityMeta })
+  | (BaseEmailJob & { type: "password_reset_alert"; meta: SecurityMeta })
+
+  // ── v2 OTP jobs ───────────────────────────────────────────────────────────
+  | (BaseEmailJob & { type: "password_set_otp"; otp: string })
+  | (BaseEmailJob & { type: "backup_code_generation_otp"; otp: string })
+  | (BaseEmailJob & { type: "password_reset_otp"; otp: string })
+  | (BaseEmailJob & { type: "2fa_disabled_otp"; otp: string });
+
+const emailWorkerV2 = new Worker<EmailJobData>(
+  "email-queue-v2",
+  async (job: Job<EmailJobData>) => {
+    const { type, to, name } = job.data;
+
+    console.log(`📧 Sending ${type} email to ${to}`);
 
     switch (job.data.type) {
-     
+      case "post_failed_v2":
+        await sendPostFailedEmailV2(
+          name,
+          to,
+          job.data.contentPreview,
+          job.data.attemptedAt,
+        );
+        break;
 
-      case 'post_failed_v2':
-        await sendPostFailedEmailV2(name, to, job.data.contentPreview, job.data.attemptedAt)
-        break
- 
- 
-      case 'post_success_v2':
-        await sendPostSuccessEmailV2(name, to, job.data.contentPreview, job.data.publishedAt, job.data.postUrl)
-        break
+      case "post_success_v2":
+        await sendPostSuccessEmailV2(
+          name,
+          to,
+          job.data.contentPreview,
+          job.data.publishedAt,
+          job.data.postUrl,
+        );
+        break;
 
+         // ── v2 alerts ─────────────────────────────────────────────────────────
+              case '2fa_enabled_alert':
+                await sendTwoFaEnabledAlertEmail(name, to, job.data.meta)
+                break
         
+              case '2fa_disabled_alert':
+                await sendTwoFaDisabledAlertEmail(name, to, job.data.meta)
+                break
+        
+              case 'backup_code_generation_alert':
+                await sendNewBackupCodesAlertEmail(name, to, job.data.meta)
+                break
+        
+              case 'password_update_alert':
+                await sendPasswordUpdatedAlertEmail(name, to, job.data.meta)
+                break
+        
+              case 'password_reset_alert':
+                await sendPasswordResetAlertEmail(name, to, job.data.meta)
+                break
+        
+              // ── v2 OTPs ───────────────────────────────────────────────────────────
+              case 'password_set_otp':
+                await sendSetPasswordOtpEmail(name, to, job.data.otp)
+                break
+        
+              case 'backup_code_generation_otp':
+                await sendNewBackupCodesOtpEmail(name, to, job.data.otp)
+                break
+        
+              case 'password_reset_otp':
+                await sendPasswordResetOtpEmail(name, to, job.data.otp)
+                break
+        
+              case '2fa_disabled_otp':
+                await sendDisableTwoFaOtpEmail(name, to, job.data.otp)
+                break
 
       default: {
-        throw new Error(`Unknown email type`)
+        throw new Error(`Unknown email type`);
       }
     }
 
-    console.log(`✅ ${type} email sent to ${to}`)
+    console.log(`✅ ${type} email sent to ${to}`);
   },
-  { connection: redis }
-)
+  { connection: redis },
+);
 
-emailWorkerV2.on('completed', (job) => console.log(`✅ Email job ${job.id} completed`))
-emailWorkerV2.on('failed', (job, err) => console.error(`🔴 Email job ${job?.id} failed:`, err.message))
+emailWorkerV2.on("completed", (job) =>
+  console.log(`✅ Email job ${job.id} completed`),
+);
+emailWorkerV2.on("failed", (job, err) =>
+  console.error(`🔴 Email job ${job?.id} failed:`, err.message),
+);
 
-export default emailWorkerV2
+export default emailWorkerV2;
