@@ -1,8 +1,8 @@
 import { Queue } from 'bullmq'
 import redis from '../../../../config/redis.js'
- 
+ import type { EmailJobData } from './worker.js'
 
-export const emailQueueV2 = new Queue('email-queue-v2', {
+export const emailQueueV2 = new Queue<EmailJobData>('email-queue-v2', {
   connection: redis,
   defaultJobOptions: {
     attempts: 3,
