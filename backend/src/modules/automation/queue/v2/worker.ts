@@ -8,7 +8,6 @@ import {
   users,
 } from "../../../../db/index.js";
 import { and, eq } from "drizzle-orm";
-import { emailQueue } from "../../../notifications/queue/v1/queue.js";
 import { generatePostContent } from "../../../post/service/post.service.js";
 import {
   generateDraftToken,
@@ -28,6 +27,7 @@ const worker = new Worker(
       .insert(posts_v2)
       .values({
         user_id,
+        status : "draft",
         generated_content: data.content,
       })
       .returning();
