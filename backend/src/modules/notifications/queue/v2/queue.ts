@@ -21,4 +21,4 @@ export const emailQueueV2 = new Queue<EmailJobData>('email-queue-v2', {
 })
 
 emailQueueV2.on('error', (err) => console.error('🔴 Email queue error:', err))
-console.log('✅ Email queue ready')
+console.log('✅ Email queue v2 ready')

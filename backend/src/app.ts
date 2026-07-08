@@ -14,6 +14,10 @@ import './modules/automation/queue/v1/worker.js'
 import { startSchedular } from './modules/automation/schedular/v1/schedular.service.js'
 import './modules/notifications/queue/v1/worker.js'  
 
+import "./modules/automation/queue/v2/worker.js"
+import './modules/notifications/queue/v2/worker.js'
+import './modules/post/queue/v2/worker.js'
+
 import authRouterV2 from './modules/auth/routes/v2/auth.routes.js'
 import userRouterV2 from './modules/user/routes/v2/user.routes.js'
 import postRouter from './modules/post/routes/v2/post.routes.js'
@@ -68,12 +72,6 @@ app.get('/', (req, res)=>{
 })
 
  
- 
-
-
-app.get('/test-error', (req, res, next) => {
-  next(new Error('Test error'))  // manually trigger error handler
-})
 
 app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
   console.error('─────────────────────────────────')
@@ -90,6 +88,6 @@ app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
   })
 })
  
-startSchedular();
+// startSchedular();
 
 export default app
