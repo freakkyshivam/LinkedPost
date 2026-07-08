@@ -1,28 +1,28 @@
 const STEPS = [
   {
     step: '01',
-    title: 'Connect LinkedIn',
-    description: 'Authorize LinkedPost to securely publish generated content to your profile.',
+    title: 'Connect Profile',
+    description: 'Authorize LinkedPost to securely connect and publish content to your LinkedIn profile.',
   },
   {
     step: '02',
-    title: 'Configure AI API',
-    description: 'Add your OpenAI or Gemini key to start generating high quality posts in your voice.',
+    title: 'Configure AI Key',
+    description: 'Add your Gemini, OpenAI, Claude, or Groq API key to power content generation.',
   },
   {
     step: '03',
-    title: 'Add Your Topics',
-    description: 'Provide the subjects you want to cover such as AI trends, career tips, or leadership.',
+    title: 'Career Persona',
+    description: 'Define your professional background, target audience, writing style, and goals.',
   },
   {
     step: '04',
-    title: 'Set Scheduler',
-    description: 'Choose frequency (e.g. daily, weekdays) and time for the automation to run.',
+    title: 'Set Preferences',
+    description: 'Customize auto-post generation schedules, hashtags, emojis, and manual review windows.',
   },
   {
     step: '05',
-    title: 'Sit Back & Grow',
-    description: 'Posts are generated and published smoothly. Watch your presence grow on autopilot.',
+    title: 'Review & Publish',
+    description: 'Edit drafts in your queue, polish tone instantly with AI presets, and publish live.',
   },
 ];
 

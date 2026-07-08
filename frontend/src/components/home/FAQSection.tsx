@@ -44,23 +44,23 @@ function FAQItem({ question, answer }: FAQItemProps) {
 const FAQS = [
   {
     question: 'How secure is my LinkedIn account connection?',
-    answer: 'We prioritize your security. LinkedPost uses official LinkedIn authorization flows to post on your behalf. We never see your password, and all authorization tokens are encrypted at rest using AES-256 encryption.',
+    answer: 'We prioritize your security. LinkedPost uses official LinkedIn OAuth flows to securely connect your profile. We never store your password, and access tokens are encrypted at rest using industry-standard AES-256 encryption.',
   },
   {
-    question: 'Do I need my own OpenAI or Gemini API keys?',
-    answer: 'Yes, you can easily configure your own API keys for OpenAI (GPT-4) or Google (Gemini) in your settings page. This gives you complete control over your content generation limits and cost without any markup fees.',
+    question: 'Which AI models are supported, and do I need my own keys?',
+    answer: 'LinkedPost supports a wide range of state-of-the-art AI engines, including Google Gemini, OpenAI GPT-4, Anthropic Claude, and Groq. You configure your own API keys directly in settings to only pay base costs without markup.',
   },
   {
-    question: 'Is there a free tier or trial?',
-    answer: 'Yes! You can start using LinkedPost for free. The free plan allows you to manage up to 2 topics, schedule up to 3 posts in your queue, and connect your own API keys at no cost.',
+    question: 'How does the AI learn to write in my specific voice?',
+    answer: 'LinkedPost V2 utilizes a Career Persona Engine. You define your professional background, target audience, and writing instructions. The AI references this profile to draft posts that match your voice and expertise.',
   },
   {
-    question: 'Can I set specific posting schedules for different topics?',
-    answer: 'Absolutely. Our advanced Auto Scheduler allows you to configure specific times and frequencies (like weekdays only or every custom hour interval) to publish your topics automatically in a queue.',
+    question: 'How does the auto-publishing queue work?',
+    answer: 'The system schedules posts to your queue as drafts. You can review them, manually make edits, use one-click AI Polish presets (Professional, Casual, Shorten, Emojis) to refine them, and publish when ready.',
   },
   {
-    question: 'How does the AI preserve my personal writing voice?',
-    answer: 'When configuring a topic, you can specify custom rules, formats, and context templates. The AI reads this instruction context to generate posts aligned precisely with your tone, expertise, and hashtags.',
+    question: 'Can I delete posts from LinkedIn via the dashboard?',
+    answer: 'Yes. Deleting any published post within the LinkedPost dashboard automatically synchronizes with LinkedIn, permanently removing it from your profile feed in real-time.',
   },
 ];
 

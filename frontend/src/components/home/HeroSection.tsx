@@ -24,19 +24,19 @@ const PROOF_ITEMS = [
 
 const TEMPLATES = [
   {
-    label: 'AI Future',
-    prompt: 'Write a post about the future of AI agents in software engineering...',
-    result: `🚀 AI agents are no longer just toys — they are reshaping software engineering.\n\nWe are moving from "autocompleting code" to "autocompleting entire tasks". The future is about developer orchestration.\n\n#AI #Engineering #Productivity`
+    label: 'Founder Persona 🚀',
+    prompt: 'AI Tech Founder — writing about scaling deep-tech startups...',
+    result: `🚀 Scaling an AI startup isn't about the model size anymore — it's about the workflow distribution.\n\nThe real value lies in building tight task loops where developers and AI collaborate dynamically.\n\n#Founders #AI #TechScaling`
   },
   {
-    label: 'Redis Queues',
-    prompt: 'Explain why Redis is essential for background queues and job caching...',
-    result: `⚡ Why Redis for background workers?\n\nMemory-speed caching, atomic lock utilities, and low latency queue lists. It is the secret backend weapon for SaaS scaling.\n\n#Redis #Backend #Scaling`
+    label: 'Developer Persona ⚡',
+    prompt: 'Senior Backend Engineer — sharing Redis caching tips...',
+    result: `⚡ Stop querying Postgres directly for job status counts.\n\nUsing Redis caching keys and atomic locking queues keeps database load low and reduces latency by 90%.\n\n#Redis #Backend #Scaling`
   },
   {
-    label: 'API Security',
-    prompt: 'Write a security tip about encrypting client API keys at rest...',
-    result: `🔒 Security reminder:\n\nNever store client API keys in plain text. Always implement AES-256-CBC with unique initialization vectors (IVs) at rest.\n\n#Security #Database #Coding`
+    label: 'Product Leader 💡',
+    prompt: 'Product Director — sharing notes on building safety in teams...',
+    result: `💡 Great product teams aren't built on rigid features.\n\nThey are built on user empathy, psychological safety, and quick delivery feedback loops.\n\n#Leadership #Management #Product`
   }
 ];
 
@@ -61,7 +61,7 @@ export function HeroSection() {
       if (matched) {
         setGeneratedPost(matched.result);
       } else {
-        setGeneratedPost(`✨ Custom Generation for topic: "${prompt}"\n\nAutomating your LinkedIn content pipeline makes writing posts about this topic effortless!\n\n#LinkedInAuto #Automation`);
+        setGeneratedPost(`✨ Custom Generation from your active Career Persona profile:\n\nLinkedPost V2 compiles your customized instructions and target audience definitions to draft matching content.\n\n#LinkedInAuto #CareerPersona`);
       }
       setIsGenerating(false);
       setHasGenerated(true);
@@ -95,9 +95,9 @@ export function HeroSection() {
           className="text-sm sm:text-base md:text-lg text-text-muted max-w-2xl mx-auto mb-8 sm:mb-10 leading-relaxed animate-slide-up opacity-0 px-2"
           style={{ animationDelay: '100ms', animationFillMode: 'forwards' }}
         >
-          Generate engaging, AI-crafted posts tailored to your topics.
-          Schedule and publish to LinkedIn automatically —{' '}
-          all from one beautiful dashboard.
+          Generate engaging, AI-crafted posts in your exact professional voice.
+          Leverage your custom Career Persona, review draft posts in your queue,
+          and publish to LinkedIn instantly.
         </p>
 
         {/* CTA buttons */}
@@ -155,13 +155,13 @@ export function HeroSection() {
             {/* Mock Sidebar */}
             <div className="space-y-1.5 border-r border-border-subtle/50 pr-4 hidden md:block select-none">
               <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-accent-blue/10 border border-accent-blue/20 text-accent-blue-bright text-xs font-semibold">
-                <Sparkles className="w-3.5 h-3.5" />
+                <Sparkles className="w-3.5 h-3.5 animate-pulse" />
                 <span>AI Post Composer</span>
               </div>
               {[
-                { label: 'Topics Manager', count: 12 },
-                { label: 'Auto Scheduler', active: true },
-                { label: 'Analytics Insights' },
+                { label: 'Career Persona', value: 'Developer' },
+                { label: 'Review Queue', count: 5 },
+                { label: 'Preferences & Style', active: true },
                 { label: 'Linked Accounts', connected: true },
               ].map((item, index) => (
                 <div key={index} className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-text-muted hover:text-text-secondary hover:bg-bg-elevated/50 text-xs transition-colors">
@@ -169,6 +169,7 @@ export function HeroSection() {
                     <span className="w-1.5 h-1.5 rounded-full bg-border-default" />
                     <span>{item.label}</span>
                   </div>
+                  {item.value && <span className="text-[10px] bg-bg-elevated px-1.5 py-0.5 rounded font-semibold text-accent-blue-bright/80">{item.value}</span>}
                   {item.count && <span className="text-[10px] bg-bg-elevated px-1.5 py-0.5 rounded font-semibold text-text-muted">{item.count}</span>}
                   {item.connected && <span className="w-1.5 h-1.5 rounded-full bg-accent-emerald" />}
                 </div>
