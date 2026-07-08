@@ -1,28 +1,33 @@
 const STEPS = [
   {
     step: '01',
-    title: 'Connect Profile',
-    description: 'Authorize LinkedPost to securely connect and publish content to your LinkedIn profile.',
+    title: 'Login & Signup',
+    description: 'Create your account or sign in to access your personal dashboard workspace.',
   },
   {
     step: '02',
-    title: 'Configure AI Key',
-    description: 'Add your Gemini, OpenAI, Claude, or Groq API key to power content generation.',
+    title: 'Complete Onboarding',
+    description: 'Establish your professional brand by configuring your Career Persona settings.',
   },
   {
     step: '03',
-    title: 'Career Persona',
-    description: 'Define your professional background, target audience, writing style, and goals.',
+    title: 'Connect LinkedIn',
+    description: 'Link your LinkedIn profile securely to authorize direct publication.',
   },
   {
     step: '04',
-    title: 'Set Preferences',
-    description: 'Customize auto-post generation schedules, hashtags, emojis, and manual review windows.',
+    title: 'Setup AI Engine Key',
+    description: 'Add your Gemini, OpenAI, Claude, or Groq API credentials to enable content drafting.',
   },
   {
     step: '05',
+    title: 'Set Preferences (Optional)',
+    description: 'Fine-tune auto-publish delays, post style constraints, and review timings.',
+  },
+  {
+    step: '06',
     title: 'Review & Publish',
-    description: 'Edit drafts in your queue, polish tone instantly with AI presets, and publish live.',
+    description: 'Manage draft queues, polish tone instantly with AI presets, and publish live feed updates.',
   },
 ];
 
@@ -47,11 +52,11 @@ export function HowItWorksSection() {
             How It Works
           </p>
           <h2 className="font-display text-3xl sm:text-4xl font-bold text-text-primary">
-            Five Steps to LinkedIn Growth
+            Six Steps to LinkedIn Growth
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 sm:gap-8 max-w-6xl mx-auto">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 max-w-5xl mx-auto">
           {STEPS.map(s => (
             <StepCard key={s.step} {...s} />
           ))}
