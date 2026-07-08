@@ -1,5 +1,5 @@
 import {Queue} from 'bullmq';
-import redis from '../../../../../config/redis.js'
+import redis from '../../../../config/redis.js'
 
 export const autoPublishQueue = new Queue('auto-publish-v2',{
     connection : redis,
