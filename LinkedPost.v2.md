@@ -142,14 +142,14 @@ User ke profile se context banao:
 - [x] User profile/preferences/writing style APIs
 - [x] Draft generation (manual trigger)
 - [x] Magic link flow
-- [ ] Auto publish
+
 
 ### Phase 2
-- [ ] GitHub integration
+- [ ] Auto publish
 - [ ] User insights (AI analysis)
+- [ ] GitHub integration
 - [ ] Analytics dashboard
-- [ ] Token/quota system
-- [ ] Payment (Razorpay)
+
 
 ### Phase 3
 - [ ] Image generation
