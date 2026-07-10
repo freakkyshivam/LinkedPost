@@ -36,7 +36,8 @@ const worker = new Worker(
       throw new Error("INVALID_SAVED_POST_DATA");
     }
 
-
+    console.log(`Draft post generated for post id ${savedPost.id} and user id ${user_id}`);
+    
     const token = generateDraftToken();
     const hashToken = hashDraftToken(token);
 
