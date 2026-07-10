@@ -22,6 +22,9 @@ import authRouterV2 from './modules/auth/routes/v2/auth.routes.js'
 import userRouterV2 from './modules/user/routes/v2/user.routes.js'
 import postRouter from './modules/post/routes/v2/post.routes.js'
 
+import { startDraftGenerationCron } from './modules/automation/schedular/v2/draft_generation_cron.js'
+import { startAutoPublishCron } from './modules/automation/schedular/v2/auto_publish_cron.js'
+
 const app = express();
 
 
@@ -89,5 +92,8 @@ app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
 })
  
 // startSchedular();
+
+startDraftGenerationCron();
+startAutoPublishCron();
 
 export default app
