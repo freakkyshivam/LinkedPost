@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Send, Sparkles, Eye, Edit3, Hash, ChevronDown,
   CheckCircle2, AlertCircle, Linkedin, Copy, RotateCcw,
-  FileText, Zap, X, Check, Wand2, Loader2
+  FileText, Zap, X, Check, Wand2, Loader2, Clock
 } from 'lucide-react';
 import { topicService } from '../services/topicService';
 import { postService } from '../services/postService';
@@ -255,6 +255,8 @@ export function ManualPostPage() {
 
   // Custom dialogs
   const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [showScheduleModal, setShowScheduleModal] = useState(false);
+  const [isScheduling, setIsScheduling] = useState(false);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -321,7 +323,7 @@ export function ManualPostPage() {
   const charCount = content.length;
   const overLimit = charCount > MAX_CHARS;
   const canSubmit = content.trim().length > 0 && !overLimit;
-  const isProcessing = isSaving || isPublishing || isGenerating;
+  const isProcessing = isSaving || isPublishing || isGenerating || isScheduling;
 
   /* Copy */
   const handleCopy = async () => {
@@ -408,6 +410,27 @@ export function ManualPostPage() {
       toast(extractErrorMessage(err, 'Failed to publish post'), 'error');
     } finally {
       setIsPublishing(false);
+    }
+  };
+
+  /* Schedule post */
+  const handleScheduleConfirm = async (selectedDateTime: string) => {
+    if (!canSubmit) return;
+    setShowScheduleModal(false);
+    setIsScheduling(true);
+    try {
+      await postService.createManualPost({
+        content,
+        topicId: IS_V2 ? undefined : selectedTopic?.id,
+        scheduleAt: new Date(selectedDateTime).toISOString(),
+      });
+      toast('Post scheduled successfully! ✓', 'success');
+      setContent('');
+      setSelectedTopic(null);
+    } catch (err) {
+      toast(extractErrorMessage(err, 'Failed to schedule post'), 'error');
+    } finally {
+      setIsScheduling(false);
     }
   };
 
@@ -650,6 +673,19 @@ export function ManualPostPage() {
               Save as Draft
             </Button>
 
+            <Button
+              variant="secondary"
+              size="md"
+              onClick={() => setShowScheduleModal(true)}
+              disabled={!canSubmit || isProcessing}
+              isLoading={isScheduling}
+              className="flex-1 sm:flex-none gap-2 hover:border-purple-500/30 hover:bg-purple-950/10 text-purple-300"
+              id="btn-schedule-post"
+            >
+              {!isScheduling && <Clock className="w-4 h-4 text-purple-400" />}
+              Schedule Post
+            </Button>
+
             <div className="hidden sm:block h-6 w-px bg-border-subtle" />
 
             <Button
@@ -720,6 +756,13 @@ export function ManualPostPage() {
         onConfirm={handleConfirmReset}
         onCancel={() => setShowResetConfirm(false)}
       />
+
+      {/* ScheduleModal for Scheduling */}
+      <ScheduleModal
+        isOpen={showScheduleModal}
+        onConfirm={handleScheduleConfirm}
+        onCancel={() => setShowScheduleModal(false)}
+      />
     </div>
   );
 }
@@ -748,6 +791,70 @@ function ConfirmModal({
           </Button>
           <Button variant="danger" size="sm" onClick={onConfirm} className="h-8 text-xs px-3">
             Confirm
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ScheduleModal({
+  isOpen,
+  onConfirm,
+  onCancel,
+}: {
+  isOpen: boolean;
+  onConfirm: (selectedDateTime: string) => void;
+  onCancel: () => void;
+}) {
+  const [dateTime, setDateTime] = useState('');
+  
+  if (!isOpen) return null;
+
+  const handleConfirm = () => {
+    if (!dateTime) return;
+    onConfirm(dateTime);
+  };
+
+  // Get current date time string formatted for input value (YYYY-MM-DDTHH:MM)
+  const now = new Date();
+  const timezoneOffset = now.getTimezoneOffset() * 60000; // in ms
+  const minDateTime = new Date(now.getTime() - timezoneOffset).toISOString().slice(0, 16);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in" onClick={(e) => { if (e.target === e.currentTarget) onCancel(); }}>
+      <div className="bg-bg-surface border border-border-default rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl animate-scale-in">
+        <h3 className="text-sm font-bold text-text-primary flex items-center gap-2">
+          <Clock className="w-4 h-4 text-purple-400" />
+          Schedule Post
+        </h3>
+        <p className="text-xs text-text-muted leading-relaxed">
+          Select a date and time to automatically schedule this LinkedIn post.
+        </p>
+
+        <div className="space-y-1">
+          <label className="text-[10px] font-semibold text-text-dim uppercase tracking-wider">Date &amp; Time</label>
+          <input
+            type="datetime-local"
+            value={dateTime}
+            min={minDateTime}
+            onChange={(e) => setDateTime(e.target.value)}
+            className="w-full text-xs text-text-secondary bg-bg-base border border-border-subtle rounded-xl px-3 py-2.5 focus:outline-none focus:border-purple-500/50 cursor-pointer"
+          />
+        </div>
+
+        <div className="flex items-center justify-end gap-2.5 pt-2">
+          <Button variant="secondary" size="sm" onClick={onCancel} className="h-8 text-xs px-3">
+            Cancel
+          </Button>
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={handleConfirm}
+            disabled={!dateTime}
+            className="h-8 text-xs px-4 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 border-none shadow-md"
+          >
+            Confirm Schedule
           </Button>
         </div>
       </div>

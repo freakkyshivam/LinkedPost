@@ -4,6 +4,7 @@ import type { Post } from "../types";
 export interface CreateManualPostPayload {
   content: string;
   topicId?: string;
+  scheduleAt?: string;
 }
 
 
@@ -51,7 +52,11 @@ export const postService = {
   },
 
   async createManualPost(payload: CreateManualPostPayload): Promise<Post> {
-    const { data } = await api.post('/api/v2/posts', payload);
+    const { data } = await api.post('/api/v2/posts', {
+      content: payload.content,
+      topicId: payload.topicId,
+      schedule_at: payload.scheduleAt,
+    });
     const p = data?.result || data?.data || data;
     return {
       id: p.id,

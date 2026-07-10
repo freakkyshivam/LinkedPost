@@ -102,7 +102,7 @@ export function PostsPage() {
             </div>
           </div>
           <Link
-            to="/dashboard/scheduler"
+            to="/dashboard/settings"
             className="text-[10px] font-medium text-accent-blue-bright hover:text-accent-blue hover:underline bg-accent-blue/10 border border-accent-blue/20 px-2.5 py-1.5 rounded-lg shrink-0 transition-all"
           >
             View Schedule
