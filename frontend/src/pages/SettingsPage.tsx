@@ -12,6 +12,7 @@ import { useNavigate } from 'react-router-dom';
 import api, { extractErrorMessage } from '../services/api';
 import { useToast } from '../context/ToastContext';
 import { twoFactorService } from '../services/twoFactorService';
+import { userService } from '../services/user.service';
 
 /* ─────────────────────────────────────────────────────────────
    Types
@@ -594,6 +595,50 @@ export function SettingsPage() {
     }
   };
 
+  /* User Schedule State (V2) */
+  const [schedule, setSchedule] = useState<any>(null);
+  const [isLoadingSchedule, setIsLoadingSchedule] = useState(true);
+
+  useEffect(() => {
+    const fetchSchedule = async () => {
+      try {
+        const data = await userService.getUserSchedule();
+        setSchedule(data);
+      } catch (err) {
+        console.error('Failed to load schedule', err);
+      } finally {
+        setIsLoadingSchedule(false);
+      }
+    };
+    fetchSchedule();
+  }, []);
+
+  const handleUpdateSchedule = async (updates: {
+    frequency?: string;
+    hour?: number;
+    minute?: number;
+    timezone?: string;
+    is_active?: boolean;
+  }) => {
+    if (!schedule) return;
+    
+    // Update local state first for instant responsiveness
+    const updated = { ...schedule, ...updates };
+    setSchedule(updated);
+
+    try {
+      await userService.updateUserSchedule(updates);
+      toast('Schedule preferences updated', 'success');
+    } catch (err) {
+      toast(extractErrorMessage(err, 'Failed to update schedule'), 'error');
+      // Reload on error
+      try {
+        const data = await userService.getUserSchedule();
+        setSchedule(data);
+      } catch (_) {}
+    }
+  };
+
   return (
     <div className="max-w-4xl space-y-8 animate-fade-in mx-auto">
       {/* Modals */}
@@ -1006,13 +1051,125 @@ export function SettingsPage() {
                     </button>
                   </div>
                 </div>
-
               </div>
             </div>
           )}
         </div>
+
+          {/* Card 4: Posting Scheduler (V2) */}
+          <div className="bg-bg-surface border border-border-subtle rounded-2xl p-6 shadow-sm">
+            <div className="flex items-center justify-between mb-5">
+              <div>
+                <h3 className="text-base font-semibold text-text-primary">Posting Scheduler</h3>
+                <p className="text-xs text-text-muted mt-0.5">Control the frequency and timing of your automated post generations.</p>
+              </div>
+            </div>
+
+            {isLoadingSchedule ? (
+              <div className="flex items-center justify-center py-6">
+                <Loader2 className="w-5 h-5 text-accent-blue-bright animate-spin" />
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {/* Active Toggle */}
+                <div className="flex items-center justify-between p-3.5 bg-bg-base/40 border border-border-subtle rounded-xl hover:border-border-default transition-all">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-purple-500/10 flex items-center justify-center text-purple-400 shrink-0">
+                      <Clock className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold text-text-primary">Active Scheduler Status</p>
+                      <p className="text-[10px] text-text-muted font-normal">Enable automatic generation of posts based on your Career Persona.</p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleUpdateSchedule({ is_active: !schedule?.is_active })}
+                    className={`w-9 h-5 rounded-full p-0.5 transition-colors cursor-pointer shrink-0 ${
+                      schedule?.is_active ? 'bg-accent-emerald' : 'bg-border-strong'
+                    }`}
+                  >
+                    <div className={`w-4 h-4 bg-white rounded-full transition-transform ${schedule?.is_active ? 'translate-x-4' : 'translate-x-0'}`} />
+                  </button>
+                </div>
+
+                {/* Only show schedule details if active */}
+                {schedule?.is_active && (
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 bg-bg-base/20 border border-border-subtle rounded-xl animate-fade-in">
+                    {/* Frequency */}
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-semibold text-text-dim uppercase tracking-wider">Frequency</label>
+                      <div className="relative">
+                        <select
+                          value={schedule?.frequency || 'daily'}
+                          onChange={(e) => handleUpdateSchedule({ frequency: e.target.value })}
+                          className="w-full text-xs text-text-secondary bg-bg-surface border border-border-subtle rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-accent-blue/50 cursor-pointer appearance-none"
+                        >
+                          <option value="daily">Daily</option>
+                          <option value="every_2_days">Every 2 Days</option>
+                          <option value="weekly">Weekly</option>
+                        </select>
+                        <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-text-muted pointer-events-none" />
+                      </div>
+                    </div>
+
+                    {/* Time (Hour/Minute) */}
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-semibold text-text-dim uppercase tracking-wider">Posting Time (24h)</label>
+                      <div className="flex items-center gap-1.5">
+                        <div className="relative flex-1">
+                          <select
+                            value={schedule?.hour !== undefined ? schedule.hour : 18}
+                            onChange={(e) => handleUpdateSchedule({ hour: Number(e.target.value) })}
+                            className="w-full text-xs text-text-secondary bg-bg-surface border border-border-subtle rounded-lg px-2 py-1.5 focus:outline-none focus:border-accent-blue/50 cursor-pointer appearance-none text-center"
+                          >
+                            {Array.from({ length: 24 }).map((_, h) => (
+                              <option key={h} value={h}>{String(h).padStart(2, '0')}</option>
+                            ))}
+                          </select>
+                          <ChevronDown className="absolute right-1 top-1/2 -translate-y-1/2 w-3 h-3 text-text-muted pointer-events-none" />
+                        </div>
+                        <span className="text-text-muted font-bold">:</span>
+                        <div className="relative flex-1">
+                          <select
+                            value={schedule?.minute !== undefined ? schedule.minute : 0}
+                            onChange={(e) => handleUpdateSchedule({ minute: Number(e.target.value) })}
+                            className="w-full text-xs text-text-secondary bg-bg-surface border border-border-subtle rounded-lg px-2 py-1.5 focus:outline-none focus:border-accent-blue/50 cursor-pointer appearance-none text-center"
+                          >
+                            {Array.from({ length: 60 }).map((_, m) => (
+                              <option key={m} value={m}>{String(m).padStart(2, '0')}</option>
+                            ))}
+                          </select>
+                          <ChevronDown className="absolute right-1 top-1/2 -translate-y-1/2 w-3 h-3 text-text-muted pointer-events-none" />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Timezone */}
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-semibold text-text-dim uppercase tracking-wider">Timezone</label>
+                      <div className="relative">
+                        <select
+                          value={schedule?.timezone || 'Asia/Kolkata'}
+                          onChange={(e) => handleUpdateSchedule({ timezone: e.target.value })}
+                          className="w-full text-xs text-text-secondary bg-bg-surface border border-border-subtle rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-accent-blue/50 cursor-pointer appearance-none"
+                        >
+                          <option value="Asia/Kolkata">Asia/Kolkata (IST)</option>
+                          <option value="UTC">UTC</option>
+                          <option value="America/New_York">America/New_York (EST)</option>
+                          <option value="Europe/London">Europe/London (GMT)</option>
+                          <option value="Asia/Singapore">Asia/Singapore (SGT)</option>
+                        </select>
+                        <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-text-muted pointer-events-none" />
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
       </div>
-    </div>
 
       {/* Security Section */}
       <div>

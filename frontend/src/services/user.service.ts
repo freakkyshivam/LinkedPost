@@ -37,4 +37,22 @@ export const userService = {
     );
     return data;
   },
+
+  /** Get user schedule (V2) */
+  async getUserSchedule(): Promise<any> {
+    const { data } = await api.get("/api/v2/user/schedule");
+    return data?.result || data?.data || data;
+  },
+
+  /** Update user schedule (V2) */
+  async updateUserSchedule(payload: {
+    frequency?: string;
+    hour?: number;
+    minute?: number;
+    timezone?: string;
+    is_active?: boolean;
+  }): Promise<any> {
+    const { data } = await api.patch("/api/v2/user/schedule", payload);
+    return data;
+  },
 };
