@@ -18,6 +18,7 @@ import { SettingsPage } from './pages/SettingsPage';
 import { ManualPostPage } from './pages/ManualPostPage';
 import { Navbar } from './components/Navbar';
 import { SetPasswordPage } from './pages/SetPasswordPage';
+import { ReviewPostPage } from './pages/ReviewPostPage';
 import { TwoFactorSetupPage } from './pages/TwoFactorSetupPage';
 import { TwoFactorVerifyPage } from './pages/TwoFactorVerifyPage';
 import { FAQPage } from './pages/FAQPage';
@@ -43,6 +44,7 @@ export default function App() {
             {/* Informational pages */}
             <Route path="/faq" element={<FAQPage />} />
             <Route path="/developer" element={<DeveloperPage />} />
+            <Route path="/review/:token" element={<ReviewPostPage />} />
 
             <Route path="/auth/callback" element={<AuthCallbackPage />} />
 
