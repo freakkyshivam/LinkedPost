@@ -1,10 +1,8 @@
 import cron from "node-cron";
 import { db } from "../../../../db/db.js";
-import { linkedinTokens } from "../../../../db/schema/linkedin_tokens.js";
-import { users } from "../../../../db/schema/user_schema.js";
+import { linkedinTokens, users, posts, topics } from "../../../../db/index.js";
 import { emailQueue } from "../../queue/v1/queue.js";
 import { lte, gte, and, eq } from "drizzle-orm";
-import { posts, topics } from "../../../../db/index.js";
 
 cron.schedule("0 9 * * *", async () => {
   const today = new Date();

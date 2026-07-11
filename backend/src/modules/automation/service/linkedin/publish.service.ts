@@ -1,7 +1,7 @@
  
 import axios from 'axios'
 import db from '../../../../db/db.js'
-import { linkedinTokens, users } from '../../../../db/index.js'
+import { linkedinTokens, linkedin_oauth_token } from '../../../../db/index.js'
 import { eq } from 'drizzle-orm'
 import { decrypt } from '../../../../shared/utils/encrypt-decrypt-key.js'
 
@@ -25,14 +25,14 @@ export const publishToLinkedIn = async (
     throw new Error('LinkedIn token expired — user must reconnect LinkedIn')
   }
 
-  //   get linkedin_id from users table 
-  const [user] = await db
-    .select({ linkedin_id: users.linkedin_id })
-    .from(users)
-    .where(eq(users.id, userId))
+  //   get linkedin_id from linkedin_oauth_token table
+  const [oauthRow] = await db
+    .select({ linkedin_id: linkedin_oauth_token.google_id })
+    .from(linkedin_oauth_token)
+    .where(eq(linkedin_oauth_token.user_id, userId))
     .limit(1)
 
-  if (!user?.linkedin_id) {
+  if (!oauthRow?.linkedin_id) {
     throw new Error('No LinkedIn ID found for user')
   }
 
@@ -43,7 +43,7 @@ export const publishToLinkedIn = async (
   const {data} = await axios.post(
     'https://api.linkedin.com/v2/ugcPosts',
     {
-      author:         `urn:li:person:${user.linkedin_id}`,
+      author:         `urn:li:person:${oauthRow.linkedin_id}`,
       lifecycleState: 'PUBLISHED',
       specificContent: {
         'com.linkedin.ugc.ShareContent': {

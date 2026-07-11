@@ -1,5 +1,5 @@
-import {pgTable, varchar, uuid, text, timestamp} from 'drizzle-orm/pg-core'
-import users from './user_schema.js'
+import { pgTable, varchar, uuid, text, timestamp } from 'drizzle-orm/pg-core'
+import users from './user.schema.js'
 
 export const sessions = pgTable('sessions', {
     sid : text("session_id").primaryKey().notNull(),
@@ -10,7 +10,7 @@ export const sessions = pgTable('sessions', {
     ip: varchar("ip", { length: 45 }),
     user_agent : text(),
 
-      expires_at: timestamp("expires_at", { withTimezone: true }).notNull(),
+    expires_at: timestamp("expires_at", { withTimezone: true }).notNull(),
 
     created_at : timestamp("created_at", {withTimezone : true}).defaultNow(),
     updated_at : timestamp("updated_at", {withTimezone : true}). $onUpdate(()=> new Date()),

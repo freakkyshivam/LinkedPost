@@ -1,6 +1,5 @@
 import type { Request, Response } from "express";
-import { scheduler } from "../../../../db/schema/schedular_schema.js";
-import { topics } from "../../../../db/index.js";
+import { scheduler, topics } from "../../../../db/index.js";
 import db from "../../../../db/db.js";
 import {
   toCronExpression,

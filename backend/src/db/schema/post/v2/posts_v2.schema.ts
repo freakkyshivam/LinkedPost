@@ -1,6 +1,6 @@
 import { pgTable, uuid, pgEnum, timestamp, text, varchar } from "drizzle-orm/pg-core";
 
-import users from "./user_schema.js";
+import users from "../../auth/v1/user.schema.js";
 
 export const postStatusEnum = pgEnum("post_status_enum", [
   "draft",
@@ -18,7 +18,7 @@ export const posts_v2 = pgTable("posts_v2", {
     .notNull(),
 
   generated_content: text("generated_content").notNull(), // ai generated content
-  edited_content: text("edited_content"), 
+  edited_content: text("edited_content"),
   published_content: text("published_content"),
 
   images: text("images").array(), // array of image URLs

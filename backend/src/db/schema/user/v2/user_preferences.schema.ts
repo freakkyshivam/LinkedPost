@@ -1,15 +1,11 @@
 import {
   pgTable,
   uuid,
-  varchar,
   boolean,
   timestamp,
   integer,
-  pgEnum,
 } from "drizzle-orm/pg-core";
-import users from "./user_schema.js";
-
- 
+import users from "../../auth/v1/user.schema.js";
 
 export const user_preferences = pgTable("user_preferences", {
   id: uuid().primaryKey().defaultRandom(),

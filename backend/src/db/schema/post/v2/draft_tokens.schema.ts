@@ -1,6 +1,6 @@
-import {pgTable, uuid, timestamp, varchar, boolean} from 'drizzle-orm/pg-core'
+import { pgTable, uuid, timestamp, varchar, boolean } from 'drizzle-orm/pg-core'
 
-import { posts_v2 } from './posts_v2_schema.js'
+import { posts_v2 } from './posts_v2.schema.js'
 
 export const draft_tokens = pgTable('draft_tokens',{
     id : uuid().primaryKey().defaultRandom(),
@@ -15,5 +15,5 @@ export const draft_tokens = pgTable('draft_tokens',{
     expires_at : timestamp("expires_at",{withTimezone:true}).notNull(),
 
     created_at : timestamp("created_at", {withTimezone : true}).defaultNow(),
-  updated_at : timestamp('updated_at',{withTimezone : true}).$onUpdate(()=> new Date())
+    updated_at : timestamp('updated_at',{withTimezone : true}).$onUpdate(()=> new Date())
 })

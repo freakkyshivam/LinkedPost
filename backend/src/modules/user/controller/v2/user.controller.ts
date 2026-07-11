@@ -8,6 +8,8 @@ import {
   keys,
   sessions,
   user_persona,
+  user_password,
+  two_fa_schema,
 } from "../../../../db/index.js";
 import { eq } from "drizzle-orm";
 import { toHumanReadable } from "../../../../shared/utils/cron_utils.js";
@@ -37,8 +39,6 @@ export const getMe = async (req: Request, res: Response) => {
         email: users.email,
         avatar: users.avatar,
         createdAt: users.created_at,
-        twoFactorEnabled: users.twoFactorEnabled,
-        hashPassword: users.hashPassword,
       })
       .from(users)
       .where(eq(users.id, req.user.id))
@@ -47,6 +47,12 @@ export const getMe = async (req: Request, res: Response) => {
     if (!user) {
       return res.status(401).json({ success: false, msg: "Unauthorized" });
     }
+
+    // Fetch 2FA and password status from dedicated tables
+    const [twoFaRow] = await db.select({ twoFactorEnabled: two_fa_schema.twoFactorEnabled })
+      .from(two_fa_schema).where(eq(two_fa_schema.user_id, req.user.id));
+    const [pwRow] = await db.select({ hashPassword: user_password.hashPassword })
+      .from(user_password).where(eq(user_password.user_id, req.user.id));
 
     const [linkedinToken] = await db
       .select({ id: linkedinTokens.id, expires_at: linkedinTokens.expires_at })
@@ -73,8 +79,8 @@ export const getMe = async (req: Request, res: Response) => {
         email: user.email,
         avatar: user.avatar,
         createdAt: user.createdAt,
-        twoFactorEnabled: user.twoFactorEnabled,
-        hasPassword: user.hashPassword !== null,
+        twoFactorEnabled: twoFaRow?.twoFactorEnabled ?? false,
+        hasPassword: !!pwRow?.hashPassword,
         isLinkedInConnected:
           !!linkedinToken && linkedinToken.expires_at > new Date(),
         hasApiKeys: !!apiKey,

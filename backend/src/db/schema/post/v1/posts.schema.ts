@@ -1,7 +1,7 @@
 import { pgTable, uuid, pgEnum, timestamp, text } from "drizzle-orm/pg-core";
 
-import { topics } from "./topics_schema.js";
-import users from "./user_schema.js";
+import { topics } from "./topics.schema.js";
+import users from "../../auth/v1/user.schema.js";
 
 export const statusEnum = pgEnum("status_enum", [
   "pending",
@@ -21,7 +21,7 @@ export const posts = pgTable("posts", {
     .notNull(),
 
   content: text("post_content").notNull(),
- 
+
   status: statusEnum("post_status").notNull().default("pending"),
   posted_at: timestamp("posted_at", { withTimezone: true }), // null until published
   schedule_time: timestamp("schedule_time", { withTimezone: true }), // null until scheduled

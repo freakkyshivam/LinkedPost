@@ -1,9 +1,9 @@
 import jwt, { type SignOptions } from 'jsonwebtoken';
 import { env } from '../../../config/env.js';
 import type { StringValue } from 'ms';
- import { users } from '../../../db/index.js';
+ import { users, sessions } from '../../../db/index.js';
 import db from '../../../db/db.js';
-import { sessions } from '../../../db/schema/session_schema.js';
+
  import type { Request, Response } from 'express';
  import { eq, type InferSelectModel } from 'drizzle-orm';
 import crypto from 'node:crypto'

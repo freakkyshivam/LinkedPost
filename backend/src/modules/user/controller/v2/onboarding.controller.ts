@@ -1,12 +1,9 @@
 import type { Request, Response } from "express";
-import { user_persona, user_preferences, user_schedule } from "../../../../db/index.js";
+import { user_persona, user_preferences, user_schedule, writing_style } from "../../../../db/index.js";
 import db from "../../../../db/db.js";
 import { eq } from "drizzle-orm";
 import redis from "../../../../config/redis.js";
-
 import { onboardingValidator } from "../../../../shared/validators/v2/onboarding.validator.js";
-import { writing_style } from "../../../../db/schema/writing_style_schema.js";
-
 export const onboarding = async (req: Request, res: Response) => {
   const user_id = req.user?.id;
 

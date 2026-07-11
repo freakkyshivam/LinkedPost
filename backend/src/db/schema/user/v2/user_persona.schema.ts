@@ -7,7 +7,7 @@ import {
   boolean,
 } from "drizzle-orm/pg-core";
 
-import users from "./user_schema.js";
+import users from "../../auth/v1/user.schema.js";
 
 export const roleEnum = pgEnum("role_enum", [
   "Student",
@@ -19,8 +19,6 @@ export const roleEnum = pgEnum("role_enum", [
   "Freelancer",
   "Other",
 ]);
-
-
 
 export const user_persona = pgTable("user_persona", {
   id: uuid().primaryKey().defaultRandom(),

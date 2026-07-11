@@ -1,7 +1,6 @@
 import db from "../../../db/db.js";
-import { users } from "../../../db/index.js";
+import { users, google_oauth_token, linkedin_oauth_token } from "../../../db/index.js";
 import { eq } from "drizzle-orm";
- 
 
 export const saveUser = async (
   name: string,
@@ -17,31 +16,36 @@ export const saveUser = async (
     .where(eq(users.email, email))
     .limit(1);
 
-const isNewUser = existingUser.length === 0;
+  const isNewUser = existingUser.length === 0;
 
   await db
     .insert(users)
     .values({
       name,
       email,
-      google_id,
-      linkedin_id,
       avatar,
       updated_at : new Date()
     })
     .onConflictDoUpdate({
-      target: users.email,   
+      target: users.email,
       set: {
-        ...(google_id   && { google_id }),
-        ...(linkedin_id && { linkedin_id }),
-        ...(avatar      && { avatar }),
+        ...(avatar && { avatar }),
       }
     })
- 
+
   const [user] = await db
     .select()
     .from(users)
     .where(eq(users.email, email))
     .limit(1);
+
+  // Upsert google_id into google_oauth_token
+  if (google_id && user) {
+    await db.insert(google_oauth_token)
+      .values({ user_id: user.id, google_id })
+      .onConflictDoUpdate({ target: google_oauth_token.user_id, set: { google_id, updated_at: new Date() } });
+  }
+
+
   return {user, isNewUser};
 };

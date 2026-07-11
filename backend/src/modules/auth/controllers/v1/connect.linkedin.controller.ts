@@ -4,7 +4,7 @@ import { env } from "../../../../config/env.js";
 import { saveLinkedinToken } from "../../utils/save_linkedin_tokens.js";
 import axios from "axios";
 import db from "../../../../db/db.js";
-import { users } from "../../../../db/index.js";
+import { users, linkedin_oauth_token } from "../../../../db/index.js";
 import { eq } from "drizzle-orm";
 
 export const initiateLinkedInConnect = (req: Request, res: Response) => {
@@ -98,10 +98,14 @@ export const linkedinConnectCallback = async (req: Request, res: Response) => {
 
     await saveLinkedinToken(userId, access_token, expiresAt);
 
+    // Store linkedin_id in linkedin_oauth_token table
     await db
-      .update(users)
-      .set({ linkedin_id: userInfoResponse.data.sub })
-      .where(eq(users.id, userId));
+      .insert(linkedin_oauth_token)
+      .values({ user_id: userId, google_id: userInfoResponse.data.sub })
+      .onConflictDoUpdate({
+        target: linkedin_oauth_token.user_id,
+        set: { google_id: userInfoResponse.data.sub, updated_at: new Date() },
+      });
 
     await new Promise<void>((resolve, reject) => {
   delete req.session.pendingUserId

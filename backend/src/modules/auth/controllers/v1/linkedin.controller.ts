@@ -7,7 +7,7 @@ import { saveUser } from "../../utils/save_user_in_db.js";
 import {
   saveSessions,
 } from "../../utils/auth.utils.js";
-import { sessions, users } from "../../../../db/index.js";
+import { sessions, users, linkedin_oauth_token } from "../../../../db/index.js";
 import db from "../../../../db/db.js";
 import { and, eq } from "drizzle-orm";
 import axios from "axios";
@@ -95,14 +95,17 @@ export const linkedinCallback = async (req: Request, res: Response) => {
         .json({ success: false, msg: "LinkedIn did not provide email" });
     }
 
-    const [existingGoogleUser] = await db
+    const [existingLinkedinUser] = await db
       .select()
-      .from(users)
-      .where(eq(users.linkedin_id, linkedinId))
+      .from(linkedin_oauth_token)
+      .where(eq(linkedin_oauth_token.google_id, linkedinId))
       .limit(1);
 
-    if (existingGoogleUser && existingGoogleUser.email !== email) {
-      return res.redirect(`${clientUrl}/login?error=email_mismatch`);
+    if (existingLinkedinUser) {
+      const [linkedUser] = await db.select().from(users).where(eq(users.id, existingLinkedinUser.user_id!)).limit(1);
+      if (linkedUser && linkedUser.email !== email) {
+        return res.redirect(`${clientUrl}/login?error=email_mismatch`);
+      }
     }
 
     const {user,isNewUser} = await saveUser(

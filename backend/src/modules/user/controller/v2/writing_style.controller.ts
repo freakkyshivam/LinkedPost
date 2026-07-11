@@ -1,5 +1,5 @@
 import  type{ Request, Response } from "express";
-import {  writing_style } from "../../../../db/schema/writing_style_schema.js";
+import { writing_style } from "../../../../db/index.js";
 import db from "../../../../db/db.js";
 import redis from "../../../../config/redis.js";
 import { eq } from "drizzle-orm";

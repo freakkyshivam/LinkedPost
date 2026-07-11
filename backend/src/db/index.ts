@@ -1,17 +1,14 @@
-export * from './schema/user_schema.js'
-export * from './schema/keys_schema.js'
-export * from './schema/posts_schema.js'
-export * from './schema/topics_schema.js'
-export * from './schema/session_schema.js'
-export * from './schema/schedular_schema.js'
-export * from './schema/linkedin_tokens.js'
+// auth — user, session, oauth tokens, backup codes, 2fa, password
+export * from './schema/auth/index.js'
 
-// v2
-export * from './schema/backup_codes_schema.js'
-export * from './schema/user_persona_schema.js'
-export * from './schema/posts_v2_schema.js'
-export * from './schema/draft_tokens_schema.js'
-export * from './schema/user_preferences_schema.js'
-export * from './schema/writing_style_schema.js'
-export * from './schema/user_insights.schema.js'
-export * from './schema/user_schedule.schema.js'
+// post — topics, posts v1, posts v2, draft tokens
+export * from './schema/post/index.js'
+
+// automation — scheduler
+export * from './schema/automation/index.js'
+
+// user — persona, preferences, insights, schedule, writing style
+export * from './schema/user/index.js'
+
+// linkedin — tokens, ai keys
+export * from './schema/linkedin/index.js'

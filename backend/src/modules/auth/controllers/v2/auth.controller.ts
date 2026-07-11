@@ -1,14 +1,14 @@
 import type { Request, Response } from "express";
 import argon2 from "argon2";
 import db from "../../../../db/db.js";
-import { sessions, users } from "../../../../db/index.js";
+import { sessions, users, user_password, two_fa_schema } from "../../../../db/index.js";
 import { eq } from "drizzle-orm";
 import { env } from "../../../../config/env.js";
 import { saveSessions } from "../../utils/auth.utils.js";
 import { generateOtp } from "../../utils/generate_otp.js";
 import { emailQueue } from "../../../notifications/queue/v1/queue.js";
 import redis from "../../../../config/redis.js";
- import { emailQueueV2 } from "../../../notifications/queue/v2/queue.js";
+import { emailQueueV2 } from "../../../notifications/queue/v2/queue.js";
 
 const clientUrl = env.CLIENT_URL;
 
@@ -31,14 +31,18 @@ export const loginWithPassword = async (req: Request, res: Response) => {
     });
   }
 
-  if(user.hashPassword === null){
+  // Fetch password from user_password table
+  const [pwRow] = await db.select().from(user_password).where(eq(user_password.user_id, user.id));
+  
+
+  if (!pwRow?.hashPassword) {
     return res.status(400).json({
         success : false,
-        msg : "Password login not availble for this account, Please use google auth"
+        msg : "Password login not available for this account, Please use Google auth"
     })
   }
 
-  const isValid = await argon2.verify(user.hashPassword!, password);
+  const isValid = await argon2.verify(pwRow.hashPassword, password);
 
   if (!isValid) {
     return res.status(400).json({
@@ -47,10 +51,12 @@ export const loginWithPassword = async (req: Request, res: Response) => {
     });
   }
 
-  if (user.twoFactorEnabled) {
+  // Fetch 2FA status from two_fa_schema table
+  const [twoFaRow] = await db.select().from(two_fa_schema).where(eq(two_fa_schema.user_id, user.id));
+
+  if (twoFaRow?.twoFactorEnabled) {
     req.session.pendingUserId = user.id;
     await new Promise((resolve) => req.session.save(resolve));
-    // return res.redirect(`${clientUrl}/auth/2fa/verify`);
     return res.status(200).json({
         success : false,
         msg : "Two Factor authentication enabled",
@@ -65,12 +71,11 @@ export const loginWithPassword = async (req: Request, res: Response) => {
   if (result?.hasActiveSession) {
     req.session.pendingUserId = user.id;
     await new Promise((resolve) => req.session.save(resolve));
-    // return res.redirect(`${clientUrl}/auth/active-session`);
-     return res.status(200).json({
+    return res.status(200).json({
         success : false,
         msg : "Active session exists",
         frontendRedirectUrl : '/auth/active-session',
-         isActiveSession : true
+        isActiveSession : true
     })
   }
 
@@ -80,8 +85,8 @@ export const loginWithPassword = async (req: Request, res: Response) => {
     data : {
       name : user.name,
       email : user.email,
-      twoFactorEnabled : user.twoFactorEnabled,
-      hasPassword : user.hashPassword !== null
+      twoFactorEnabled : twoFaRow?.twoFactorEnabled ?? false,
+      hasPassword : !!pwRow?.hashPassword
     }
   })
 };
@@ -176,11 +181,12 @@ export const resetPassword = async(req : Request, res : Response)=>{
     })
   }
 
-    const hashPassword = await argon2.hash(password)
+  const hashPassword = await argon2.hash(password)
 
-  await db.update(users).set({
-    hashPassword 
-  }).where(eq(users.id, userId));
+  // Upsert into user_password table
+  await db.insert(user_password)
+    .values({ user_id: userId, hashPassword })
+    .onConflictDoUpdate({ target: user_password.user_id, set: { hashPassword, updated_at: new Date() } });
 
   await emailQueueV2.add('',{
     type : "password_reset_alert",

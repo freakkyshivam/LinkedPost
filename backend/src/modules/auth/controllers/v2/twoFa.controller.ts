@@ -5,10 +5,9 @@ import {
   verifyTwoFactorToken,
 } from "../../services/twoFa.service.js";
 import db from "../../../../db/db.js";
-import { sessions, users } from "../../../../db/index.js";
+import { sessions, users, backupCodesTable, two_fa_schema, user_password } from "../../../../db/index.js";
 import { and, eq } from "drizzle-orm";
 import crypto from "node:crypto";
-import { backupCodesTable } from "../../../../db/schema/backup_codes_schema.js";
 import {
   saveSessions,
 } from "../../utils/auth.utils.js";
@@ -30,8 +29,9 @@ export const twoFactorSetUp = async (req: Request, res: Response) => {
   }
 
   const [user] = await db.select().from(users).where(eq(users.id, req.user.id));
+  const [twoFaRow] = await db.select().from(two_fa_schema).where(eq(two_fa_schema.user_id, req.user.id));
 
-  if (user?.twoFactorEnabled) {
+  if (twoFaRow?.twoFactorEnabled) {
     return res.status(400).json({
       success: false,
       msg: "Two Factor authentication already enabled",
@@ -86,12 +86,16 @@ export const verifyTwoFactorSetup = async (req: Request, res: Response) => {
 
   await db.transaction(async (tx) => {
     await tx
-      .update(users)
-      .set({
+      .insert(two_fa_schema)
+      .values({
+        user_id: user_id,
         twoFactorEnabled: true,
         twoFactorSecret: secret,
       })
-      .where(eq(users.id, user_id));
+      .onConflictDoUpdate({
+        target: two_fa_schema.user_id,
+        set: { twoFactorEnabled: true, twoFactorSecret: secret, updated_at: new Date() },
+      });
 
     const backupCodeRows = backup_codes.map((code) => ({
       user_id: user_id,
@@ -162,7 +166,8 @@ export const verifyTwoFactorLogin = async (req: Request, res: Response) => {
 
   if (type === "totp") {
     console.log("TOTP verification start");
-    const valid = await verifyTwoFactorToken(user.twoFactorSecret!, token);
+    const [twoFaRow] = await db.select().from(two_fa_schema).where(eq(two_fa_schema.user_id, userId));
+    const valid = await verifyTwoFactorToken(twoFaRow?.twoFactorSecret!, token);
 
     if (!valid) {
       console.log("Invalid TOTP");
@@ -280,7 +285,8 @@ export const disableTwoFactor = async (req : Request, res : Response)=>{
       });
     }
   }else if(verifyType === 'password'){
-      const isValid = await argon2.verify(user.hashPassword!, token)
+      const [pwRow] = await db.select().from(user_password).where(eq(user_password.user_id, user_id));
+      const isValid = await argon2.verify(pwRow?.hashPassword!, token)
 
       if(!isValid){
         return res.status(400).json({
@@ -298,11 +304,11 @@ export const disableTwoFactor = async (req : Request, res : Response)=>{
  
 
   await db.transaction(async tx=>{
-    // update users fields twoFactorEnabled false and secret null
-   await tx.update(users).set({
+    // Disable 2FA in two_fa_schema table
+    await tx.update(two_fa_schema).set({
       twoFactorEnabled : false,
       twoFactorSecret : null
-    }).where(eq(users.id, user_id));
+    }).where(eq(two_fa_schema.user_id, user_id));
 
     // delete all backupcodes
     await tx.delete(backupCodesTable).where(eq(backupCodesTable.user_id, user_id))

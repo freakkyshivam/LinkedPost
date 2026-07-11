@@ -1,5 +1,5 @@
-import { uuid, varchar, pgTable, timestamp, text, boolean } from 'drizzle-orm/pg-core'
-import users from './user_schema.js'
+import { uuid, pgTable, timestamp, text, boolean } from 'drizzle-orm/pg-core'
+import users from '../v1/user.schema.js'
 
 export const backupCodesTable = pgTable('backup_codes',{
     id : uuid("id").primaryKey().defaultRandom().notNull(),

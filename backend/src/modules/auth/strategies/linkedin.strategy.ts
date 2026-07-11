@@ -1,7 +1,7 @@
 import { env } from "../../../config/env.js";
 import axios from "axios";
 import { saveUser } from "../../auth/utils/save_user_in_db.js";
-import { sessions, users } from "../../../db/index.js";
+import { sessions, users, linkedin_oauth_token } from "../../../db/index.js";
 import db from "../../../db/db.js";
 import { and, eq } from "drizzle-orm";
 import { type Response } from "express";
@@ -48,15 +48,20 @@ export const loginWithLinkedin = async (
   const { linkedinId, name, email, picture } = profile;
   const clientUrl = env.CLIENT_URL;
 
-    const [existingGoogleUser] = await db
+    // Look up existing user by linkedin_id in linkedin_oauth_token table
+    const [existingLinkedinUser] = await db
           .select()
-          .from(users)
-          .where(eq(users.linkedin_id, linkedinId))
+          .from(linkedin_oauth_token)
+          .where(eq(linkedin_oauth_token.google_id, linkedinId))
           .limit(1);
-    
-        if (existingGoogleUser && existingGoogleUser.email !== email) {
-          return res.redirect(`${clientUrl}/login?error=email_mismatch`);
-        }
+
+    if (existingLinkedinUser) {
+      // Verify email matches the user
+      const [linkedUser] = await db.select().from(users).where(eq(users.id, existingLinkedinUser.user_id!)).limit(1);
+      if (linkedUser && linkedUser.email !== email) {
+        return res.redirect(`${clientUrl}/login?error=email_mismatch`);
+      }
+    }
     
         const {user,isNewUser} = await saveUser(
           name,

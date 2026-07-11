@@ -13,6 +13,9 @@ import {
 import { saveUser } from "../../utils/save_user_in_db.js";
 import { saveSessions } from "../../utils/auth.utils.js";
 import { emailQueue } from "../../../notifications/queue/v1/queue.js";
+import db from "../../../../db/db.js";
+import { two_fa_schema } from "../../../../db/index.js";
+import { eq } from "drizzle-orm";
 
 // initiate google
 export const initiateGoogle = (req: Request, res: Response) => {
@@ -83,7 +86,10 @@ export const googleCallback = async (req: Request, res: Response) => {
         });
       }
 
-      if (user.twoFactorEnabled) {
+      // Check 2FA from two_fa_schema table
+      const [twoFaRow] = await db.select().from(two_fa_schema).where(eq(two_fa_schema.user_id, user.id));
+
+      if (twoFaRow?.twoFactorEnabled) {
         req.session.pendingUserId = user.id;
         await new Promise((resolve) => req.session.save(resolve));
         return res.redirect(`${clientUrl}/auth/2fa/verify`);

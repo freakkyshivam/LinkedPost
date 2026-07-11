@@ -8,7 +8,7 @@ import { eq, and, isNull } from "drizzle-orm";
 import { contentGenerationService } from "../../automation/service/ai/service/v2/content_gene_v2.service.js";
 import { buildPrompt } from "./prompt.service.js";
 
-import { linkedinTokens, posts_v2, users } from "../../../db/index.js";
+import { linkedinTokens, posts_v2, linkedin_oauth_token } from "../../../db/index.js";
 
 import { decrypt } from "../../../shared/utils/encrypt-decrypt-key.js";
 import axios from "axios";
@@ -77,14 +77,14 @@ export const deletePostService = async (postId: string, user_id: string) => {
     throw new Error("LinkedIn token expired — user must reconnect LinkedIn");
   }
 
-  //   get linkedin_id from users table
-  const [user] = await db
-    .select({ linkedin_id: users.linkedin_id })
-    .from(users)
-    .where(eq(users.id, user_id))
+  //   get linkedin_id from linkedin_oauth_token table
+  const [oauthRow] = await db
+    .select({ linkedin_id: linkedin_oauth_token.google_id })
+    .from(linkedin_oauth_token)
+    .where(eq(linkedin_oauth_token.user_id, user_id))
     .limit(1);
 
-  if (!user?.linkedin_id) {
+  if (!oauthRow?.linkedin_id) {
     throw new Error("No LinkedIn ID found for user");
   }
 

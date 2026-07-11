@@ -8,8 +8,8 @@ import {
   unique,
   index,
 } from "drizzle-orm/pg-core";
-import users from "./user_schema.js";
-import { topics } from "./topics_schema.js";
+import users from "../../auth/v1/user.schema.js";
+import { topics } from "../../post/v1/topics.schema.js";
 
 export const scheduler = pgTable(
   "scheduler",

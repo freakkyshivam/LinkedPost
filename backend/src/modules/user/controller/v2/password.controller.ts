@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import db from "../../../../db/db.js";
-import { users, sessions } from "../../../../db/index.js";
+import { users, sessions, user_password } from "../../../../db/index.js";
 import { eq } from "drizzle-orm";
 import { generateOtp } from "../../../auth/utils/generate_otp.js";
 import redis from "../../../../config/redis.js";
@@ -90,12 +90,14 @@ export const setPassword = async (req: Request, res: Response) => {
 
   const hashPassword = await argon2.hash(password);
 
+  // Upsert into user_password table
   await db
-    .update(users)
-    .set({
-      hashPassword: hashPassword,
-    })
-    .where(eq(users.id, user_id));
+    .insert(user_password)
+    .values({ user_id: user_id, hashPassword })
+    .onConflictDoUpdate({
+      target: user_password.user_id,
+      set: { hashPassword, updated_at: new Date() },
+    });
 
   // Invalidate user cache
   const cacheKey = `user:me:${user_id}`;
@@ -139,7 +141,9 @@ export const updatePassword = async (req: Request, res: Response) => {
     return res.status(401).json({ success: false, msg: "Unauthorized" });
   }
 
-  if (!user.hashPassword) {
+  const [pwRow] = await db.select().from(user_password).where(eq(user_password.user_id, userId));
+
+  if (!pwRow?.hashPassword) {
     return res.status(400).json({
       success: false,
       msg: "No password set. Use set-password instead.",
@@ -152,14 +156,14 @@ export const updatePassword = async (req: Request, res: Response) => {
     return res.status(400).json({ success: false, msg: "Invalid data" });
   }
 
-  const isValid = await argon2.verify(user.hashPassword, currentPassword);
+  const isValid = await argon2.verify(pwRow.hashPassword, currentPassword);
   if (!isValid) {
     return res
       .status(400)
       .json({ success: false, msg: "Incorrect current password" });
   }
 
-  const isSame = await argon2.verify(user.hashPassword, newPassword);
+  const isSame = await argon2.verify(pwRow.hashPassword, newPassword);
   if (isSame) {
     return res.status(400).json({
       success: false,
@@ -169,9 +173,9 @@ export const updatePassword = async (req: Request, res: Response) => {
 
   const hashed = await argon2.hash(newPassword);
   await db
-    .update(users)
-    .set({ hashPassword: hashed })
-    .where(eq(users.id, userId));
+    .update(user_password)
+    .set({ hashPassword: hashed, updated_at: new Date() })
+    .where(eq(user_password.user_id, userId));
 
   const ip = req.ip;
   const device = req.headers["user-agent"];
