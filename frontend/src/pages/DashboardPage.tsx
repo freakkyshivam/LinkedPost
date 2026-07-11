@@ -597,11 +597,11 @@ export function DashboardPage() {
         {/* Left Column: Posting Schedule & Recent Activity */}
         <div className="lg:col-span-3 flex flex-col space-y-4 animate-slide-up opacity-0" style={{ animationDelay: '460ms', animationFillMode: 'forwards' }}>
           
-          {/* Posting Schedule Run Times Card */}
+          {/* Draft Generation Schedule Run Times Card */}
           {IS_V2 && (
             <div className="bg-bg-surface border border-border-subtle rounded-xl p-4 sm:p-5 space-y-3">
               <div className="flex items-center justify-between">
-                <h2 className="text-xs sm:text-sm font-semibold text-text-secondary">Posting Schedule</h2>
+                <h2 className="text-xs sm:text-sm font-semibold text-text-secondary">Draft Generation Schedule</h2>
                 <Link
                   to="/dashboard/settings"
                   className="text-[10px] text-accent-blue-bright hover:underline"
@@ -624,7 +624,7 @@ export function DashboardPage() {
                 </div>
                 
                 <div className="flex justify-between text-[11px]">
-                  <span className="text-text-muted">Posting Time:</span>
+                  <span className="text-text-muted">Generation Time:</span>
                   <span className="font-semibold text-text-primary">
                     {String(data?.userSchedule?.hour !== undefined ? data.userSchedule.hour : 18).padStart(2, '0')}:
                     {String(data?.userSchedule?.minute !== undefined ? data.userSchedule.minute : 0).padStart(2, '0')} ({data?.userSchedule?.timezone || 'Asia/Kolkata'})
@@ -632,16 +632,16 @@ export function DashboardPage() {
                 </div>
                 
                 <div className="flex justify-between text-[11px] border-t border-border-subtle/50 pt-2">
-                  <span className="text-text-muted">Last Run Time:</span>
+                  <span className="text-text-muted">Last Draft Generated:</span>
                   <span className="font-semibold text-text-secondary">
                     {data?.userSchedule?.last_run_at 
                       ? new Date(data.userSchedule.last_run_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
-                      : 'Never run'}
+                      : 'Never'}
                   </span>
                 </div>
                 
                 <div className="flex justify-between text-[11px]">
-                  <span className="text-text-muted">Next Run Time:</span>
+                  <span className="text-text-muted">Next Draft &amp; Email:</span>
                   <span className="font-semibold text-accent-blue-bright">
                     {data?.userSchedule?.is_active && data?.userSchedule?.next_run_at 
                       ? new Date(data.userSchedule.next_run_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })

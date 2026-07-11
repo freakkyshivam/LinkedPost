@@ -29,8 +29,8 @@ export function PostingSchedulerCard({
     <div className="bg-bg-surface border border-border-subtle rounded-2xl p-6 shadow-sm">
       <div className="flex items-center justify-between mb-5">
         <div>
-          <h3 className="text-base font-semibold text-text-primary">Posting Scheduler</h3>
-          <p className="text-xs text-text-muted mt-0.5">Control the frequency and timing of your automated post generations.</p>
+          <h3 className="text-base font-semibold text-text-primary">Draft Generation &amp; Review Scheduler</h3>
+          <p className="text-xs text-text-muted mt-0.5">Control the frequency and timing of your automated post draft generations and review email dispatches.</p>
         </div>
       </div>
 
@@ -48,7 +48,7 @@ export function PostingSchedulerCard({
               </div>
               <div>
                 <p className="text-xs font-semibold text-text-primary">Active Scheduler Status</p>
-                <p className="text-[10px] text-text-muted font-normal">Enable automatic generation of posts based on your Career Persona.</p>
+                <p className="text-[10px] text-text-muted font-normal">Enable automatic draft generation and review email alerts based on your Career Persona.</p>
               </div>
             </div>
             <button
@@ -85,7 +85,7 @@ export function PostingSchedulerCard({
 
                 {/* Time (Hour/Minute) */}
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-semibold text-text-dim uppercase tracking-wider">Posting Time (24h)</label>
+                  <label className="text-[10px] font-semibold text-text-dim uppercase tracking-wider">Draft Generation Time (24h)</label>
                   <div className="flex items-center gap-1.5">
                     <div className="relative flex-1">
                       <select
@@ -138,7 +138,7 @@ export function PostingSchedulerCard({
               {/* Schedule Run Times Display */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-bg-base/40 border border-border-subtle rounded-xl text-xs">
                 <div className="flex flex-col gap-1">
-                  <span className="text-text-muted font-medium">Last Schedule Run Time:</span>
+                  <span className="text-text-muted font-medium">Last Draft Generation &amp; Review Email:</span>
                   <span className="text-text-secondary font-semibold">
                     {schedule?.last_run_at 
                       ? new Date(schedule.last_run_at).toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' })
@@ -146,7 +146,7 @@ export function PostingSchedulerCard({
                   </span>
                 </div>
                 <div className="flex flex-col gap-1">
-                  <span className="text-text-muted font-medium">Next Scheduled Run Time:</span>
+                  <span className="text-text-muted font-medium">Next Scheduled Draft Generation &amp; Review Email:</span>
                   <span className="text-accent-blue-bright font-semibold">
                     {schedule?.next_run_at 
                       ? new Date(schedule.next_run_at).toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' })
