@@ -61,7 +61,9 @@ const worker = new Worker(
       .from(users)
       .where(eq(users.id, user_id)).limit(1);
 
-    const reviewUrl = `${env.SERVER_URL}/api/v2/posts/review/${token}`;
+    const reviewUrl = `${env.CLIENT_URL}/review/${token}`;
+ 
+    
 
       user && emailQueueV2.add("review_draft",{
       type : "review_draft",
