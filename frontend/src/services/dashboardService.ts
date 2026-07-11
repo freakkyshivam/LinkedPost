@@ -19,6 +19,17 @@ export interface DashboardData {
   schedules: TopicSchedule[];
   recentPosts: Post[];
   apiKeys: APIKeys | null;
+  userSchedule?: {
+    id: string;
+    user_id: string;
+    frequency: string;
+    hour: number;
+    minute: number;
+    timezone: string;
+    is_active: boolean;
+    last_run_at: string | null;
+    next_run_at: string | null;
+  } | null;
 }
 
 function isTopicExpired(expiryDateStr: string): boolean {
@@ -42,16 +53,22 @@ export const dashboardService = {
       let page = 1;
       let hasMore = true;
       let keysRes: any = null;
+      let scheduleRes: any = null;
 
       try {
-        // Fetch keys and page 1 of posts
-        const [postsResResult, keysResResult] = await Promise.allSettled([
+        // Fetch keys, page 1 of posts, and user schedule
+        const [postsResResult, keysResResult, scheduleResResult] = await Promise.allSettled([
           api.get(`/api/v2/posts?page=${page}`),
           api.get("/api/v1/user/keys"),
+          api.get("/api/v2/user/schedule"),
         ]);
 
         if (keysResResult.status === "fulfilled") {
           keysRes = keysResResult.value;
+        }
+
+        if (scheduleResResult.status === "fulfilled") {
+          scheduleRes = scheduleResResult.value;
         }
 
         if (postsResResult.status === "fulfilled") {
@@ -102,6 +119,8 @@ export const dashboardService = {
           ? keysRes.data.data
           : null;
 
+      const userSchedule = scheduleRes?.data?.result || scheduleRes?.data?.data || null;
+
       return {
         totalTopics: 0,
         activeTopics: 0,
@@ -115,6 +134,7 @@ export const dashboardService = {
         schedules: [],
         recentPosts,
         apiKeys,
+        userSchedule,
       };
     }
 

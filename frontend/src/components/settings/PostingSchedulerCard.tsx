@@ -7,6 +7,8 @@ interface PostingSchedulerCardProps {
     minute?: number;
     timezone?: string;
     is_active?: boolean;
+    last_run_at?: string | null;
+    next_run_at?: string | null;
   } | null;
   isLoadingSchedule: boolean;
   handleUpdateSchedule: (updates: {
@@ -62,72 +64,94 @@ export function PostingSchedulerCard({
 
           {/* Only show schedule details if active */}
           {schedule?.is_active && (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 bg-bg-base/20 border border-border-subtle rounded-xl animate-fade-in">
-              {/* Frequency */}
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-semibold text-text-dim uppercase tracking-wider">Frequency</label>
-                <div className="relative">
-                  <select
-                    value={schedule?.frequency || 'daily'}
-                    onChange={(e) => handleUpdateSchedule({ frequency: e.target.value })}
-                    className="w-full text-xs text-text-secondary bg-bg-surface border border-border-subtle rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-accent-blue/50 cursor-pointer appearance-none"
-                  >
-                    <option value="daily">Daily</option>
-                    <option value="every_2_days">Every 2 Days</option>
-                    <option value="weekly">Weekly</option>
-                  </select>
-                  <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-text-muted pointer-events-none" />
+            <div className="space-y-4 animate-fade-in">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 bg-bg-base/20 border border-border-subtle rounded-xl">
+                {/* Frequency */}
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-semibold text-text-dim uppercase tracking-wider">Frequency</label>
+                  <div className="relative">
+                    <select
+                      value={schedule?.frequency || 'daily'}
+                      onChange={(e) => handleUpdateSchedule({ frequency: e.target.value })}
+                      className="w-full text-xs text-text-secondary bg-bg-surface border border-border-subtle rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-accent-blue/50 cursor-pointer appearance-none"
+                    >
+                      <option value="daily">Daily</option>
+                      <option value="every_2_days">Every 2 Days</option>
+                      <option value="weekly">Weekly</option>
+                    </select>
+                    <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-text-muted pointer-events-none" />
+                  </div>
+                </div>
+
+                {/* Time (Hour/Minute) */}
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-semibold text-text-dim uppercase tracking-wider">Posting Time (24h)</label>
+                  <div className="flex items-center gap-1.5">
+                    <div className="relative flex-1">
+                      <select
+                        value={schedule?.hour !== undefined ? schedule.hour : 18}
+                        onChange={(e) => handleUpdateSchedule({ hour: Number(e.target.value) })}
+                        className="w-full text-xs text-text-secondary bg-bg-surface border border-border-subtle rounded-lg px-2 py-1.5 focus:outline-none focus:border-accent-blue/50 cursor-pointer appearance-none text-center"
+                      >
+                        {Array.from({ length: 24 }).map((_, h) => (
+                          <option key={h} value={h}>{String(h).padStart(2, '0')}</option>
+                        ))}
+                      </select>
+                      <ChevronDown className="absolute right-1 top-1/2 -translate-y-1/2 w-3 h-3 text-text-muted pointer-events-none" />
+                    </div>
+                    <span className="text-text-muted font-bold">:</span>
+                    <div className="relative flex-1">
+                      <select
+                        value={schedule?.minute !== undefined ? schedule.minute : 0}
+                        onChange={(e) => handleUpdateSchedule({ minute: Number(e.target.value) })}
+                        className="w-full text-xs text-text-secondary bg-bg-surface border border-border-subtle rounded-lg px-2 py-1.5 focus:outline-none focus:border-accent-blue/50 cursor-pointer appearance-none text-center"
+                      >
+                        {Array.from({ length: 60 }).map((_, m) => (
+                          <option key={m} value={m}>{String(m).padStart(2, '0')}</option>
+                        ))}
+                      </select>
+                      <ChevronDown className="absolute right-1 top-1/2 -translate-y-1/2 w-3 h-3 text-text-muted pointer-events-none" />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Timezone */}
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-semibold text-text-dim uppercase tracking-wider">Timezone</label>
+                  <div className="relative">
+                    <select
+                      value={schedule?.timezone || 'Asia/Kolkata'}
+                      onChange={(e) => handleUpdateSchedule({ timezone: e.target.value })}
+                      className="w-full text-xs text-text-secondary bg-bg-surface border border-border-subtle rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-accent-blue/50 cursor-pointer appearance-none"
+                    >
+                      <option value="Asia/Kolkata">Asia/Kolkata (IST)</option>
+                      <option value="UTC">UTC</option>
+                      <option value="America/New_York">America/New_York (EST)</option>
+                      <option value="Europe/London">Europe/London (GMT)</option>
+                      <option value="Asia/Singapore">Asia/Singapore (SGT)</option>
+                    </select>
+                    <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-text-muted pointer-events-none" />
+                  </div>
                 </div>
               </div>
 
-              {/* Time (Hour/Minute) */}
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-semibold text-text-dim uppercase tracking-wider">Posting Time (24h)</label>
-                <div className="flex items-center gap-1.5">
-                  <div className="relative flex-1">
-                    <select
-                      value={schedule?.hour !== undefined ? schedule.hour : 18}
-                      onChange={(e) => handleUpdateSchedule({ hour: Number(e.target.value) })}
-                      className="w-full text-xs text-text-secondary bg-bg-surface border border-border-subtle rounded-lg px-2 py-1.5 focus:outline-none focus:border-accent-blue/50 cursor-pointer appearance-none text-center"
-                    >
-                      {Array.from({ length: 24 }).map((_, h) => (
-                        <option key={h} value={h}>{String(h).padStart(2, '0')}</option>
-                      ))}
-                    </select>
-                    <ChevronDown className="absolute right-1 top-1/2 -translate-y-1/2 w-3 h-3 text-text-muted pointer-events-none" />
-                  </div>
-                  <span className="text-text-muted font-bold">:</span>
-                  <div className="relative flex-1">
-                    <select
-                      value={schedule?.minute !== undefined ? schedule.minute : 0}
-                      onChange={(e) => handleUpdateSchedule({ minute: Number(e.target.value) })}
-                      className="w-full text-xs text-text-secondary bg-bg-surface border border-border-subtle rounded-lg px-2 py-1.5 focus:outline-none focus:border-accent-blue/50 cursor-pointer appearance-none text-center"
-                    >
-                      {Array.from({ length: 60 }).map((_, m) => (
-                        <option key={m} value={m}>{String(m).padStart(2, '0')}</option>
-                      ))}
-                    </select>
-                    <ChevronDown className="absolute right-1 top-1/2 -translate-y-1/2 w-3 h-3 text-text-muted pointer-events-none" />
-                  </div>
+              {/* Schedule Run Times Display */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-bg-base/40 border border-border-subtle rounded-xl text-xs">
+                <div className="flex flex-col gap-1">
+                  <span className="text-text-muted font-medium">Last Schedule Run Time:</span>
+                  <span className="text-text-secondary font-semibold">
+                    {schedule?.last_run_at 
+                      ? new Date(schedule.last_run_at).toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' })
+                      : 'Never run'}
+                  </span>
                 </div>
-              </div>
-
-              {/* Timezone */}
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-semibold text-text-dim uppercase tracking-wider">Timezone</label>
-                <div className="relative">
-                  <select
-                    value={schedule?.timezone || 'Asia/Kolkata'}
-                    onChange={(e) => handleUpdateSchedule({ timezone: e.target.value })}
-                    className="w-full text-xs text-text-secondary bg-bg-surface border border-border-subtle rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-accent-blue/50 cursor-pointer appearance-none"
-                  >
-                    <option value="Asia/Kolkata">Asia/Kolkata (IST)</option>
-                    <option value="UTC">UTC</option>
-                    <option value="America/New_York">America/New_York (EST)</option>
-                    <option value="Europe/London">Europe/London (GMT)</option>
-                    <option value="Asia/Singapore">Asia/Singapore (SGT)</option>
-                  </select>
-                  <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-text-muted pointer-events-none" />
+                <div className="flex flex-col gap-1">
+                  <span className="text-text-muted font-medium">Next Scheduled Run Time:</span>
+                  <span className="text-accent-blue-bright font-semibold">
+                    {schedule?.next_run_at 
+                      ? new Date(schedule.next_run_at).toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' })
+                      : 'Not scheduled'}
+                  </span>
                 </div>
               </div>
             </div>
