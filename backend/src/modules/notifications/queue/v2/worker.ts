@@ -4,6 +4,7 @@ import redis from "../../../../config/redis.js";
 import {
   sendPostSuccessEmailV2,
   sendPostFailedEmailV2,
+  sendReviewDraftEmailV2,
 } from "../../service/v2/mail.v2.service.js";
 
 import {
@@ -57,7 +58,16 @@ export type EmailJobData =
   | (BaseEmailJob & { type: "password_set_otp"; otp: string })
   | (BaseEmailJob & { type: "backup_code_generation_otp"; otp: string })
   | (BaseEmailJob & { type: "password_reset_otp"; otp: string })
-  | (BaseEmailJob & { type: "2fa_disabled_otp"; otp: string });
+  | (BaseEmailJob & { type: "2fa_disabled_otp"; otp: string })
+
+  // ── v2 review draft ────────────────────────────────────────────────────
+  | (BaseEmailJob & {
+      type: "review_draft";
+      contentPreview: string;
+      topicName: string;
+      generatedAt: string;
+      reviewUrl: string;
+    });
 
 const emailWorkerV2 = new Worker<EmailJobData>(
   "email-queue-v2",
@@ -122,6 +132,18 @@ const emailWorkerV2 = new Worker<EmailJobData>(
         
               case '2fa_disabled_otp':
                 await sendDisableTwoFaOtpEmail(name, to, job.data.otp)
+                break
+
+              // ── v2 review draft ─────────────────────────────────────────────────
+              case 'review_draft':
+                await sendReviewDraftEmailV2(
+                  name,
+                  to,
+                  job.data.contentPreview,
+                  job.data.topicName,
+                  job.data.generatedAt,
+                  job.data.reviewUrl,
+                )
                 break
 
       default: {

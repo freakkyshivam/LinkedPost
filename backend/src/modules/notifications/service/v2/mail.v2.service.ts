@@ -14,6 +14,7 @@ import transporter from '../../../../config/nodemailer.js';
 import { env } from '../../../../config/env.js';
 import { postFailedEmailTemplateV2 } from '../../template/v2/post_failed.template.v2.js';
 import { postSuccessEmailTemplateV2 } from '../../template/v2/post_success.template.v2.js';
+import { reviewDraftEmailTemplateV2 } from '../../template/v2/review_draft.template.v2.js';
 
 type metaI = {
     ip: string;
@@ -224,3 +225,19 @@ const { subject, html, text } = postSuccessEmailTemplateV2(name,content,publishe
     console.error("PostFailed email sending error ", error)
   }
 }
+
+// 12. Review Draft
+export const sendReviewDraftEmailV2 = async(name : string, email : string, content: string, topicName: string, generatedAt: string, reviewUrl: string)=>{
+const { subject, html, text } = reviewDraftEmailTemplateV2(name, content, topicName, generatedAt, reviewUrl)
+  try {
+   await transporter.sendMail({
+    from: `"LinkedPost" <${env.SENDER_EMAIL}>`, 
+      to : email,
+      text,
+      subject,
+      html
+    })
+  } catch (error) {
+    console.error("Review draft email sending error ", error)
+  }
+}
