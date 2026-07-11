@@ -14,6 +14,7 @@ import {
   hashDraftToken,
 } from "../../../post/service/token.service.js";
 import { env } from "../../../../config/env.js";
+import { emailQueueV2 } from "../../../notifications/queue/v2/queue.js";
 
 
 const worker = new Worker(
@@ -58,11 +59,19 @@ const worker = new Worker(
     const [user] = await db
       .select({ email: users.email, name: users.name })
       .from(users)
-      .where(eq(users.id, user_id));
+      .where(eq(users.id, user_id)).limit(1);
 
     const reviewUrl = `${env.SERVER_URL}/api/v2/posts/review/${token}`;
 
-    // send reviw url to mail
+      user && emailQueueV2.add("review_draft",{
+      type : "review_draft",
+      to : user.email,
+      name : user.name,
+      reviewUrl ,
+      contentPreview : savedPost.generated_content,
+      generatedAt : new Date().toLocaleDateString()
+    })
+   
   },
   {
     connection: redis,
