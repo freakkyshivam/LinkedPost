@@ -594,41 +594,100 @@ export function DashboardPage() {
 
       {/* New Activity & Health Row */}
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 sm:gap-5">
-        {/* Recent Activity Log (Timeline) */}
-        <div className="lg:col-span-3 animate-slide-up opacity-0" style={{ animationDelay: '460ms', animationFillMode: 'forwards' }}>
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-xs sm:text-sm font-semibold text-text-secondary">Recent Activity Log</h2>
-            <Link
-              to="/dashboard/posts"
-              className="text-[11px] sm:text-xs text-accent-blue-bright hover:text-accent-blue transition-colors flex items-center gap-1"
-            >
-              All Posts <ArrowUpRight className="w-3 h-3" />
-            </Link>
-          </div>
+        {/* Left Column: Posting Schedule & Recent Activity */}
+        <div className="lg:col-span-3 flex flex-col space-y-4 animate-slide-up opacity-0" style={{ animationDelay: '460ms', animationFillMode: 'forwards' }}>
+          
+          {/* Posting Schedule Run Times Card */}
+          {IS_V2 && (
+            <div className="bg-bg-surface border border-border-subtle rounded-xl p-4 sm:p-5 space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xs sm:text-sm font-semibold text-text-secondary">Posting Schedule</h2>
+                <Link
+                  to="/dashboard/settings"
+                  className="text-[10px] text-accent-blue-bright hover:underline"
+                >
+                  Configure
+                </Link>
+              </div>
 
-          <div className="bg-bg-surface border border-border-subtle rounded-xl p-4 sm:p-5 max-h-[350px] overflow-y-auto">
-            {data && data.recentPosts.length > 0 ? (
-              <div className="space-y-1">
-                {data.recentPosts.map((post) => (
-                  <RecentPostItem
-                    key={post.id}
-                    post={post}
-                    onPublish={handleQuickPublish}
-                    onDelete={handleQuickDelete}
-                    publishingId={publishingId}
-                    deletingId={deletingId}
-                  />
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-10">
-                <div className="w-10 h-10 rounded-xl bg-bg-overlay border border-border-subtle flex items-center justify-center mx-auto mb-3">
-                  <FileText className="w-4 h-4 text-text-muted" />
+              <div className="p-3 bg-bg-base/40 border border-border-subtle rounded-xl space-y-2.5">
+                <div className="flex justify-between items-center text-[11px]">
+                  <span className="text-text-muted">Status:</span>
+                  <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-semibold border ${data?.userSchedule?.is_active ? 'bg-accent-emerald/10 text-accent-emerald border-accent-emerald/20' : 'bg-bg-overlay text-text-muted border-border-subtle'}`}>
+                    {data?.userSchedule?.is_active ? 'Active' : 'Paused'}
+                  </span>
                 </div>
-                <p className="text-xs font-medium text-text-secondary mb-1">No activity logged yet</p>
-                <p className="text-[11px] text-text-muted">Your post queue will appear here once generated.</p>
+                
+                <div className="flex justify-between text-[11px]">
+                  <span className="text-text-muted">Frequency:</span>
+                  <span className="font-semibold text-text-primary capitalize">{data?.userSchedule?.frequency?.replace(/_/g, ' ') || 'Daily'}</span>
+                </div>
+                
+                <div className="flex justify-between text-[11px]">
+                  <span className="text-text-muted">Posting Time:</span>
+                  <span className="font-semibold text-text-primary">
+                    {String(data?.userSchedule?.hour !== undefined ? data.userSchedule.hour : 18).padStart(2, '0')}:
+                    {String(data?.userSchedule?.minute !== undefined ? data.userSchedule.minute : 0).padStart(2, '0')} ({data?.userSchedule?.timezone || 'Asia/Kolkata'})
+                  </span>
+                </div>
+                
+                <div className="flex justify-between text-[11px] border-t border-border-subtle/50 pt-2">
+                  <span className="text-text-muted">Last Run Time:</span>
+                  <span className="font-semibold text-text-secondary">
+                    {data?.userSchedule?.last_run_at 
+                      ? new Date(data.userSchedule.last_run_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+                      : 'Never run'}
+                  </span>
+                </div>
+                
+                <div className="flex justify-between text-[11px]">
+                  <span className="text-text-muted">Next Run Time:</span>
+                  <span className="font-semibold text-accent-blue-bright">
+                    {data?.userSchedule?.is_active && data?.userSchedule?.next_run_at 
+                      ? new Date(data.userSchedule.next_run_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+                      : 'Not scheduled'}
+                  </span>
+                </div>
               </div>
-            )}
+            </div>
+          )}
+
+          {/* Recent Activity Log */}
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-xs sm:text-sm font-semibold text-text-secondary">Recent Activity Log</h2>
+              <Link
+                to="/dashboard/posts"
+                className="text-[11px] sm:text-xs text-accent-blue-bright hover:text-accent-blue transition-colors flex items-center gap-1"
+              >
+                All Posts <ArrowUpRight className="w-3 h-3" />
+              </Link>
+            </div>
+
+            <div className="bg-bg-surface border border-border-subtle rounded-xl p-4 sm:p-5 max-h-[350px] overflow-y-auto">
+              {data && data.recentPosts.length > 0 ? (
+                <div className="space-y-1">
+                  {data.recentPosts.map((post) => (
+                    <RecentPostItem
+                      key={post.id}
+                      post={post}
+                      onPublish={handleQuickPublish}
+                      onDelete={handleQuickDelete}
+                      publishingId={publishingId}
+                      deletingId={deletingId}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-10">
+                  <div className="w-10 h-10 rounded-xl bg-bg-overlay border border-border-subtle flex items-center justify-center mx-auto mb-3">
+                    <FileText className="w-4 h-4 text-text-muted" />
+                  </div>
+                  <p className="text-xs font-medium text-text-secondary mb-1">No activity logged yet</p>
+                  <p className="text-[11px] text-text-muted">Your post queue will appear here once generated.</p>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
@@ -778,59 +837,6 @@ export function DashboardPage() {
                   <div className="flex justify-between text-[11px]">
                     <span className="text-text-muted">Formatting:</span>
                     <span className="font-semibold text-text-primary">Emojis &amp; Hashtags Enabled</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Posting Schedule Run Times Card */}
-              <div className="bg-bg-surface border border-border-subtle rounded-xl p-4 sm:p-5 space-y-3 animate-slide-up opacity-0" style={{ animationDelay: '500ms', animationFillMode: 'forwards' }}>
-                <div className="flex items-center justify-between">
-                  <h2 className="text-xs sm:text-sm font-semibold text-text-secondary">Posting Schedule</h2>
-                  <Link
-                    to="/dashboard/settings"
-                    className="text-[10px] text-accent-blue-bright hover:underline"
-                  >
-                    Configure
-                  </Link>
-                </div>
-
-                <div className="p-3 bg-bg-base/40 border border-border-subtle rounded-xl space-y-2.5">
-                  <div className="flex justify-between items-center text-[11px]">
-                    <span className="text-text-muted">Status:</span>
-                    <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-semibold border ${data?.userSchedule?.is_active ? 'bg-accent-emerald/10 text-accent-emerald border-accent-emerald/20' : 'bg-bg-overlay text-text-muted border-border-subtle'}`}>
-                      {data?.userSchedule?.is_active ? 'Active' : 'Paused'}
-                    </span>
-                  </div>
-                  
-                  <div className="flex justify-between text-[11px]">
-                    <span className="text-text-muted">Frequency:</span>
-                    <span className="font-semibold text-text-primary capitalize">{data?.userSchedule?.frequency?.replace(/_/g, ' ') || 'Daily'}</span>
-                  </div>
-                  
-                  <div className="flex justify-between text-[11px]">
-                    <span className="text-text-muted">Posting Time:</span>
-                    <span className="font-semibold text-text-primary">
-                      {String(data?.userSchedule?.hour !== undefined ? data.userSchedule.hour : 18).padStart(2, '0')}:
-                      {String(data?.userSchedule?.minute !== undefined ? data.userSchedule.minute : 0).padStart(2, '0')} ({data?.userSchedule?.timezone || 'Asia/Kolkata'})
-                    </span>
-                  </div>
-                  
-                  <div className="flex justify-between text-[11px] border-t border-border-subtle/50 pt-2">
-                    <span className="text-text-muted">Last Run Time:</span>
-                    <span className="font-semibold text-text-secondary">
-                      {data?.userSchedule?.last_run_at 
-                        ? new Date(data.userSchedule.last_run_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
-                        : 'Never run'}
-                    </span>
-                  </div>
-                  
-                  <div className="flex justify-between text-[11px]">
-                    <span className="text-text-muted">Next Run Time:</span>
-                    <span className="font-semibold text-accent-blue-bright">
-                      {data?.userSchedule?.is_active && data?.userSchedule?.next_run_at 
-                        ? new Date(data.userSchedule.next_run_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
-                        : 'Not scheduled'}
-                    </span>
                   </div>
                 </div>
               </div>
