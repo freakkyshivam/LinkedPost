@@ -3,6 +3,7 @@ import db from "../../../../db/db.js";
 import { user_schedule } from "../../../../db/index.js";
 import { eq } from "drizzle-orm";
 import { scheduleValidator } from "../../../../shared/validators/v2/user_schedule.validator.js";
+import { calculateNextRunAt } from "../../../automation/utils/calculateNextRunTime.js";
 
 export const getUserSchedule = async (req: Request, res: Response) => {
   const user_id = req.user?.id;
@@ -55,13 +56,46 @@ export const updateUserSchedule = async (req: Request, res: Response) => {
   const { frequency, hour, minute, timezone, is_active } =
     validationResult.data;
 
-  const updateData: any = {};
+  const [existing] = await db
+  .select()
+  .from(user_schedule)
+  .where(eq(user_schedule.user_id, user_id));
 
-  if (frequency) updateData.frequency = frequency;
-  if (hour !== undefined) updateData.hour = hour;
-  if (minute !== undefined) updateData.minute = minute;
-  if (timezone) updateData.timezone = timezone;
-  if (is_active !== undefined) updateData.is_active = is_active;
+if (!existing) {
+  return res.status(404).json({
+    success: false,
+    msg: "Schedule not found",
+  });
+}
+
+const newSchedule = {
+  frequency: frequency ?? existing.frequency,
+  hour: hour ?? existing.hour,
+  minute: minute ?? existing.minute,
+  timezone: timezone ?? existing.timezone,
+  is_active: is_active ?? existing.is_active,
+};
+
+const scheduleChanged =
+  frequency !== undefined ||
+  hour !== undefined ||
+  minute !== undefined ||
+  timezone !== undefined;
+
+  const updateData: any = {
+    ...newSchedule
+  };
+
+   if(!newSchedule.is_active){
+    updateData.next_run_at = null
+   }else if(scheduleChanged || is_active){
+        updateData.next_run_at = calculateNextRunAt(
+          newSchedule.frequency!,
+          newSchedule.hour!,
+          newSchedule.minute!,
+          newSchedule.timezone!
+        )
+   }
 
   await db
     .update(user_schedule)
