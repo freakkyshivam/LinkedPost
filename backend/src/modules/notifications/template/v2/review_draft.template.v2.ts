@@ -5,7 +5,6 @@ const dashboardUrl = `${env.CLIENT_URL}/dashboard`;
 export const reviewDraftEmailTemplateV2 = (
   name: string,
   postContent: string,
-  topicName: string,
   generatedAt: string,
   reviewUrl: string,
 ) => ({
@@ -13,7 +12,7 @@ export const reviewDraftEmailTemplateV2 = (
 
   text: `Hey ${name},
 
-Your AI-generated LinkedIn draft about "${topicName}" is ready for review.
+Your AI-generated LinkedIn draft about is ready for review.
 
 Generated at: ${generatedAt}
 
@@ -332,8 +331,7 @@ Open Dashboard: ${dashboardUrl}
 
         <div class="body">
           <p class="greeting">
-            Hi <strong>${name}</strong>, your LinkedIn draft about
-            <strong>"${topicName}"</strong> has been generated and is ready for
+            Hi <strong>${name}</strong>, your LinkedIn draft has been generated and is ready for
             your review. Edit, refine, or publish it directly.
           </p>
 
@@ -353,11 +351,9 @@ Open Dashboard: ${dashboardUrl}
 
           <div class="preview">
             <div class="preview-header">
-              <div>
                 <div class="preview-title">📄 Draft Preview</div>
 
-                <div class="preview-sub">Topic: ${topicName}</div>
-              </div>
+             
             </div>
 
             <div class="preview-body">

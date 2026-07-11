@@ -227,8 +227,8 @@ const { subject, html, text } = postSuccessEmailTemplateV2(name,content,publishe
 }
 
 // 12. Review Draft
-export const sendReviewDraftEmailV2 = async(name : string, email : string, content: string, topicName: string, generatedAt: string, reviewUrl: string)=>{
-const { subject, html, text } = reviewDraftEmailTemplateV2(name, content, topicName, generatedAt, reviewUrl)
+export const sendReviewDraftEmailV2 = async(name : string, email : string, content: string, generatedAt: string, reviewUrl: string)=>{
+const { subject, html, text } = reviewDraftEmailTemplateV2(name, content, generatedAt, reviewUrl)
   try {
    await transporter.sendMail({
     from: `"LinkedPost" <${env.SENDER_EMAIL}>`, 
@@ -240,4 +240,4 @@ const { subject, html, text } = reviewDraftEmailTemplateV2(name, content, topicN
   } catch (error) {
     console.error("Review draft email sending error ", error)
   }
-}
+}

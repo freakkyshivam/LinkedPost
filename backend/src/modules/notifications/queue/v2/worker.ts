@@ -64,7 +64,6 @@ export type EmailJobData =
   | (BaseEmailJob & {
       type: "review_draft";
       contentPreview: string;
-      topicName: string;
       generatedAt: string;
       reviewUrl: string;
     });
@@ -140,7 +139,6 @@ const emailWorkerV2 = new Worker<EmailJobData>(
                   name,
                   to,
                   job.data.contentPreview,
-                  job.data.topicName,
                   job.data.generatedAt,
                   job.data.reviewUrl,
                 )
