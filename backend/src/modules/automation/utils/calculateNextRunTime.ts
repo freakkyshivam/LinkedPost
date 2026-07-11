@@ -1,37 +1,30 @@
-import {DateTime} from 'luxon'
+import { DateTime, type DurationLikeObject } from "luxon";
 
 export const calculateNextRunAt = (
-    frequency: "daily" | "every_2_days" | "weekly",
-    hour: number,
-    minute: number,
-    timezone: string
+  frequency: "daily" | "every_2_days" | "weekly",
+  hour: number,
+  minute: number,
+  timezone: string
 ): Date => {
-    
-    const now = DateTime.now().setZone(timezone)
+  const now = DateTime.now().setZone(timezone);
 
-    let next = now.set({
-        hour : hour,
-        minute,
-        second : 0,
-        millisecond : 0
-    })
+  let next = now.set({
+    hour,
+    minute,
+    second: 0,
+    millisecond: 0,
+  });
 
-    if(next <= now){
+  const increment: DurationLikeObject =
+    frequency === "daily"
+      ? { days: 1 }
+      : frequency === "every_2_days"
+      ? { days: 2 }
+      : { weeks: 1 };
 
-        switch(frequency){
-            case  "daily":
-                next = next.plus({days : 1});
-                break;
-            case "every_2_days" :
-                next = next.plus({days : 2});
-                break;
-            case "weekly" :
-                next = next.plus({weeks : 1});
-                break;
-            default:
-                console.log("Invalid freauency of schdular")
-        }
-    }
+  while (next <= now) {
+    next = next.plus(increment);
+  }
 
-    return next.toJSDate();
-}
+  return next.toUTC().toJSDate();
+};
