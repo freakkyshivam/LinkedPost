@@ -16,26 +16,29 @@ export const buildInsightsPrompt = (
   return `
 You are analyzing LinkedIn posts to build a user's writing profile.
 
-${
-  existingInsights
-    ? `
-Existing insights:
+${existingInsights ? `
+EXISTING INSIGHTS (preserve and update these, do not discard):
 - Summary: ${existingInsights.post_summary}
 - Preferred tone: ${existingInsights.preferred_tone}
 - Topics covered: ${existingInsights.topics_covered}
 - Writing patterns: ${existingInsights.writing_patterns}
 - Engagement pattern: ${existingInsights.engagement_pattern}
-`
-    : "No previous insights — this is the first post."
-}
+
+IMPORTANT: Keep all existing information and ADD new observations from the current post.
+` : "No previous insights — this is the first post. Build from scratch."}
 
 Current post data:
 - AI Generated: ${currentPost.generated_content}
 - User Edited: ${currentPost.edited_content ?? "No edits made"}
 - Final Published: ${currentPost.published_content}
 
-Analyze how much the user edited the AI content. Update insights accordingly.
-Return ONLY valid JSON:
+Instructions:
+- If existing insights exist, MERGE new observations with old ones
+- topics_covered should be a cumulative list — add new topics, keep old ones
+- post_summary should reflect ALL posts analyzed so far
+- writing_patterns and engagement_pattern should be updated based on patterns across all posts
+
+Return ONLY valid JSON. No markdown, no backticks, no explanation.:
 {
   "post_summary": "...",
   "preferred_tone": "...",
@@ -61,35 +64,24 @@ export const generateInsights = async (
     apiKey: env.GEMINI_AI_API_KEY
   });
 
-  const interaction = await ai.interactions.create({
-    model: "gemini-3.5-flash",
-    input: prompt,
-    response_format: {
-      type: "text",
-      mime_type: "application/json",
-      schema: {
-        type: "object",
-        properties: {
-          post_summary: { type: "string" },
-          preferred_tone: { type: "string" },
-          topics_covered: { type: "string" },
-          writing_patterns: { type: "string" },
-          engagement_pattern: { type: "string" },
-        },
-        required: [
-          "post_summary",
-          "preferred_tone",
-          "topics_covered",
-          "writing_patterns",
-          "engagement_pattern",
-        ],
-      },
-    },
-  });
+ const response = await ai.models.generateContent({
+   model: "gemini-3.5-flash",
+    contents: prompt,
+    config: {
+        responseMimeType: "application/json"
+    }
+});
 
-  const text = (interaction as any).output_text;
-  const insights = JSON.parse(text);
-  return insights;
+const text = response.candidates?.[0]?.content?.parts?.[0]?.text;
+if (!text) throw new Error("Empty response from Gemini");
+
+const cleaned = text
+    .replace(/```json/g, '')
+    .replace(/```/g, '')
+    .trim();
+
+const insights = JSON.parse(cleaned);
+return insights;
 };
 
 
@@ -102,7 +94,6 @@ export const saveUserInsights = async (user_id: string, postData: {
         .from(userInsights)
         .where(eq(userInsights.user_id, user_id));
 
-    const prompt = buildInsightsPrompt(postData, existing ?? null);
     const insights = await generateInsights(postData, existing ?? null);
 
     if(existing) {
@@ -115,5 +106,6 @@ export const saveUserInsights = async (user_id: string, postData: {
             user_id,
             ...insights
         });
+
     }
 }
