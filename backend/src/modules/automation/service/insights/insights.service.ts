@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import db from "../../../../db/db.js";
 import { userInsights } from "../../../../db/index.js";
 import { GoogleGenAI } from "@google/genai";
+import { env } from "../../../../config/env.js";
 
 // build prompts
 export const buildInsightsPrompt = (
@@ -57,7 +58,7 @@ export const generateInsights = async (
   const prompt = buildInsightsPrompt(currentPost, existingInsights);
 
   const ai = new GoogleGenAI({
-    apiKey: process.env.GEMINI_AI_API_KEY!,
+    apiKey: env.GEMINI_AI_API_KEY
   });
 
   const interaction = await ai.interactions.create({
