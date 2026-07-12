@@ -1,20 +1,20 @@
 import { Worker, type Job } from "bullmq";
-import redis from "../../../../config/redis.js";
-import db from "../../../../db/db.js";
+import redis from "../../../../../config/redis.js";
+import db from "../../../../../db/db.js";
 import {
   draft_tokens,
   posts_v2,
   user_preferences,
   users,
-} from "../../../../db/index.js";
+} from "../../../../../db/index.js";
 import { and, eq } from "drizzle-orm";
-import { generatePostContent } from "../../../post/service/post.service.js";
+import { generatePostContent } from "../../../../post/service/post.service.js";
 import {
   generateDraftToken,
   hashDraftToken,
-} from "../../../post/service/token.service.js";
-import { env } from "../../../../config/env.js";
-import { emailQueueV2 } from "../../../notifications/queue/v2/queue.js";
+} from "../../../../post/service/token.service.js";
+import { env } from "../../../../../config/env.js";
+import { emailQueueV2 } from "../../../../notifications/queue/v2/queue.js";
 
 
 const worker = new Worker(

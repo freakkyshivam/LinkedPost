@@ -6,7 +6,7 @@ import {
 	user_preferences,
 } from '../../../../db/index.js'
 import { and, eq, lte } from 'drizzle-orm'
-import { autoPublishQueue } from '../../../post/queue/v2/queue.js'
+import { autoPublishQueue } from '../../queue/v2/auto-publish/auto.publish.queue.js'
 
 export const startAutoPublishCron = async () => {
 	// run every minute

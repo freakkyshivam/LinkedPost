@@ -2,7 +2,7 @@ import cron from "node-cron";
 import db from "../../../../db/db.js";
 import { user_schedule } from "../../../../db/index.js";
 import { and, lte, eq, or, isNull } from "drizzle-orm";
-import { draftGenerationQueue } from "../../queue/v2/queue.js";
+import { draftGenerationQueue } from "../../queue/v2/draft/draft.queue.js";
 import { calculateNextRunAt } from "../../utils/calculateNextRunTime.js";
 
 export const startDraftGenerationCron = async () => {

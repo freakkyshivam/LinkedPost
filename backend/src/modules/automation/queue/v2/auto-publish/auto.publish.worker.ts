@@ -1,10 +1,10 @@
 import { Worker, type Job } from "bullmq";
-import redis from "../../../../config/redis.js";
-import db from "../../../../db/db.js";
-import { posts_v2, users } from "../../../../db/index.js";
+import redis from "../../../../../config/redis.js";
+import db from "../../../../../db/db.js";
+import { posts_v2, users } from "../../../../../db/index.js";
 import { and, eq } from "drizzle-orm";
-import { publishToLinkedIn } from "../../../automation/service/linkedin/publish.service.js";
-import { emailQueueV2 } from "../../../notifications/queue/v2/queue.js";
+import { publishToLinkedIn } from "../../../service/linkedin/publish.service.js";
+import { emailQueueV2 } from "../../../../notifications/queue/v2/queue.js";
 
 let postId: string;
 

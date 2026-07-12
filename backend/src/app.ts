@@ -14,9 +14,9 @@ import './modules/automation/queue/v1/worker.js'
 import { startSchedular } from './modules/automation/schedular/v1/schedular.service.js'
 import './modules/notifications/queue/v1/worker.js'  
 
-import "./modules/automation/queue/v2/worker.js"
+import "./modules/automation/queue/v2/draft/draft.worker.js"
 import './modules/notifications/queue/v2/worker.js'
-import './modules/post/queue/v2/worker.js'
+import './modules/automation/queue/v2/auto-publish/auto.publish.worker.js'
 
 import authRouterV2 from './modules/auth/routes/v2/auth.routes.js'
 import userRouterV2 from './modules/user/routes/v2/user.routes.js'
