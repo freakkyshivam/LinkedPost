@@ -5,6 +5,7 @@ import { and, eq, isNull } from "drizzle-orm";
 
 import { publishToLinkedIn } from "../../../automation/service/linkedin/publish.service.js";
 import { emailQueueV2 } from "../../../notifications/queue/v2/queue.js";
+import { saveUserInsights } from "../../../automation/service/insights/insights.service.js";
 
 export const publishPost = async (req: Request, res: Response) => {
   const user_id = req.user?.id;
@@ -51,7 +52,6 @@ export const publishPost = async (req: Request, res: Response) => {
   try {
     const data = await publishToLinkedIn(user_id, content);
 
-    await db.transaction(async (tx) => {
       await db
         .update(posts_v2)
         .set({
@@ -63,17 +63,22 @@ export const publishPost = async (req: Request, res: Response) => {
         })
         .where(eq(posts_v2.id, postId as string));
 
-      if (user) {
+
+        await saveUserInsights(user_id, {
+          generated_content : postData.generated_content,
+          edited_content : postData.edited_content,
+          published_content : content
+        })
+
          emailQueueV2.add("post_success_v2",{
           type : "post_success_v2",
-          to : user.email,
-          name : user.name,
+          to : user?.email!,
+          name : user?.name!,
           contentPreview : content,
           publishedAt : new Date().toLocaleString(),
-         postUrl: `https://www.linkedin.com/feed/update/${postData.linkedin_post_urn}/`,
+         postUrl: `https://www.linkedin.com/feed/update/${data.id}/`,
          })
-      }
-    });
+     
   } catch {
     await db
       .update(posts_v2)
