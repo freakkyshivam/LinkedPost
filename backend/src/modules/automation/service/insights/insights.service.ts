@@ -1,3 +1,5 @@
+import { eq } from "drizzle-orm";
+import db from "../../../../db/db.js";
 import { userInsights } from "../../../../db/index.js";
 import { GoogleGenAI } from "@google/genai";
 
@@ -88,3 +90,29 @@ export const generateInsights = async (
   const insights = JSON.parse(text);
   return insights;
 };
+
+
+export const saveUserInsights = async (user_id: string, postData: {
+    generated_content: string;
+    edited_content: string | null;
+    published_content: string;
+}) => {
+    const [existing] = await db.select()
+        .from(userInsights)
+        .where(eq(userInsights.user_id, user_id));
+
+    const prompt = buildInsightsPrompt(postData, existing ?? null);
+    const insights = await generateInsights(postData, existing ?? null);
+
+    if(existing) {
+        await db.update(userInsights).set({
+            ...insights,
+            updated_at: new Date()
+        }).where(eq(userInsights.user_id, user_id));
+    } else {
+        await db.insert(userInsights).values({
+            user_id,
+            ...insights
+        });
+    }
+}
