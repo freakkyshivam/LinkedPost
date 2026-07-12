@@ -52,33 +52,31 @@ export const publishPost = async (req: Request, res: Response) => {
   try {
     const data = await publishToLinkedIn(user_id, content);
 
-      await db
-        .update(posts_v2)
-        .set({
-          published_content: content,
-          published_at: new Date(),
-          linkedin_post_urn: data.id,
-          status: "published",
-          updated_at: new Date(),
-        })
-        .where(eq(posts_v2.id, postId as string));
+    await db
+      .update(posts_v2)
+      .set({
+        published_content: content,
+        published_at: new Date(),
+        linkedin_post_urn: data.id,
+        status: "published",
+        updated_at: new Date(),
+      })
+      .where(eq(posts_v2.id, postId as string));
 
+  saveUserInsights(user_id, {
+    generated_content: postData.generated_content,
+    edited_content: postData.edited_content,
+    published_content: content,
+}).catch(err => console.error("Insights error:", err));
 
-        await saveUserInsights(user_id, {
-          generated_content : postData.generated_content,
-          edited_content : postData.edited_content,
-          published_content : content
-        })
-
-         emailQueueV2.add("post_success_v2",{
-          type : "post_success_v2",
-          to : user?.email!,
-          name : user?.name!,
-          contentPreview : content,
-          publishedAt : new Date().toLocaleString(),
-         postUrl: `https://www.linkedin.com/feed/update/${data.id}/`,
-         })
-     
+    emailQueueV2.add("post_success_v2", {
+      type: "post_success_v2",
+      to: user?.email!,
+      name: user?.name!,
+      contentPreview: content,
+      publishedAt: new Date().toLocaleString(),
+      postUrl: `https://www.linkedin.com/feed/update/${data.id}/`,
+    });
   } catch {
     await db
       .update(posts_v2)
@@ -86,19 +84,21 @@ export const publishPost = async (req: Request, res: Response) => {
         status: "failed",
         updated_at: new Date(),
       })
-      .where(
-        and(eq(posts_v2.user_id, user_id), eq(posts_v2.id, postData.id)),
-      );
+      .where(and(eq(posts_v2.user_id, user_id), eq(posts_v2.id, postData.id)));
 
     if (user) {
       emailQueueV2.add("post_failed_v2", {
-        type : "post_failed_v2",
+        type: "post_failed_v2",
         name: user.name,
         to: user.email,
-        contentPreview: postData.published_content!,
+        contentPreview: content,
         attemptedAt: new Date().toLocaleString(),
       });
     }
+    return res.status(500).json({
+      success: false,
+      msg: "Failed to publish post",
+    });
   }
 
   return res.status(201).json({

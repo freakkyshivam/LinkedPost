@@ -44,26 +44,25 @@ const worker = new Worker(
     const [user] = await db
       .select()
       .from(users)
-      .where(eq(users.id, postData.user_id)).limit(1);
+      .where(eq(users.id, postData.user_id))
+      .limit(1);
 
-      if(!user) throw new Error("USER_NOT_FOUND");
+    if (!user) throw new Error("USER_NOT_FOUND");
 
-    await saveUserInsights(user.id, {
-      generated_content: postData.generated_content,
-      edited_content: postData.edited_content,
-      published_content: content,
+      await saveUserInsights(user.id, {
+        generated_content: postData.generated_content,
+        edited_content: postData.edited_content,
+        published_content: content,
+      }).catch(err => console.error("Insights error:", err));
+
+    emailQueueV2.add("post_success_v2", {
+      type: "post_success_v2",
+      name: user.name,
+      to: user.email,
+      contentPreview: content,
+      publishedAt: new Date().toLocaleString(),
+      postUrl: `https://www.linkedin.com/feed/update/${data.id}/`,
     });
-
-
-      emailQueueV2.add("post_success_v2", {
-        type: "post_success_v2",
-        name: user.name,
-        to: user.email,
-        contentPreview: content,
-        publishedAt: new Date().toLocaleString(),
-        postUrl: `https://www.linkedin.com/feed/update/${data.id}/`,
-      });
-    
   },
   { connection: redis },
 );
