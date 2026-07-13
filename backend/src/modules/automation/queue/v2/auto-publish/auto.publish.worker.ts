@@ -6,6 +6,7 @@ import { and, eq } from "drizzle-orm";
 import { publishToLinkedIn } from "../../../service/linkedin/publish.service.js";
 import { emailQueueV2 } from "../../../../notifications/queue/v2/queue.js";
 import { saveUserInsights } from "../../../service/insights/insights.service.js";
+import { insightsQueue } from "../user-insights/user_insights.queue.js";
 
 let postId: string;
 
@@ -49,11 +50,12 @@ const worker = new Worker(
 
     if (!user) throw new Error("USER_NOT_FOUND");
 
-      await saveUserInsights(user.id, {
-        generated_content: postData.generated_content,
-        edited_content: postData.edited_content,
-        published_content: content,
-      }).catch(err => console.error("Insights error:", err));
+      insightsQueue.add("user_insights",{
+        user_id : user.id,
+        generated_content : postData.generated_content,
+        edited_content  : postData?.edited_content!,
+        published_content : content
+      })
 
     emailQueueV2.add("post_success_v2", {
       type: "post_success_v2",
