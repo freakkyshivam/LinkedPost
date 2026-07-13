@@ -145,10 +145,10 @@ User ke profile se context banao:
 
 
 ### Phase 2
-- [ ] Auto publish
-- [ ] User insights (AI analysis)
+- [x] Auto publish
+- [x] User insights (AI analysis)
 - [ ] GitHub integration
-- [ ] Analytics dashboard
+- [x] Analytics dashboard
 
 
 ### Phase 3
