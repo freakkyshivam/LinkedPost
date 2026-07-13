@@ -3,9 +3,16 @@ import redis from "../../../../../config/redis.js";
 
 import { saveUserInsights } from "../../../service/insights/insights.service.js";
 
+export interface InsightsJob {
+    user_id : string,
+    generated_content : string,
+    edited_content : string,
+    published_content : string
+}
+
 export const insightsWorker = new Worker(
   "user_insights",
-  async (job: Job) => {
+  async (job: Job<InsightsJob>) => {
     const { user_id, generated_content, edited_content, published_content } =
       job.data;
 

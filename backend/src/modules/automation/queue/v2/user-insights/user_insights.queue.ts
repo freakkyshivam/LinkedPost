@@ -1,7 +1,9 @@
-import { Queue } from "bullmq";
+import {  Queue } from "bullmq";
+ 
 import redis from "../../../../../config/redis.js";
+import type { InsightsJob } from "./user_insights.worker.js";
 
-export const insightsQueue = new Queue('user_insights',{
+export const insightsQueue = new Queue<InsightsJob>('user_insights',{
     connection : redis,
     defaultJobOptions : {
         attempts : 5,
