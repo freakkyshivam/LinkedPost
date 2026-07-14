@@ -62,36 +62,31 @@ Archive
 
 ---
 
-## API Endpoints (Pending)
+## API Endpoints (Completed ✅)
 
 ### Onboarding
-- `POST /api/v2/user/onboarding` — user_persona
+- [x] `POST /api/v2/user/onboarding` — user_persona setup & default initialization
 
-### User Profile
-- `GET /api/v2/user/profile` — profile fetch
-- `PATCH /api/v2/user/profile` — profile update
-
-### Writing Style
-- `GET /api/v2/user/writing-style`
-- `PATCH /api/v2/user/writing-style`
-
-### User Preferences
-- `GET /api/v2/user/preferences`
-- `PATCH /api/v2/user/preferences`
+### User Settings & Style
+- [x] `GET /api/v2/user/writing-style` — fetch writing preferences
+- [x] `PATCH /api/v2/user/writing-style` — update writing preferences
+- [x] `GET /api/v2/user/preferences` — fetch automation preferences
+- [x] `PATCH /api/v2/user/preferences` — update automation preferences
+- [x] `GET /api/v2/user/schedule` — fetch draft generation schedule
+- [x] `PATCH /api/v2/user/schedule` — update draft generation schedule
 
 ### Posts
-- `GET /api/v2/posts` — list all posts
-- `GET /api/v2/posts/:id` — single post
-- `PATCH /api/v2/posts/:id` — edit draft
-- `DELETE /api/v2/posts/:id` — soft delete
-- `POST /api/v2/posts/:id/publish` — manual publish
+- [x] `POST /api/v2/posts/generate` — generate draft preview via AI
+- [x] `POST /api/v2/posts` — save a manually written draft post
+- [x] `GET /api/v2/posts` — list user posts (paginated)
+- [x] `GET /api/v2/posts/:postId` — get single post details
+- [x] `POST /api/v2/posts/:postId/publish` — publish draft to LinkedIn
+- [x] `DELETE /api/v2/posts/:postId` — soft delete post from DB & live LinkedIn URN
 
-### Magic Link (no auth)
-- `GET /api/v2/review/:token` — view draft
-- `POST /api/v2/review/:token/publish` — publish via link
-
-### Draft Generation
-- `POST /api/v2/generate` — manual trigger
+### Magic Link / Token Review (no auth)
+- [x] `GET /api/v2/posts/review/:token` — fetch draft details via email token link
+- [x] `PATCH /api/v2/posts/review/:token` — edit draft content via token link
+- [x] `POST /api/v2/posts/review/:token/publish` — publish draft to LinkedIn via token link
 
 ---
 
@@ -147,8 +142,10 @@ User ke profile se context banao:
 ### Phase 2
 - [x] Auto publish
 - [x] User insights (AI analysis)
-- [ ] GitHub integration
 - [x] Analytics dashboard
+- [ ] GitHub integration
+- [ ] Logging
+- [ ] Monitoring
 
 
 ### Phase 3
