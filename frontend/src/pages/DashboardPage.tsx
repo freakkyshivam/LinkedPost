@@ -11,6 +11,7 @@ import { useToast } from '../context/ToastContext';
 import { postService } from '../services/postService';
 import { extractErrorMessage } from '../services/api';
 import { Spinner } from '../components/ui/Spinner';
+import { FeatureShowcaseModal } from '../components/ui/FeatureShowcaseModal';
 import type { Topic, TopicSchedule, Post } from '../types';
 
 /* ─── Stat Card ─── */
@@ -244,6 +245,7 @@ export function DashboardPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [publishingId, setPublishingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [isShowcaseOpen, setIsShowcaseOpen] = useState(false);
 
   const loadDashboardData = (showLoading = false) => {
     if (showLoading) setIsLoading(true);
@@ -270,6 +272,10 @@ export function DashboardPage() {
 
   useEffect(() => {
     loadDashboardData(true);
+    const dismissed = localStorage.getItem('lp_feature_showcase_dismissed');
+    if (dismissed !== 'true') {
+      setIsShowcaseOpen(true);
+    }
   }, []);
 
   const handleQuickPublish = async (id: string) => {
@@ -343,16 +349,32 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6 sm:space-y-8 max-w-5xl animate-fade-in">
+      {/* Feature Showcase Modal */}
+      <FeatureShowcaseModal
+        open={isShowcaseOpen}
+        onClose={() => setIsShowcaseOpen(false)}
+      />
+
       {/* Header */}
-      <div>
-        <div className="flex items-center gap-2 text-text-muted text-[11px] sm:text-xs mb-1.5 font-mono">
-          <span className="w-1.5 h-1.5 rounded-full bg-accent-emerald animate-pulse" />
-          {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2 text-text-muted text-[11px] sm:text-xs mb-1.5 font-mono">
+            <span className="w-1.5 h-1.5 rounded-full bg-accent-emerald animate-pulse" />
+            {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+          </div>
+          <h1 className="font-display text-xl sm:text-2xl font-bold text-text-primary flex items-center gap-2">
+            {greeting}, {firstName} 👋
+          </h1>
+          <p className="text-xs sm:text-sm text-text-muted mt-1">Here's what's happening with your LinkedIn automation.</p>
         </div>
-        <h1 className="font-display text-xl sm:text-2xl font-bold text-text-primary">
-          {greeting}, {firstName} 👋
-        </h1>
-        <p className="text-xs sm:text-sm text-text-muted mt-1">Here's what's happening with your LinkedIn automation.</p>
+
+        {/* What's New Button to manually launch modal */}
+        <button
+          onClick={() => setIsShowcaseOpen(true)}
+          className="self-start sm:self-center flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-accent-blue/20 bg-accent-blue/5 hover:bg-accent-blue/15 text-xs font-semibold text-accent-blue-bright transition-all"
+        >
+          <Sparkles className="w-3.5 h-3.5" /> What's New
+        </button>
       </div>
 
       {/* Onboarding Checklist / System Status Banner */}
