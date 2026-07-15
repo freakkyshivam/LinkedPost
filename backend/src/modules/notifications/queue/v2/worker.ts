@@ -1,5 +1,8 @@
 import { Worker, type Job } from "bullmq";
 import redis from "../../../../config/redis.js";
+import db from "../../../../db/db.js";
+import { users, user_preferences } from "../../../../db/index.js";
+import { eq } from "drizzle-orm";
 
 import {
   sendPostSuccessEmailV2,
@@ -68,10 +71,33 @@ export type EmailJobData =
       reviewUrl: string;
     });
 
+async function isEmailNotificationEnabled(email: string): Promise<boolean> {
+  try {
+    const [result] = await db
+      .select({ enabled: user_preferences.email_notification_enabled })
+      .from(users)
+      .innerJoin(user_preferences, eq(user_preferences.user_id, users.id))
+      .where(eq(users.email, email));
+    
+    return result ? result.enabled ?? true : true;
+  } catch (error) {
+    console.error("Error checking email notification preference:", error);
+    return true;
+  }
+}
+
 const emailWorkerV2 = new Worker<EmailJobData>(
   "email-queue-v2",
   async (job: Job<EmailJobData>) => {
     const { type, to, name } = job.data;
+
+    if (["post_success_v2", "post_failed_v2"].includes(type)) {
+      const enabled = await isEmailNotificationEnabled(to);
+      if (!enabled) {
+        console.log(`Soft-cancelled: Skipping ${type} email to ${to} because user notifications are disabled`);
+        return;
+      }
+    }
 
     console.log(`📧 Sending ${type} email to ${to}`);
 
@@ -95,7 +121,7 @@ const emailWorkerV2 = new Worker<EmailJobData>(
         );
         break;
 
-         // ── v2 alerts ─────────────────────────────────────────────────────────
+         //  v2 alerts 
               case '2fa_enabled_alert':
                 await sendTwoFaEnabledAlertEmail(name, to, job.data.meta)
                 break
@@ -116,7 +142,7 @@ const emailWorkerV2 = new Worker<EmailJobData>(
                 await sendPasswordResetAlertEmail(name, to, job.data.meta)
                 break
         
-              // ── v2 OTPs ───────────────────────────────────────────────────────────
+              //   v2 OTPs 
               case 'password_set_otp':
                 await sendSetPasswordOtpEmail(name, to, job.data.otp)
                 break
@@ -133,7 +159,7 @@ const emailWorkerV2 = new Worker<EmailJobData>(
                 await sendDisableTwoFaOtpEmail(name, to, job.data.otp)
                 break
 
-              // ── v2 review draft ─────────────────────────────────────────────────
+              //   v2 review draft  
               case 'review_draft':
                 await sendReviewDraftEmailV2(
                   name,

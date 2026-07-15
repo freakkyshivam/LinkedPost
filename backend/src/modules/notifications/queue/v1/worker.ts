@@ -1,5 +1,8 @@
 import { Worker, type Job } from 'bullmq'
 import redis from '../../../../config/redis.js'
+import db from '../../../../db/db.js'
+import { users, user_preferences } from '../../../../db/index.js'
+import { eq } from 'drizzle-orm'
 import {
   sendWelcomeEmail,
   sendPostFailedEmail,
@@ -9,17 +12,14 @@ import {
 } from '../../service/v1/mail.service.js'
 
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Shared base — every job has these
-// ─────────────────────────────────────────────────────────────────────────────
 interface BaseEmailJob {
   to: string
   name: string
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Meta payload reused by all "alert" jobs that include device/IP info
-// ─────────────────────────────────────────────────────────────────────────────
+
 export interface SecurityMeta {
   ip: string
   device: string
@@ -29,7 +29,7 @@ export interface SecurityMeta {
 
  
 export type EmailJobData =
-  // ── v1 jobs ──────────────────────────────────────────────────────────────
+  // ── v1 jobs 
   | (BaseEmailJob & { type: 'welcome' })
 
   | (BaseEmailJob & {
@@ -60,18 +60,39 @@ export type EmailJobData =
       postUrl?: string
     })
 
-// ─────────────────────────────────────────────────────────────────────────────
+async function isEmailNotificationEnabled(email: string): Promise<boolean> {
+  try {
+    const [result] = await db
+      .select({ enabled: user_preferences.email_notification_enabled })
+      .from(users)
+      .innerJoin(user_preferences, eq(user_preferences.user_id, users.id))
+      .where(eq(users.email, email));
+    
+    return result ? result.enabled ?? true : true;
+  } catch (error) {
+    console.error("Error checking email notification preference:", error);
+    return true;
+  }
+}
+
 // Worker
-// ─────────────────────────────────────────────────────────────────────────────
 const emailWorker = new Worker<EmailJobData>(
   'email-send',
   async (job: Job<EmailJobData>) => {
     const { type, to, name } = job.data
 
+    if (['post_success', 'post_failed', 'token_expiring', 'token_expired'].includes(type)) {
+      const enabled = await isEmailNotificationEnabled(to);
+      if (!enabled) {
+        console.log(`Soft-cancelled: Skipping ${type} email to ${to} because user notifications are disabled`);
+        return;
+      }
+    }
+
     console.log(`📧 Sending ${type} email to ${to}`)
 
     switch (job.data.type) {
-      // ── v1 ────────────────────────────────────────────────────────────────
+      // v1
       case 'welcome':
         await sendWelcomeEmail(name, to)
         break
