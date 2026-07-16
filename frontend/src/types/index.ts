@@ -50,7 +50,7 @@ export interface CreateSchedulePayload {
 }
 
 // Post Types
-export type PostStatus = 'published' | 'draft' | 'failed' | 'archived' | 'posted' | 'pending';
+export type PostStatus = 'published' | 'draft' | 'failed' | 'archived' | 'posted' | 'pending' | 'scheduled';
 
 export interface Post {
   id: string;

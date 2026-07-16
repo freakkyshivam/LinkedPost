@@ -1,6 +1,6 @@
 import { cn } from '../../lib/utils';
 
-type BadgeVariant = 'posted' | 'pending' | 'failed' | 'default' | 'blue' | 'published' | 'draft' | 'archived';
+type BadgeVariant = 'posted' | 'pending' | 'failed' | 'default' | 'blue' | 'published' | 'draft' | 'archived' | 'scheduled';
 
 interface BadgeProps {
   variant?: BadgeVariant;
@@ -16,6 +16,7 @@ export function Badge({ variant = 'default', children, className }: BadgeProps) 
     draft: 'bg-accent-amber/10 text-accent-amber border-accent-amber/20',
     failed: 'bg-accent-red/10 text-accent-red border-accent-red/20',
     archived: 'bg-bg-overlay text-text-muted border-border-subtle',
+    scheduled: 'bg-purple-950/15 text-purple-300 border-purple-500/20',
     default: 'bg-bg-overlay text-text-secondary border-border-subtle',
     blue: 'bg-accent-blue/10 text-accent-blue-bright border-accent-blue/20',
   };
@@ -27,6 +28,7 @@ export function Badge({ variant = 'default', children, className }: BadgeProps) 
     draft: 'bg-accent-amber',
     failed: 'bg-accent-red',
     archived: 'bg-text-dim',
+    scheduled: 'bg-purple-400',
   };
 
   return (

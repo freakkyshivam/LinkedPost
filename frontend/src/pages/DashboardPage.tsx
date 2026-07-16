@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   Hash, CalendarClock, Sparkles, Clock, ArrowUpRight,
   TrendingUp, Activity, Zap, Key, FileText, Linkedin, PenSquare,
-  CheckCircle2, AlertCircle, Trash2, Send, Eye, ThumbsUp, MessageSquare, Settings
+  CheckCircle2, AlertCircle, Trash2, Send, Eye, ThumbsUp, MessageSquare, Settings, Calendar, Archive
 } from 'lucide-react';
 import { dashboardService, type DashboardData } from '../services/dashboardService';
 import { useAuth } from '../context/AuthContext';
@@ -154,23 +154,31 @@ function RecentPostItem({
   post,
   onPublish,
   onDelete,
+  onArchive,
   publishingId,
   deletingId,
+  archivingId,
 }: {
   post: Post;
   onPublish: (id: string) => void;
   onDelete: (id: string) => void;
+  onArchive: (id: string) => void;
   publishingId: string | null;
   deletingId: string | null;
+  archivingId: string | null;
 }) {
   const isPublishing = publishingId === post.id;
   const isDeleting = deletingId === post.id;
+  const isArchiving = archivingId === post.id;
 
   let StatusIcon = Clock;
   let statusColor = "text-accent-cyan bg-accent-cyan/10 border-accent-cyan/20 animate-pulse-slow";
   if (post.status === 'posted' || post.status === 'published') {
     StatusIcon = CheckCircle2;
     statusColor = "text-accent-emerald bg-accent-emerald/10 border-accent-emerald/20";
+  } else if (post.status === 'scheduled') {
+    StatusIcon = Calendar;
+    statusColor = "text-purple-400 bg-purple-900/10 border-purple-500/20";
   } else if (post.status === 'draft' || post.status === 'pending') {
     StatusIcon = Clock;
     statusColor = "text-accent-amber bg-accent-amber/10 border-accent-amber/20";
@@ -178,11 +186,15 @@ function RecentPostItem({
     StatusIcon = AlertCircle;
     statusColor = "text-accent-red bg-accent-red/10 border-accent-red/20";
   } else if (post.status === 'archived') {
-    StatusIcon = Trash2;
+    StatusIcon = Archive;
     statusColor = "text-text-muted bg-bg-overlay border-border-subtle";
   }
 
   const snippet = post.content.length > 90 ? `${post.content.slice(0, 90)}...` : post.content;
+
+  const displayTime = post.status === 'scheduled' && post.scheduledAt
+    ? `Scheduled ${formatTime(post.scheduledAt)}`
+    : formatTime(post.createdAt);
 
   return (
     <div className="flex gap-3 relative pb-4 group last:pb-1">
@@ -201,9 +213,14 @@ function RecentPostItem({
             <span className="text-[10px] font-mono text-text-muted bg-bg-overlay px-1.5 py-0.5 rounded border border-border-subtle truncate">
               {post.topicName || 'Personal Brand'}
             </span>
+            {post.status === 'scheduled' && (
+              <span className="text-[9px] bg-purple-500/10 text-purple-300 px-1.5 py-0.2 rounded border border-purple-500/20 font-bold uppercase">
+                Scheduled
+              </span>
+            )}
           </div>
           <span className="text-[10px] text-text-dim shrink-0">
-            {formatTime(post.createdAt)}
+            {displayTime}
           </span>
         </div>
         <p className="text-xs text-text-secondary leading-relaxed line-clamp-2 pr-1">{snippet}</p>
@@ -213,7 +230,7 @@ function RecentPostItem({
           <div className="flex items-center gap-3 mt-2 pt-2 border-t border-border-subtle/50">
             <button
               onClick={() => onPublish(post.id)}
-              disabled={isPublishing || isDeleting}
+              disabled={isPublishing || isDeleting || isArchiving}
               className="text-[10px] font-medium text-accent-blue-bright hover:text-accent-blue transition-colors flex items-center gap-1 disabled:opacity-50"
             >
               {isPublishing ? 'Publishing...' : <>
@@ -221,8 +238,17 @@ function RecentPostItem({
               </>}
             </button>
             <button
+              onClick={() => onArchive(post.id)}
+              disabled={isPublishing || isDeleting || isArchiving}
+              className="text-[10px] font-medium text-amber-300 hover:text-amber-400 transition-colors flex items-center gap-1 disabled:opacity-50"
+            >
+              {isArchiving ? 'Archiving...' : <>
+                <Archive className="w-2.5 h-2.5" /> Archive
+              </>}
+            </button>
+            <button
               onClick={() => onDelete(post.id)}
-              disabled={isPublishing || isDeleting}
+              disabled={isPublishing || isDeleting || isArchiving}
               className="text-[10px] font-medium text-text-muted hover:text-accent-red transition-colors flex items-center gap-1 disabled:opacity-50"
             >
               {isDeleting ? 'Deleting...' : <>
@@ -244,6 +270,21 @@ export function DashboardPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [publishingId, setPublishingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [archivingId, setArchivingId] = useState<string | null>(null);
+
+  const handleQuickArchive = async (id: string) => {
+    setArchivingId(id);
+    try {
+      await postService.archivePost(id);
+      toast('Post archived successfully!', 'success');
+      loadDashboardData();
+    } catch (err) {
+      console.error(err);
+      toast(extractErrorMessage(err, 'Failed to archive post'), 'error');
+    } finally {
+      setArchivingId(null);
+    }
+  };
 
   const loadDashboardData = (showLoading = false) => {
     if (showLoading) setIsLoading(true);
@@ -673,8 +714,10 @@ export function DashboardPage() {
                       post={post}
                       onPublish={handleQuickPublish}
                       onDelete={handleQuickDelete}
+                      onArchive={handleQuickArchive}
                       publishingId={publishingId}
                       deletingId={deletingId}
+                      archivingId={archivingId}
                     />
                   ))}
                 </div>

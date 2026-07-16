@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FileText, Calendar, Hash, RefreshCw, Trash2, Send, BarChart2, ThumbsUp, MessageSquare, TrendingUp, Linkedin } from 'lucide-react';
+import { FileText, Calendar, Hash, RefreshCw, Trash2, Send, BarChart2, ThumbsUp, MessageSquare, TrendingUp, Linkedin, Archive } from 'lucide-react';
 import { postService } from '../services/postService';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -11,6 +11,7 @@ import { extractErrorMessage } from '../services/api';
 const statusFilters: Array<{ label: string; value: PostStatus | 'all' }> = [
   { label: 'All', value: 'all' },
   { label: 'Published', value: 'published' },
+  { label: 'Scheduled', value: 'scheduled' },
   { label: 'Draft', value: 'draft' },
   { label: 'Failed', value: 'failed' },
   { label: 'Archived', value: 'archived' },
@@ -65,6 +66,7 @@ export function PostsPage() {
   const counts = {
     all: posts.length,
     published: posts.filter(p => p.status === 'published' || p.status === 'posted').length,
+    scheduled: posts.filter(p => p.status === 'scheduled').length,
     draft: posts.filter(p => p.status === 'draft' || p.status === 'pending').length,
     failed: posts.filter(p => p.status === 'failed').length,
     archived: posts.filter(p => p.status === 'archived').length,
@@ -196,17 +198,34 @@ function PostCard({ post, index, onUpdate }: { post: Post; index: number; onUpda
   const [expanded, setExpanded] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isArchiving, setIsArchiving] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [showAlert, setShowAlert] = useState(false);
   const [alertMessage, setAlertMessage] = useState('');
 
   const isLong = post.content.length > 200;
 
-  const timeStr = (post.status === 'draft' || post.status === 'pending') && post.scheduledAt
+  const timeStr = post.status === 'scheduled' && post.scheduledAt
+    ? `Scheduled ${formatTime(post.scheduledAt)}`
+    : (post.status === 'draft' || post.status === 'pending') && post.scheduledAt
     ? `Scheduled ${formatTime(post.scheduledAt)}`
     : (post.status === 'published' || post.status === 'posted') && post.postedAt
     ? `Posted ${formatTime(post.postedAt)}`
     : formatTime(post.createdAt);
+
+  const handleArchive = async () => {
+    setIsArchiving(true);
+    try {
+      await postService.archivePost(post.id);
+      onUpdate();
+    } catch (err) {
+      console.error(err);
+      setAlertMessage(extractErrorMessage(err, 'Failed to archive post'));
+      setShowAlert(true);
+    } finally {
+      setIsArchiving(false);
+    }
+  };
 
   const handlePublish = async () => {
     setIsPublishing(true);
@@ -268,6 +287,21 @@ function PostCard({ post, index, onUpdate }: { post: Post; index: number; onUpda
         </div>
       </div>
 
+      {/* Schedule Bar */}
+      {post.status === 'scheduled' && post.scheduledAt && (
+        <div className="mb-3.5 flex items-center justify-between p-2.5 bg-purple-900/10 border border-purple-500/20 rounded-xl">
+          <div className="flex items-center gap-2">
+            <Calendar className="w-3.5 h-3.5 text-purple-400" />
+            <span className="text-[11px] font-semibold text-purple-300">
+              Scheduled to post: {new Date(post.scheduledAt).toLocaleString()}
+            </span>
+          </div>
+          <span className="text-[9px] bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded-full border border-purple-500/30 font-bold uppercase tracking-wider">
+            {formatTime(post.scheduledAt)}
+          </span>
+        </div>
+      )}
+
       {/* Content */}
       <div className="relative">
         <p className={`text-xs sm:text-sm text-text-secondary leading-relaxed whitespace-pre-line ${!expanded && isLong ? 'line-clamp-3' : ''}`}>
@@ -316,7 +350,20 @@ function PostCard({ post, index, onUpdate }: { post: Post; index: number; onUpda
               <span>View Post</span>
             </a>
           )}
-          {post.status !== 'published' && post.status !== 'posted' && (
+          {post.status !== 'archived' && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={handleArchive}
+              isLoading={isArchiving}
+              className="h-7 px-2.5 rounded-md hover:border-amber-500/30 hover:bg-amber-950/10 text-amber-300"
+              title="Archive Post"
+            >
+              <Archive className="w-3 h-3 sm:mr-1" />
+              <span className="hidden sm:inline">Archive</span>
+            </Button>
+          )}
+          {post.status !== 'published' && post.status !== 'posted' && post.status !== 'archived' && (
             <Button variant="primary" size="sm" onClick={handlePublish} isLoading={isPublishing} className="h-7 text-[10px] sm:text-xs px-2.5 rounded-md">
               <Send className="w-3 h-3 sm:mr-1.5" /> 
               <span className="hidden sm:inline">

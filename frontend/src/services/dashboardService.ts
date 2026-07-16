@@ -112,6 +112,7 @@ export const dashboardService = {
         status: p.status,
         createdAt: p.created_at,
         postedAt: p.published_at || p.posted_at,
+        scheduledAt: p.schedule_at || p.schedule_time,
       }));
 
       const apiKeys: APIKeys | null =

@@ -84,4 +84,8 @@ export const postService = {
   async deletePost(id: string): Promise<void> {
     await api.delete(`/api/v2/posts/${id}`);
   },
+
+  async archivePost(id: string): Promise<void> {
+    await api.post(`/api/v2/posts/${id}/archive`);
+  },
 };
