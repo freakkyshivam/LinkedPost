@@ -14,7 +14,7 @@ export const createPost = async (req: Request, res: Response) => {
     });
   }
 
-  const { content } = req.body;
+  const { content, schedule_at } = req.body;
 
   if (!content) {
     return res.status(400).json({
@@ -23,12 +23,29 @@ export const createPost = async (req: Request, res: Response) => {
     });
   }
 
+  // Determine if this is a scheduled post
+  let postStatus: "draft" | "scheduled" = "draft";
+  let scheduledAt: Date | null = null;
+
+  if (schedule_at) {
+    const parsed = new Date(schedule_at);
+    if (isNaN(parsed.getTime()) || parsed <= new Date()) {
+      return res.status(400).json({
+        success: false,
+        msg: "schedule_at must be a valid future date",
+      });
+    }
+    postStatus = "scheduled";
+    scheduledAt = parsed;
+  }
+
   const [savedPost] = await db
     .insert(posts_v2)
     .values({
       user_id,
       generated_content: content,
-      status: "draft",
+      status: postStatus,
+      schedule_at: scheduledAt,
     })
     .returning();
 
