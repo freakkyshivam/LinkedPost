@@ -15,7 +15,7 @@ const router = express.Router();
 router.post('/generate', requireToken, asyncHandler(generatePost))
 
 // # Post releted endpoints
-// create a manual post
+// create a manual post and saved into draft
 router.post('/', requireToken, asyncHandler(createPost));
 // get all posts
 router.get('/', requireToken, asyncHandler(getAllPosts));

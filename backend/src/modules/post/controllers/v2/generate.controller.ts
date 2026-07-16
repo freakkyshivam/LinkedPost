@@ -3,7 +3,7 @@ import type { Request, Response } from "express";
 
 import { generatePostContent } from "../../service/post.service.js";
 
-// generate post and  save into draft
+// generate post  
 export const generatePost = async (req: Request, res: Response) => {
   const user_id = req.user?.id;
 
