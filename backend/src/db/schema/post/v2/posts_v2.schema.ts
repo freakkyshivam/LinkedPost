@@ -4,6 +4,7 @@ import users from "../../auth/v1/user.schema.js";
 
 export const postStatusEnum = pgEnum("post_status_enum", [
   "draft",
+  "scheduled",
   "published",
   "failed",
   "archived",
