@@ -3,7 +3,7 @@ import express from 'express'
 import { requireToken } from '../../../../shared/middlewares/auth.middleware.js'
 import { asyncHandler } from '../../../../shared/utils/asyncHandler.js'
 
-import { getAllPosts,getPostsByIdAndUserId,createPost } from '../../controllers/v2/post.controller.js';
+import { getAllPosts,getPostsByIdAndUserId,createPost,archivePost } from '../../controllers/v2/post.controller.js';
 import { publishPost } from '../../controllers/v2/publish.controller.js';
 import { deletePost } from '../../controllers/v2/delete.controller.js';
 import { generatePost } from '../../controllers/v2/generate.controller.js';
@@ -25,6 +25,9 @@ router.get('/:postId', requireToken, asyncHandler(getPostsByIdAndUserId));
 router.post('/:postId/publish', requireToken, asyncHandler(publishPost));
 // delete post from linkedin and soft delete from db
 router.delete('/:postId', requireToken, asyncHandler(deletePost))
+// archive post
+router.post('/:postId/archive', requireToken, asyncHandler(archivePost))
+
 
 // # Draft releted endpoints
 router.get('/review/:token', asyncHandler(getDraft));
