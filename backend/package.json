@@ -1,7 +1,7 @@
 {
   "name": "linkedin-saas-backend",
   "version": "1.0.0",
-  "description": "",
+  "description": "AI Powered Linkedin content automation tools based on user persona (v2)",
   "license": "ISC",
   "author": "Shivam Chaudhary",
   "type": "module",
