@@ -1,6 +1,7 @@
 import {it,describe, expect} from 'vitest'
-import { KeysValidators } from '../src/shared/validators/keys.validator.js'
-import { topicValidators } from '../src/shared/validators/topic.validator.js'
+import { KeysValidators } from '../src/shared/validators/v1/keys.validator.js'
+import { topicValidators } from '../src/shared/validators/v1/topic.validator.js'
+ 
 
 describe("keysValidator", ()=>{
 
