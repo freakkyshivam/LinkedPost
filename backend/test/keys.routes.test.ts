@@ -107,7 +107,7 @@ describe("Keys API (easy version)", () => {
       }),
     });
 
-    const res = await request(app).get("/api/user/keys");
+    const res = await request(app).get("/api/v1/user/keys");
 
     expect(res.status).toBe(200);
   });
@@ -121,7 +121,7 @@ describe("Keys API (easy version)", () => {
       }),
     });
 
-    const res = await request(app).get("/api/user/keys");
+    const res = await request(app).get("/api/v1/user/keys");
 
     expect(res.status).toBe(203);
   });
@@ -138,7 +138,7 @@ describe("Keys API (easy version)", () => {
     });
 
     const res = await request(app)
-      .patch("/api/user/keys")
+      .patch("/api/v1/user/keys")
       .send({
         linkedinApiKey: "new-key",
       });
@@ -148,7 +148,7 @@ describe("Keys API (easy version)", () => {
 
   it("update keys - invalid data", async () => {
     const res = await request(app)
-      .patch("/api/user/keys") // ✅ fixed route
+      .patch("/api/v1/user/keys") 
       .send({
         aiProvider: "wrong-provider",
       });
