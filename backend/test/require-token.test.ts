@@ -28,7 +28,7 @@ describe("requireToken middleware", () => {
  
   it("should return 401 when token is missing", async () => {
     const res = await request(app)
-      .get("/api/user/me")
+      .get("/api/v1/user/me")
       .set("Cookie", ["sid=valid-session"]);
 
     expect(res.status).toBe(401);
@@ -43,7 +43,7 @@ describe("requireToken middleware", () => {
     );
 
     const res = await request(app)
-      .get("/api/user/me")
+      .get("/api/v1/user/me")
       .set("Cookie", [`access_token=${token}`]);
 
     expect(res.status).toBe(401);
@@ -52,7 +52,7 @@ describe("requireToken middleware", () => {
  
   it("should return 401 with invalid token", async () => {
     const res = await request(app)
-      .get("/api/user/me")
+      .get("/api/v1/user/me")
       .set("Cookie", [
         "access_token=invalid-token",
         "sid=valid-session",
@@ -71,7 +71,7 @@ describe("requireToken middleware", () => {
     );
 
     const res = await request(app)
-      .get("/api/user/me")
+      .get("/api/v1/user/me")
       .set("Cookie", [
         `access_token=${token}`,
         "sid=valid-session",
@@ -90,7 +90,7 @@ describe("requireToken middleware", () => {
     );
 
     const res = await request(app)
-      .get("/api/user/me")
+      .get("/api/v1/user/me")
       .set("Cookie", [
         `access_token=${token}`,
         "sid=valid-session",
