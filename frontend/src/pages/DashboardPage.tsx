@@ -215,9 +215,6 @@ function RecentPostItem({
       <div className="flex-1 min-w-0 bg-bg-surface border border-border-subtle rounded-xl p-3 hover:border-border-default transition-all duration-150">
         <div className="flex items-center justify-between gap-2 mb-1 flex-wrap">
           <div className="flex items-center gap-1.5 min-w-0">
-            <span className="text-[10px] font-mono text-text-muted bg-bg-overlay px-1.5 py-0.5 rounded border border-border-subtle truncate">
-              {post.topicName || 'Personal Brand'}
-            </span>
             {post.status === 'scheduled' && (
               <span className="text-[9px] bg-purple-500/10 text-purple-300 px-1.5 py-0.2 rounded border border-purple-500/20 font-bold uppercase">
                 Scheduled
