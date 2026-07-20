@@ -104,11 +104,19 @@ export const dashboardService = {
         }
       }
 
+      const resolvePostContent = (p: any): string => {
+        const status = p.status;
+        if (status === 'published' || status === 'posted') {
+          return p.published_content || p.edited_content || p.generated_content || p.final_content || p.content || '';
+        }
+        return p.edited_content || p.generated_content || p.final_content || p.content || '';
+      };
+
       const recentPosts: Post[] = allPosts.slice(0, 4).map((p: any) => ({
         id: p.id,
         topicId: p.topic_id,
         topicName: p.topic_name || 'Personal Brand',
-        content: p.final_content || p.generated_content || p.content || '',
+        content: resolvePostContent(p),
         status: p.status,
         createdAt: p.created_at,
         postedAt: p.published_at || p.posted_at,
