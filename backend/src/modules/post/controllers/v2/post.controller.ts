@@ -176,3 +176,51 @@ export const archivePost = async (req: Request, res: Response) => {
     result: updatedPost,
   });
 };
+
+// unarchive post
+export const unarchivePost = async (req: Request, res: Response) => {
+  const user_id = req.user?.id;
+
+  if (!user_id) {
+    return res.status(401).json({
+      success: false,
+      msg: "Unauthorized",
+    });
+  }
+
+  const { postId } = req.params;
+
+  if (!postId) {
+    return res.status(400).json({
+      success: false,
+      msg: "Post id is required",
+    });
+  }
+
+  const [updatedPost] = await db
+    .update(posts_v2)
+    .set({
+      status: "draft",
+      updated_at: new Date(),
+    })
+    .where(
+      and(
+        eq(posts_v2.id, postId as string),
+        eq(posts_v2.user_id, user_id),
+        isNull(posts_v2.deleted_at)
+      )
+    )
+    .returning();
+
+  if (!updatedPost) {
+    return res.status(404).json({
+      success: false,
+      msg: "Post not found or already deleted",
+    });
+  }
+
+  return res.status(200).json({
+    success: true,
+    result: updatedPost,
+  });
+};
