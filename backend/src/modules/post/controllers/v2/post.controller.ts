@@ -1,7 +1,10 @@
 import type { Request, Response } from "express";
 import db from "../../../../db/db.js";
-import { posts_v2 } from "../../../../db/index.js";
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { posts_v2, draft_tokens, user_preferences, users } from "../../../../db/index.js";
+import { and, desc, eq, isNull, gt } from "drizzle-orm";
+import { generateDraftToken, hashDraftToken } from "../../service/token.service.js";
+import { env } from "../../../../config/env.js";
+import { emailQueueV2 } from "../../../notifications/queue/v2/queue.js";
 
 // create manual post
 export const createPost = async (req: Request, res: Response) => {
@@ -224,3 +227,122 @@ export const unarchivePost = async (req: Request, res: Response) => {
     result: updatedPost,
   });
 };
+
+// send review email manually for a draft post
+export const sendReviewEmail = async (req: Request, res: Response) => {
+  const user_id = req.user?.id;
+
+  if (!user_id) {
+    return res.status(401).json({
+      success: false,
+      msg: "Unauthorized",
+    });
+  }
+
+  const postId = req.params.postId as string;
+
+  if (!postId) {
+    return res.status(400).json({
+      success: false,
+      msg: "Post id is required",
+    });
+  }
+
+  //  Fetch post 
+  const [post] = await db
+    .select()
+    .from(posts_v2)
+    .where(
+      and(
+        eq(posts_v2.id, postId as string),
+        eq(posts_v2.user_id, user_id),
+        eq(posts_v2.status, "draft"),
+        isNull(posts_v2.deleted_at)
+      )
+    )
+    .limit(1);
+
+  if (!post) {
+    return res.status(404).json({
+      success: false,
+      msg: "Draft post not found",
+    });
+  }
+
+  // Get user preference for review window hours
+  const [userPre] = await db
+    .select()
+    .from(user_preferences)
+    .where(eq(user_preferences.user_id, user_id));
+
+  const reviewWindowHours = userPre?.review_windows_hours ?? 24;
+  const expiresAt = new Date(Date.now() + reviewWindowHours * 60 * 60 * 1000);
+
+  //  Generate a fresh token
+  const token = generateDraftToken();
+  const hashToken = hashDraftToken(token);
+
+  // Check for an existing unused token for this post
+  const [existingToken] = await db
+    .select()
+    .from(draft_tokens)
+    .where(
+      and(
+        eq(draft_tokens.post_id, postId),
+        eq(draft_tokens.used, false)
+      )
+    )
+    .limit(1);
+
+  if (existingToken) {
+    // Overwrite hash and extend expiry date on existing row
+    await db
+      .update(draft_tokens)
+      .set({
+        token_hash: hashToken,
+        expires_at: expiresAt,
+        updated_at: new Date()
+      })
+      .where(eq(draft_tokens.id, existingToken.id));
+  } else {
+    // Insert a new token row
+    await db.insert(draft_tokens).values({
+      token_hash: hashToken,
+      post_id: postId,
+      expires_at: expiresAt,
+      updated_at: new Date(),
+    });
+  }
+
+  //  Get user details
+  const [user] = await db
+    .select({ email: users.email, name: users.name })
+    .from(users)
+    .where(eq(users.id, user_id))
+    .limit(1);
+
+  if (!user) {
+    return res.status(404).json({
+      success: false,
+      msg: "User not found",
+    });
+  }
+
+  const reviewUrl = `${env.CLIENT_URL}/review/${token}`;
+
+  // Queue email job
+  await emailQueueV2.add("review_draft", {
+    type: "review_draft",
+    to: user.email,
+    name: user.name,
+    reviewUrl,
+    contentPreview: post.generated_content,
+    generatedAt: new Date().toLocaleDateString(),
+  });
+
+  return res.status(200).json({
+    success: true,
+    msg: "Review email sent successfully!",
+  });
+};
+
