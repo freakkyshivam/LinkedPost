@@ -199,6 +199,7 @@ function PostCard({ post, index, onUpdate }: { post: Post; index: number; onUpda
   const [isPublishing, setIsPublishing] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isArchiving, setIsArchiving] = useState(false);
+  const [isUnarchiving, setIsUnarchiving] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [showAlert, setShowAlert] = useState(false);
   const [alertMessage, setAlertMessage] = useState('');
@@ -224,6 +225,20 @@ function PostCard({ post, index, onUpdate }: { post: Post; index: number; onUpda
       setShowAlert(true);
     } finally {
       setIsArchiving(false);
+    }
+  };
+
+  const handleUnarchive = async () => {
+    setIsUnarchiving(true);
+    try {
+      await postService.unarchivePost(post.id);
+      onUpdate();
+    } catch (err) {
+      console.error(err);
+      setAlertMessage(extractErrorMessage(err, 'Failed to unarchive post'));
+      setShowAlert(true);
+    } finally {
+      setIsUnarchiving(false);
     }
   };
 
@@ -361,6 +376,19 @@ function PostCard({ post, index, onUpdate }: { post: Post; index: number; onUpda
             >
               <Archive className="w-3 h-3 sm:mr-1" />
               <span className="hidden sm:inline">Archive</span>
+            </Button>
+          )}
+          {post.status === 'archived' && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={handleUnarchive}
+              isLoading={isUnarchiving}
+              className="h-7 px-2.5 rounded-md hover:border-accent-blue/30 hover:bg-accent-blue/5 text-accent-blue-bright"
+              title="Unarchive Post"
+            >
+              <RefreshCw className="w-3 h-3 sm:mr-1" />
+              <span className="hidden sm:inline">Unarchive</span>
             </Button>
           )}
           {post.status !== 'published' && post.status !== 'posted' && post.status !== 'archived' && (

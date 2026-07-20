@@ -88,4 +88,8 @@ export const postService = {
   async archivePost(id: string): Promise<void> {
     await api.post(`/api/v2/posts/${id}/archive`);
   },
+
+  async unarchivePost(id: string): Promise<void> {
+    await api.post(`/api/v2/posts/${id}/unarchive`);
+  },
 };

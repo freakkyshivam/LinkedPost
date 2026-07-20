@@ -155,21 +155,26 @@ function RecentPostItem({
   onPublish,
   onDelete,
   onArchive,
+  onUnarchive,
   publishingId,
   deletingId,
   archivingId,
+  unarchivingId,
 }: {
   post: Post;
   onPublish: (id: string) => void;
   onDelete: (id: string) => void;
   onArchive: (id: string) => void;
+  onUnarchive: (id: string) => void;
   publishingId: string | null;
   deletingId: string | null;
   archivingId: string | null;
+  unarchivingId: string | null;
 }) {
   const isPublishing = publishingId === post.id;
   const isDeleting = deletingId === post.id;
   const isArchiving = archivingId === post.id;
+  const isUnarchiving = unarchivingId === post.id;
 
   let StatusIcon = Clock;
   let statusColor = "text-accent-cyan bg-accent-cyan/10 border-accent-cyan/20 animate-pulse-slow";
@@ -257,6 +262,19 @@ function RecentPostItem({
             </button>
           </div>
         )}
+        {post.status === 'archived' && (
+          <div className="flex items-center gap-3 mt-2 pt-2 border-t border-border-subtle/50">
+            <button
+              onClick={() => onUnarchive(post.id)}
+              disabled={isUnarchiving}
+              className="text-[10px] font-medium text-accent-blue-bright hover:text-accent-blue transition-colors flex items-center gap-1 disabled:opacity-50"
+            >
+              {isUnarchiving ? 'Unarchiving...' : <>
+                <RefreshCw className="w-2.5 h-2.5" /> Unarchive
+              </>}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -271,6 +289,7 @@ export function DashboardPage() {
   const [publishingId, setPublishingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [archivingId, setArchivingId] = useState<string | null>(null);
+  const [unarchivingId, setUnarchivingId] = useState<string | null>(null);
 
   const handleQuickArchive = async (id: string) => {
     setArchivingId(id);
@@ -283,6 +302,20 @@ export function DashboardPage() {
       toast(extractErrorMessage(err, 'Failed to archive post'), 'error');
     } finally {
       setArchivingId(null);
+    }
+  };
+
+  const handleQuickUnarchive = async (id: string) => {
+    setUnarchivingId(id);
+    try {
+      await postService.unarchivePost(id);
+      toast('Post unarchived successfully!', 'success');
+      loadDashboardData();
+    } catch (err) {
+      console.error(err);
+      toast(extractErrorMessage(err, 'Failed to unarchive post'), 'error');
+    } finally {
+      setUnarchivingId(null);
     }
   };
 
@@ -715,9 +748,11 @@ export function DashboardPage() {
                       onPublish={handleQuickPublish}
                       onDelete={handleQuickDelete}
                       onArchive={handleQuickArchive}
+                      onUnarchive={handleQuickUnarchive}
                       publishingId={publishingId}
                       deletingId={deletingId}
                       archivingId={archivingId}
+                      unarchivingId={unarchivingId}
                     />
                   ))}
                 </div>
