@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FileText, Calendar, Hash, RefreshCw, Trash2, Send, BarChart2, ThumbsUp, MessageSquare, TrendingUp, Linkedin, Archive } from 'lucide-react';
+import { FileText, Calendar, Hash, RefreshCw, Trash2, Send, BarChart2, ThumbsUp, MessageSquare, TrendingUp, Linkedin, Archive, Edit2, Check, X } from 'lucide-react';
 import { postService } from '../services/postService';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -200,11 +200,35 @@ function PostCard({ post, index, onUpdate }: { post: Post; index: number; onUpda
   const [isDeleting, setIsDeleting] = useState(false);
   const [isArchiving, setIsArchiving] = useState(false);
   const [isUnarchiving, setIsUnarchiving] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editedContent, setEditedContent] = useState(post.content);
+  const [isSaving, setIsSaving] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [showAlert, setShowAlert] = useState(false);
   const [alertMessage, setAlertMessage] = useState('');
 
   const isLong = post.content.length > 200;
+
+  const handleSaveEdit = async () => {
+    if (!editedContent.trim()) return;
+    setIsSaving(true);
+    try {
+      await postService.reviewPost(post.id, editedContent);
+      setIsEditing(false);
+      onUpdate();
+    } catch (err) {
+      console.error(err);
+      setAlertMessage(extractErrorMessage(err, 'Failed to update post content'));
+      setShowAlert(true);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleCancelEdit = () => {
+    setEditedContent(post.content);
+    setIsEditing(false);
+  };
 
   const timeStr = post.status === 'scheduled' && post.scheduledAt
     ? `Scheduled ${formatTime(post.scheduledAt)}`
@@ -318,19 +342,54 @@ function PostCard({ post, index, onUpdate }: { post: Post; index: number; onUpda
       )}
 
       {/* Content */}
-      <div className="relative">
-        <p className={`text-xs sm:text-sm text-text-secondary leading-relaxed whitespace-pre-line ${!expanded && isLong ? 'line-clamp-3' : ''}`}>
-          {post.content}
-        </p>
-        {isLong && (
-          <button
-            onClick={() => setExpanded(!expanded)}
-            className="text-[11px] sm:text-xs text-accent-blue-bright hover:text-accent-blue mt-1.5 transition-colors cursor-pointer"
-          >
-            {expanded ? 'Show less' : 'Read more'}
-          </button>
-        )}
-      </div>
+      {isEditing ? (
+        <div className="space-y-3 mb-4">
+          <textarea
+            value={editedContent}
+            onChange={(e) => setEditedContent(e.target.value)}
+            disabled={isSaving}
+            className="w-full bg-bg-base border border-border-default rounded-xl p-3 text-xs sm:text-sm text-text-secondary focus:outline-none focus:border-accent-blue leading-relaxed whitespace-pre-wrap h-32 resize-none"
+            placeholder="Edit post content..."
+          />
+          <div className="flex items-center gap-2">
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={handleSaveEdit}
+              disabled={isSaving}
+              isLoading={isSaving}
+              className="h-8 text-[11px] font-bold px-3 rounded-lg flex items-center gap-1"
+            >
+              <Check className="w-3.5 h-3.5" />
+              <span>Save Review</span>
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={handleCancelEdit}
+              disabled={isSaving}
+              className="h-8 text-[11px] font-medium border-border-subtle rounded-lg px-3"
+            >
+              <X className="w-3.5 h-3.5 mr-1 inline" />
+              <span>Cancel</span>
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div className="relative">
+          <p className={`text-xs sm:text-sm text-text-secondary leading-relaxed whitespace-pre-line ${!expanded && isLong ? 'line-clamp-3' : ''}`}>
+            {post.content}
+          </p>
+          {isLong && (
+            <button
+              onClick={() => setExpanded(!expanded)}
+              className="text-[11px] sm:text-xs text-accent-blue-bright hover:text-accent-blue mt-1.5 transition-colors cursor-pointer"
+            >
+              {expanded ? 'Show less' : 'Read more'}
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Images Grid */}
       {post.images && post.images.length > 0 && (
@@ -365,7 +424,20 @@ function PostCard({ post, index, onUpdate }: { post: Post; index: number; onUpda
               <span>View Post</span>
             </a>
           )}
-          {post.status !== 'archived' && (
+          {(post.status === 'draft' || post.status === 'pending' || post.status === 'scheduled') && !isEditing && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setIsEditing(true)}
+              disabled={isPublishing || isDeleting || isArchiving}
+              className="h-7 px-2.5 rounded-md hover:border-accent-blue/35 hover:bg-accent-blue/5 text-text-secondary hover:text-text-primary"
+              title="Review & Edit directly"
+            >
+              <Edit2 className="w-3 h-3 sm:mr-1" />
+              <span className="hidden sm:inline">Review &amp; Edit</span>
+            </Button>
+          )}
+          {post.status !== 'archived' && !isEditing && (
             <Button
               variant="secondary"
               size="sm"
@@ -378,7 +450,7 @@ function PostCard({ post, index, onUpdate }: { post: Post; index: number; onUpda
               <span className="hidden sm:inline">Archive</span>
             </Button>
           )}
-          {post.status === 'archived' && (
+          {post.status === 'archived' && !isEditing && (
             <Button
               variant="secondary"
               size="sm"
@@ -391,7 +463,7 @@ function PostCard({ post, index, onUpdate }: { post: Post; index: number; onUpda
               <span className="hidden sm:inline">Unarchive</span>
             </Button>
           )}
-          {post.status !== 'published' && post.status !== 'posted' && post.status !== 'archived' && (
+          {post.status !== 'published' && post.status !== 'posted' && post.status !== 'archived' && !isEditing && (
             <Button variant="primary" size="sm" onClick={handlePublish} isLoading={isPublishing} className="h-7 text-[10px] sm:text-xs px-2.5 rounded-md">
               <Send className="w-3 h-3 sm:mr-1.5" /> 
               <span className="hidden sm:inline">
@@ -399,9 +471,11 @@ function PostCard({ post, index, onUpdate }: { post: Post; index: number; onUpda
               </span>
             </Button>
           )}
-          <Button variant="danger" size="sm" onClick={handleDeleteClick} isLoading={isDeleting} className="h-7 px-2 rounded-md">
-            <Trash2 className="w-3.5 h-3.5" />
-          </Button>
+          {!isEditing && (
+            <Button variant="danger" size="sm" onClick={handleDeleteClick} isLoading={isDeleting} className="h-7 px-2 rounded-md">
+              <Trash2 className="w-3.5 h-3.5" />
+            </Button>
+          )}
         </div>
       </div>
 
