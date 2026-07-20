@@ -281,9 +281,6 @@ function QueueCard({
       <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
         <div className="flex items-center gap-2">
           <Badge variant={post.status}>{post.status}</Badge>
-          <span className="text-[10px] font-mono text-text-muted bg-bg-overlay px-2 py-0.5 rounded border border-border-subtle">
-            {post.topicName || 'Personal Brand'}
-          </span>
         </div>
         
         {isScheduled && post.scheduledAt && (
