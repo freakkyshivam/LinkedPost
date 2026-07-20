@@ -16,7 +16,9 @@ const navItems = [
   ...(!IS_V2 ? [
     { to: '/dashboard/topics', icon: Hash, label: 'Topics' },
     { to: '/dashboard/scheduler', icon: CalendarClock, label: 'Scheduler' },
-  ] : []),
+  ] : [
+    { to: '/dashboard/queue', icon: CalendarClock, label: 'Queue' },
+  ]),
   { to: '/dashboard/posts', icon: FileText, label: 'Posts' },
   { to: '/dashboard/compose', icon: PenSquare, label: 'Compose Post' },
   { to: '/dashboard/keys', icon: Key, label: 'API Keys' },

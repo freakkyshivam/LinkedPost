@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   Hash, CalendarClock, Sparkles, Clock, ArrowUpRight,
   TrendingUp, Activity, Zap, Key, FileText, Linkedin, PenSquare,
-  CheckCircle2, AlertCircle, Trash2, Send, Eye, ThumbsUp, MessageSquare, Settings, Calendar, Archive
+  CheckCircle2, AlertCircle, Trash2, Send, Eye, ThumbsUp, MessageSquare, Settings, Calendar, Archive, RefreshCw
 } from 'lucide-react';
 import { dashboardService, type DashboardData } from '../services/dashboardService';
 import { useAuth } from '../context/AuthContext';

@@ -24,8 +24,8 @@ import { TwoFactorVerifyPage } from './pages/TwoFactorVerifyPage';
 import { FAQPage } from './pages/FAQPage';
 import { DeveloperPage } from './pages/DeveloperPage';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
-
 import { OnboardingPage } from './pages/OnboardingPage';
+import { ScheduledQueuePage } from './pages/ScheduledQueuePage';
 
 export default function App() {
   return (
@@ -67,6 +67,7 @@ export default function App() {
                 <Route path="/dashboard/topics" element={<TopicsPage />} />
                 <Route path="/dashboard/scheduler" element={<SchedulerPage />} />
                 <Route path="/dashboard/posts" element={<PostsPage />} />
+                <Route path="/dashboard/queue" element={<ScheduledQueuePage />} />
                 <Route path="/dashboard/compose" element={<ManualPostPage />} />
                 <Route path="/dashboard/keys" element={<APIKeysPage />} />
                 <Route path="/dashboard/settings" element={<SettingsPage />} />

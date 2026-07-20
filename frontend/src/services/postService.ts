@@ -92,4 +92,12 @@ export const postService = {
   async unarchivePost(id: string): Promise<void> {
     await api.post(`/api/v2/posts/${id}/unarchive`);
   },
+
+  async sendReviewEmail(id: string): Promise<void> {
+    await api.post(`/api/v2/posts/${id}/review-email`);
+  },
+
+  async reviewPost(id: string, editedContent: string): Promise<void> {
+    await api.patch(`/api/v2/posts/${id}/review`, { edited_content: editedContent });
+  },
 };
