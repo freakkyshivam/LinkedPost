@@ -8,6 +8,14 @@ export interface CreateManualPostPayload {
 }
 
 
+const resolvePostContent = (p: any): string => {
+  const status = p.status;
+  if (status === 'published' || status === 'posted') {
+    return p.published_content || p.edited_content || p.generated_content || p.final_content || p.content || '';
+  }
+  return p.edited_content || p.generated_content || p.final_content || p.content || '';
+};
+
 export const postService = {
   
   async getPosts(page: number, setTotalPages: (totalPages: number) => void): Promise<Post[]> {
@@ -21,7 +29,7 @@ export const postService = {
 
     return posts.map((p: any) => ({
       id: p.id,
-      content: p.final_content || p.generated_content || p.content || '',
+      content: resolvePostContent(p),
       status: p.status,
       topicId: p.topic_id,
       topicName: p.topic_name || 'Personal Brand',
@@ -39,7 +47,7 @@ export const postService = {
 
     return {
       id: p.id,
-      content: p.final_content || p.generated_content || p.content || '',
+      content: resolvePostContent(p),
       status: p.status,
       topicId: p.topic_id,
       topicName: p.topic_name || 'Personal Brand',
@@ -60,7 +68,7 @@ export const postService = {
     const p = data?.result || data?.data || data;
     return {
       id: p.id,
-      content: p.final_content || p.generated_content || p.content || '',
+      content: resolvePostContent(p),
       status: p.status,
       topicId: p.topic_id,
       topicName: p.topic_name || 'Personal Brand',

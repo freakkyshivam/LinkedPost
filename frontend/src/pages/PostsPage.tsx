@@ -104,7 +104,7 @@ export function PostsPage() {
             </div>
           </div>
           <Link
-            to="/dashboard/settings"
+            to="/dashboard/queue"
             className="text-[10px] font-medium text-accent-blue-bright hover:text-accent-blue hover:underline bg-accent-blue/10 border border-accent-blue/20 px-2.5 py-1.5 rounded-lg shrink-0 transition-all"
           >
             View Schedule
@@ -314,13 +314,7 @@ function PostCard({ post, index, onUpdate }: { post: Post; index: number; onUpda
       style={{ animationFillMode: 'forwards', animationDelay: `${(index + 1) * 60}ms` }}
     >
       {/* Meta row */}
-      <div className="flex items-center justify-between mb-2 sm:mb-3 gap-2">
-        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-          <div className="flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-xs text-text-muted">
-            <Hash className="w-3 h-3 shrink-0" />
-            <span className="text-text-secondary font-medium truncate">{post.topicName}</span>
-          </div>
-        </div>
+      <div className="flex items-center justify-end mb-2 sm:mb-3 gap-2">
         <div className="flex items-center gap-2 shrink-0">
           <Badge variant={post.status}>{post.status}</Badge>
         </div>
