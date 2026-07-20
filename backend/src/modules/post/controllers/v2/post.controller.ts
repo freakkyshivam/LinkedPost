@@ -346,3 +346,59 @@ export const sendReviewEmail = async (req: Request, res: Response) => {
   });
 };
 
+// manual review / edit post content directly
+export const manualReviewPost = async (req: Request, res: Response) => {
+  const user_id = req.user?.id;
+
+  if (!user_id) {
+    return res.status(401).json({
+      success: false,
+      msg: "Unauthorized",
+    });
+  }
+
+  const postId = req.params.postId as string;
+  const { edited_content } = req.body;
+
+  if (!postId) {
+    return res.status(400).json({
+      success: false,
+      msg: "Post id is required",
+    });
+  }
+
+  if (!edited_content) {
+    return res.status(400).json({
+      success: false,
+      msg: "Content is required",
+    });
+  }
+
+  const [postData] = await db
+    .update(posts_v2)
+    .set({
+      edited_content,
+      updated_at: new Date(),
+    })
+    .where(
+      and(
+        eq(posts_v2.id, postId as string),
+        eq(posts_v2.user_id, user_id),
+        isNull(posts_v2.deleted_at)
+      )
+    )
+    .returning();
+
+  if (!postData) {
+    return res.status(404).json({
+      success: false,
+      msg: "Post not found or already deleted",
+    });
+  }
+
+  return res.status(200).json({
+    success: true,
+    msg: "Post reviewed and edited successfully",
+    result: postData,
+  });
+};

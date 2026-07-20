@@ -3,7 +3,7 @@ import express from 'express'
 import { requireToken } from '../../../../shared/middlewares/auth.middleware.js'
 import { asyncHandler } from '../../../../shared/utils/asyncHandler.js'
 
-import { getAllPosts,getPostsByIdAndUserId,createPost,archivePost,unarchivePost,sendReviewEmail } from '../../controllers/v2/post.controller.js';
+import { getAllPosts,getPostsByIdAndUserId,createPost,archivePost,unarchivePost,sendReviewEmail,manualReviewPost } from '../../controllers/v2/post.controller.js';
 import { publishPost } from '../../controllers/v2/publish.controller.js';
 import { deletePost } from '../../controllers/v2/delete.controller.js';
 import { generatePost } from '../../controllers/v2/generate.controller.js';
@@ -32,6 +32,8 @@ router.post('/:postId/unarchive', requireToken, asyncHandler(unarchivePost))
 // send review email manually 
 router.post('/:postId/review/email', requireToken, asyncHandler(sendReviewEmail))
 router.post('/:postId/review-email', requireToken, asyncHandler(sendReviewEmail))
+// manual review edit directly  
+router.patch('/:postId/review', requireToken, asyncHandler(manualReviewPost))
 
 
 
