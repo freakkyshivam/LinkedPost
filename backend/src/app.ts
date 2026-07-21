@@ -26,6 +26,11 @@ import { startDraftGenerationCron } from './modules/automation/schedular/v2/draf
 import { startAutoPublishCron } from './modules/automation/schedular/v2/auto_publish_cron.js'
 import { startScheduledPublishCron } from './modules/automation/schedular/v2/scheduled_publish_cron.js'
 
+// logging import
+import logger from './shared/pino/logger.js'
+import {pinoHttp} from 'pino-http';
+import { randomUUID } from 'crypto';
+
 const app = express();
 
 
@@ -62,6 +67,12 @@ app.use(
     },
   })
 );
+
+// pino logging middleware
+app.use(pinoHttp({
+  logger,
+  genReqId: (req : Request) => (req.headers['x-request-id'] as string) || randomUUID(),
+}))
 
 app.use('/api/v1/auth', authRouterV1)
 app.use('/api/v1/user',userRouter)
