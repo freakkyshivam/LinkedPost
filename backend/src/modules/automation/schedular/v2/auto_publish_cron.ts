@@ -1,91 +1,165 @@
-import cron from 'node-cron'
-import db from '../../../../db/db.js'
+import cron from "node-cron";
+import db from "../../../../db/db.js";
 import {
-	posts_v2,
-	draft_tokens,
-	user_preferences,
-} from '../../../../db/index.js'
-import { and, eq, lte } from 'drizzle-orm'
-import { autoPublishQueue } from '../../queue/v2/auto-publish/auto.publish.queue.js'
+  posts_v2,
+  draft_tokens,
+  user_preferences,
+} from "../../../../db/index.js";
+import { and, eq, lte } from "drizzle-orm";
+import { autoPublishQueue } from "../../queue/v2/auto-publish/auto.publish.queue.js";
+import logger from "../../../../shared/pino/logger.js";
 
 export const startAutoPublishCron = async () => {
-	// run every minute
-	cron.schedule('* * * * *', async () => {
-		console.log('🕒 Auto-publish cron checking expired draft tokens...')
+  // run every minute
+  const task = cron.schedule("* * * * *", async () => {
+    logger.info(
+      { module: "automation", cron: "auto-publish" },
+      "auto publish checking expired draft tokens",
+    );
 
-		try {
-			const dueTokens = await db
-				.select()
-				.from(draft_tokens)
-				.where(and(eq(draft_tokens.used, false), lte(draft_tokens.expires_at, new Date())))
+    try {
+      const dueTokens = await db
+        .select()
+        .from(draft_tokens)
+        .where(
+          and(
+            eq(draft_tokens.used, false),
+            lte(draft_tokens.expires_at, new Date()),
+          ),
+        );
 
-			if (!dueTokens || dueTokens.length === 0) {
-				// nothing to do
-				return
-			}
+      if (!dueTokens || dueTokens.length === 0) {
+        logger.info(
+          { module: "automation", cron: "auto-publish" },
+          "no due tokens found",
+        );
+        return;
+      }
 
-			console.log(`Found ${dueTokens.length} expired draft token(s)`)
+      logger.info(
+        { module: "automation", cron: "auto-publish", count: dueTokens.length },
+        "found due tokens",
+      );
 
-			for (const token of dueTokens) {
-				try {
-					const [post] = await db
-						.select()
-						.from(posts_v2)
-						.where(eq(posts_v2.id, token.post_id))
+      for (const token of dueTokens) {
+        try {
+          const [post] = await db
+            .select()
+            .from(posts_v2)
+            .where(eq(posts_v2.id, token.post_id));
 
-					if (!post) {
-						// mark token used to avoid re-processing
-						await db
-							.update(draft_tokens)
-							.set({ used: true, used_at: new Date(), updated_at: new Date() })
-							.where(eq(draft_tokens.id, token.id))
-						continue
-					}
+          if (!post) {
+            // mark token used to avoid re-processing
+            await db
+              .update(draft_tokens)
+              .set({ used: true, used_at: new Date(), updated_at: new Date() })
+              .where(eq(draft_tokens.id, token.id));
+            logger.warn(
+              {
+                postId: token.post_id,
+                module: "automation",
+                cron: "auto-publish",
+              },
+              "post data not found - skipping",
+            );
+            continue;
+          }
 
-					const [pref] = await db
-						.select()
-						.from(user_preferences)
-						.where(eq(user_preferences.user_id, post.user_id))
+          const [pref] = await db
+            .select()
+            .from(user_preferences)
+            .where(eq(user_preferences.user_id, post.user_id));
 
-					const autoPublish = pref?.auto_publish_enabled ?? false
+          if (!pref) {
+            logger.warn(
+              {
+                userId: post.user_id,
+                postId: post.id,
+                module: "automation",
+                cron: "auto-publish",
+              },
+              "user prefrences not found",
+            );
+          }
 
-					if (autoPublish) {
-						// queue publish job
-						await autoPublishQueue.add(
-							'auto_publish',
-							{ post_id: post.id, user_id: post.user_id },
-							{ jobId: `auto_${post.id}` },
-						)
+          const autoPublish = pref?.auto_publish_enabled ?? false;
 
-						// mark token used
-						await db
-							.update(draft_tokens)
-							.set({ used: true, used_at: new Date(), updated_at: new Date() })
-							.where(eq(draft_tokens.id, token.id))
+          if (autoPublish) {
+            // queue publish job
+            await autoPublishQueue.add(
+              "auto_publish",
+              { post_id: post.id, user_id: post.user_id },
+              { jobId: `auto_${post.id}` },
+            );
 
-						console.log(`✅ Queued auto-publish for post ${post.id}`)
-					} else {
-						// archive the post instead of publishing
-						await db
-							.update(posts_v2)
-							.set({ status: 'archived', updated_at: new Date() })
-							.where(eq(posts_v2.id, post.id))
+            logger.info(
+              {
+                userId: post.user_id,
+                postId: post.id,
+                module: "automation",
+                cron: "auto-publish",
+              },
+              "auto publish job queued",
+            );
 
-						await db
-							.update(draft_tokens)
-							.set({ used: true, used_at: new Date(), updated_at: new Date() })
-							.where(eq(draft_tokens.id, token.id))
+            // mark token used
+            await db
+              .update(draft_tokens)
+              .set({ used: true, used_at: new Date(), updated_at: new Date() })
+              .where(eq(draft_tokens.id, token.id));
+          } else {
+            // archive the post instead of publishing
+            await db
+              .update(posts_v2)
+              .set({ status: "archived", updated_at: new Date() })
+              .where(eq(posts_v2.id, post.id));
 
-						console.log(`🗄 Archived post ${post.id} (auto-publish disabled)`)
-					}
-				} catch (err) {
-					console.error('Error processing expired draft token', err)
-				}
-			}
-		} catch (error) {
-			console.error('🔴 Auto-publish cron error:', error)
-		}
-	})
+            await db
+              .update(draft_tokens)
+              .set({ used: true, used_at: new Date(), updated_at: new Date() })
+              .where(eq(draft_tokens.id, token.id));
 
-	console.log('✅ Auto-publish cron started')
-}
+            logger.info(
+              {
+                userId: post.user_id,
+                postId: post.id,
+                module: "automation",
+                cron: "auto-publish",
+              },
+              "post is archived - auto publish disabled",
+            );
+          }
+        } catch (err: any) {
+          logger.error(
+            { module: "automation", cron: "auto-publish", err: err.message },
+            "error processing expired draft token",
+          );
+        }
+      }
+    } catch (err: any) {
+      logger.error(
+        { module: "automation", cron: "auto-publish", err: err.message },
+        "auto publish cron error",
+      );
+    }
+  });
+
+   task.on("execution:finished", (ctx: any) => {
+      logger.info(
+        { module: "automation", cron: "auto-publish", durationMs: ctx?.execution?.finishedAt - ctx?.execution?.startedAt },
+        "cron execution finished",
+      );
+    });
+  
+    task.on("execution:failed", (ctx: any) => {
+      logger.error(
+        { module: "automation", cron: "auto-publish", err: ctx.execution?.error?.message },
+        "cron execution failed",
+      );
+    });
+
+  logger.info(
+    { module: "automation", cron: "auto-publish" },
+    "auto publish cron started",
+  );
+};

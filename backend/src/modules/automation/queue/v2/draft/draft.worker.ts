@@ -15,12 +15,17 @@ import {
 } from "../../../../post/service/token.service.js";
 import { env } from "../../../../../config/env.js";
 import { emailQueueV2 } from "../../../../notifications/queue/v2/queue.js";
-
+import logger from "../../../../../shared/pino/logger.js";
 
 const worker = new Worker(
   "draft-generation-v2",
   async (job: Job) => {
     const { user_id } = job.data;
+
+    logger.info(
+      { jobId: job.id, userId: user_id, module: "automation" , worker : "draft-generation-v2"},
+      "draft generation job started",
+    );
 
     const data = await generatePostContent(user_id);
 
@@ -28,17 +33,30 @@ const worker = new Worker(
       .insert(posts_v2)
       .values({
         user_id,
-        status : "draft",
+        status: "draft",
         generated_content: data.content,
       })
       .returning();
 
     if (!savedPost) {
+      logger.error(
+        { jobId: job.id, userId: user_id, module: "automation" ,worker : "draft-generation-v2"},
+        "insert post returned no data",
+      );
       throw new Error("INVALID_SAVED_POST_DATA");
     }
 
-    console.log(`Draft post generated for post id ${savedPost.id} and user id ${user_id}`);
-    
+    logger.info(
+      {
+        jobId: job.id,
+        userId: user_id,
+        postId: savedPost.id,
+        module: "automation",
+        worker : "draft-generation-v2"
+      },
+      "draft post generated and saved into db",
+    );
+
     const token = generateDraftToken();
     const hashToken = hashDraftToken(token);
 
@@ -59,21 +77,57 @@ const worker = new Worker(
     const [user] = await db
       .select({ email: users.email, name: users.name })
       .from(users)
-      .where(eq(users.id, user_id)).limit(1);
+      .where(eq(users.id, user_id))
+      .limit(1);
+
+    if (!user) {
+      logger.error(
+        {
+          jobId: job.id,
+          userId: user_id,
+          postId: savedPost.id,
+          module: "automation",
+          worker : "draft-generation-v2"
+        },
+        "user not found, review email not queued",
+      );
+      return;
+    }
 
     const reviewUrl = `${env.CLIENT_URL}/review/${token}`;
- 
-    
 
-      user && emailQueueV2.add("review_draft",{
-      type : "review_draft",
-      to : user.email,
-      name : user.name,
-      reviewUrl ,
-      contentPreview : savedPost.generated_content,
-      generatedAt : new Date().toLocaleDateString()
-    })
-   
+    try {
+      await emailQueueV2.add("review_draft", {
+        type: "review_draft",
+        to: user.email,
+        name: user.name,
+        reviewUrl,
+        contentPreview: savedPost.generated_content,
+        generatedAt: new Date().toLocaleDateString(),
+      });
+      logger.info(
+        {
+          jobId: job.id,
+          userId: user_id,
+          postId: savedPost.id,
+          module: "automation",
+          worker : "draft-generation-v2"
+        },
+        "review draft post email queued",
+      );
+    } catch (err: any) {
+      logger.error(
+        {
+          jobId: job.id,
+          userId: user_id,
+          postId: savedPost.id,
+          module: "automation",
+          worker : "draft-generation-v2",
+          err: err.message,
+        },
+        "CRITICAL: failed to queue review email — draft exists but user not notified",
+      );
+    }
   },
   {
     connection: redis,
@@ -81,14 +135,28 @@ const worker = new Worker(
 );
 
 worker.on("completed", (job) => {
-  console.log(`Draft generation job ${job.id} completed`);
+  logger.info(
+    {
+      jobId: job.id,
+      userId: job?.data?.user_id,
+      module: "automation",
+      worker : "draft-generation-v2"
+    },
+    "draft generation job completed",
+  );
 });
 
 worker.on("failed", async (job, err) => {
-  console.error(`
-        Draft generation job ${job?.id} failed,
-        attempt : ${job?.attemptsMade},
-        error : ${err.message}
-        `);
-
+  logger.error(
+    {
+      jobId: job?.id,
+      userId: job?.data?.user_id,
+      attemptsMade: job?.attemptsMade,
+      module: "automation",
+      worker : "draft-generation-v2",
+      err: err.message,
+      stack: err.stack,
+    },
+    "draft generation job failed",
+  );
 });

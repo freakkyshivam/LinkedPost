@@ -7,15 +7,22 @@ import { publishToLinkedIn } from "../../../service/linkedin/publish.service.js"
 import { emailQueueV2 } from "../../../../notifications/queue/v2/queue.js";
 import { saveUserInsights } from "../../../service/insights/insights.service.js";
 import { insightsQueue } from "../user-insights/user_insights.queue.js";
-
-let postId: string;
+import logger from "../../../../../shared/pino/logger.js";
 
 const worker = new Worker(
   "auto-publish-v2",
   async (job: Job) => {
     const { post_id } = job.data;
 
-    postId = post_id;
+    logger.info(
+      {
+        jobId: job.id,
+        postId: post_id,
+        module: "automation",
+        worker: "auto-publish-v2",
+      },
+      "auto publish worker job started",
+    );
 
     const [postData] = await db
       .select()
@@ -23,6 +30,15 @@ const worker = new Worker(
       .where(and(eq(posts_v2.id, post_id), eq(posts_v2.status, "draft")));
 
     if (!postData) {
+      logger.error(
+        {
+          jobId: job.id,
+          postId: post_id,
+          module: "automation",
+          worker: "auto-publish-v2",
+        },
+        "post data not found ",
+      );
       throw new Error("INVALID_POSTDATA");
     }
 
@@ -42,22 +58,70 @@ const worker = new Worker(
         and(eq(posts_v2.id, post_id), eq(posts_v2.user_id, postData.user_id)),
       );
 
+    logger.info(
+      {
+        jobId: job.id,
+        postId: post_id,
+        userId: postData.user_id,
+        module: "automation",
+        worker: "auto-publish-v2",
+      },
+      "post published to linkedin",
+    );
+
     const [user] = await db
       .select()
       .from(users)
       .where(eq(users.id, postData.user_id))
       .limit(1);
 
-    if (!user) throw new Error("USER_NOT_FOUND");
+    if (!user) {
+      logger.error(
+        {
+          jobId: job.id,
+          postId: post_id,
+          module: "automation",
+          worker: "auto-publish-v2",
+        },
+        "user not found after publish",
+      );
+      throw new Error("USER_NOT_FOUND");
+    }
 
-      insightsQueue.add("user_insights",{
-        user_id : user.id,
-        generated_content : postData.generated_content,
-        edited_content  : postData?.edited_content!,
-        published_content : content
-      })
+    // user insights queue
+    try {
+      await insightsQueue.add("user_insights", {
+        user_id: user.id,
+        generated_content: postData.generated_content,
+        edited_content: postData?.edited_content!,
+        published_content: content,
+      });
+      logger.info(
+        {
+          jobId: job.id,
+          postId: post_id,
+          userId: user.id,
+          module: "automation",
+          worker: "auto-publish-v2",
+        },
+        "insights job queued",
+      );
+    } catch (err: any) {
+      logger.error(
+        {
+          jobid: job.id,
+          postId: post_id,
+          userId: user.id,
+          module: "automation",
+          worker: "auto-publish-v2",
+          err: err.message,
+        },
+        " insights job queued error",
+      );
+    }
 
-    emailQueueV2.add("post_success_v2", {
+    try {
+      await emailQueueV2.add("post_success_v2", {
       type: "post_success_v2",
       name: user.name,
       to: user.email,
@@ -65,23 +129,40 @@ const worker = new Worker(
       publishedAt: new Date().toLocaleString(),
       postUrl: `https://www.linkedin.com/feed/update/${data.id}/`,
     });
+
+    logger.info({jobId : job.id, postId : post_id, userId : user.id, module : "automation", worker : "auto-publish-v2"}, "success email queued")
+    } catch (err : any) {
+      logger.error({jobId : job.id, postId : post_id, userId : user.id, module : "automation", worker : "auto-publish-v2"}, "success email queued error")
+    }
+
   },
   { connection: redis },
 );
 
 worker.on("completed", (job) => {
-  console.log(`Auto publish job ${job.id} completed`);
+   logger.info({jobId : job.id, postId : job?.data?.post_id, module : "automation", worker : "auto-publish-v2"}, "auto publish job completed")
 });
 
 worker.on("failed", async (job, err) => {
-  console.error(`
-        Auto publish job ${job?.id} failed,
-        attempt : ${job?.attemptsMade},
-        error : ${err.message}
-        `);
+   logger.error(
+    {
+      jobId: job?.id,
+      postId: job?.data?.post_id,
+      attemptsMade: job?.attemptsMade,
+      module: "automation",
+      worker: "auto-publish-v2",
+      err: err.message,
+      stack: err.stack,
+    },
+    "auto publish job failed",
+  );
 
   if (job && job.attemptsMade >= 3) {
+
+    const failedPostId = job.data.post_id;
+
     await db.transaction(async (tx) => {
+
       const [postData] = await tx
         .update(posts_v2)
         .set({
@@ -89,26 +170,38 @@ worker.on("failed", async (job, err) => {
           updated_at: new Date(),
         })
         .where(
-          and(eq(posts_v2.user_id, job.data.user_id), eq(posts_v2.id, postId)),
+          and(eq(posts_v2.user_id, job.data.user_id), eq(posts_v2.id, failedPostId)),
         )
         .returning();
 
-      if (postData) {
+        if(!postData){
+          logger.error({jobId : job.id, postId : failedPostId, module : "automation", worker : "auto-publish-v2"}, "could not mark post as failed - post not found");
+          return;
+        }
+
         const [user] = await tx
           .select()
           .from(users)
           .where(eq(users.id, postData.user_id));
 
-        if (user) {
-          emailQueueV2.add("post_failed_v2", {
+          if (!user) {
+        logger.error({ jobId: job.id, postId: failedPostId, module: "automation", worker : "auto-publish-v2" }, "post marked failed but user not found for notification");
+        return;
+      }
+        
+      try {
+        await emailQueueV2.add("post_failed_v2", {
             type: "post_failed_v2",
             name: user.name,
             to: user.email,
-            contentPreview: postData.published_content!,
+            contentPreview: postData.generated_content,
             attemptedAt: new Date().toLocaleString(),
           });
-        }
+          logger.info({jobId : job.id, postId : failedPostId, userId : user.id, module : "'automation", worker : "auto-publish-v2"}, "failure post email queued after 3 attempts")
+      } catch (err : any) {
+        logger.error({jobId : job.id, postId : failedPostId, userId : user.id, module : "automation", worker : "auto-publish-v2", err : err.message}, "failed to queued failure post email")
       }
+         
     });
   }
 });

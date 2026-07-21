@@ -3,6 +3,7 @@ import db from "../../../../db/db.js";
 import { userInsights } from "../../../../db/index.js";
 import { GoogleGenAI } from "@google/genai";
 import { env } from "../../../../config/env.js";
+import logger from "../../../../shared/pino/logger.js";
 
 // build prompts
 export const buildInsightsPrompt = (
@@ -57,6 +58,7 @@ export const generateInsights = async (
     published_content: string;
   },
   existingInsights: typeof userInsights.$inferSelect | null,
+  user_id : string
 ) => {
   const prompt = buildInsightsPrompt(currentPost, existingInsights);
 
@@ -72,16 +74,28 @@ export const generateInsights = async (
     }
 });
 
+
 const text = response.candidates?.[0]?.content?.parts?.[0]?.text;
-if (!text) throw new Error("Empty response from Gemini");
+if (!text) {
+    logger.error({ module: "automation", service: "insights", userId : user_id}, "empty response from Gemini");
+    throw new Error("Empty response from Gemini");
+  }
 
 const cleaned = text
     .replace(/```json/g, '')
     .replace(/```/g, '')
     .trim();
 
-const insights = JSON.parse(cleaned);
-return insights;
+ try {
+    const insights = JSON.parse(cleaned);
+    return insights;
+  } catch (err: any) {
+    logger.error(
+      { module: "automation", service: "insights", userId : user_id, rawResponse: cleaned, err: err.message },
+      "failed to parse insights JSON from Gemini"
+    );
+    throw err;
+  }
 };
 
 
@@ -94,18 +108,19 @@ export const saveUserInsights = async (user_id: string, postData: {
         .from(userInsights)
         .where(eq(userInsights.user_id, user_id));
 
-    const insights = await generateInsights(postData, existing ?? null);
+    const insights = await generateInsights(postData, existing ?? null, user_id);
 
     if(existing) {
         await db.update(userInsights).set({
             ...insights,
             updated_at: new Date()
         }).where(eq(userInsights.user_id, user_id));
+        logger.info({ module: "automation", service: "insights", userId: user_id }, "user insights updated");
     } else {
         await db.insert(userInsights).values({
             user_id,
             ...insights
         });
-
+         logger.info({ module: "automation", service: "insights", userId: user_id }, "user insights created");
     }
 }
