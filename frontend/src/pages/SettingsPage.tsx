@@ -36,7 +36,7 @@ export function SettingsPage() {
   const handleSaveProfile = async () => {
     setIsSaving(true);
     try {
-      await api.patch('/api/user/me', { name, avatar });
+      await api.patch('/api/v1/user/me', { name, avatar });
       updateSessionUser({ name, avatar });
       setIsEditingProfile(false);
       toast('Profile updated successfully', 'success');
