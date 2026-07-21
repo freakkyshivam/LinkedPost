@@ -24,7 +24,7 @@ export const setScheduler = async (req: Request, res: Response) => {
     const { schedule_option, hour, minute } = req.body;
 
     const validOptions = ["daily", "every_2_days", "weekly", "weekdays"];
-    
+
     if (!validOptions.includes(schedule_option)) {
       req.log.warn({ module: "automation", controller: "setScheduler", userId: req.user.id, topicId, schedule_option }, "invalid schedule option");
       return res.status(400).json({ success: false, msg: "Invalid schedule option" });
@@ -81,24 +81,34 @@ export const setScheduler = async (req: Request, res: Response) => {
 
 
 export const removeSchedule = async (req: Request, res: Response) => {
-
-    if(!req.user?.id){
-        return res.status(401).json({
-            success : false,
-            msg : "Unauthorized"
-        })
+  try {
+    if (!req.user?.id) {
+      return res.status(401).json({ success: false, msg: "Unauthorized" });
     }
 
-  const topicId  = req.params['id'] as string;
+    const topicId = req.params['id'] as string;
 
-  await db.update(scheduler)
-    .set({ is_active: false })
-    .where(
-      and(
-        eq(scheduler.topic_id, topicId),
-        eq(scheduler.user_id, req.user.id)
+    const [updated] = await db
+      .update(scheduler)
+      .set({ is_active: false })
+      .where(
+        and(
+          eq(scheduler.topic_id, topicId),
+          eq(scheduler.user_id, req.user.id)
+        )
       )
-    )
+      .returning();
 
-  return res.json({ success: true, msg: 'Schedule removed' })
-}
+    if (!updated) {
+      req.log.warn({ module: "automation", controller: "removeSchedule", userId: req.user.id, topicId }, "no matching schedule found to remove");
+      return res.status(404).json({ success: false, msg: "Schedule not found" });
+    }
+
+    req.log.info({ module: "automation", controller: "removeSchedule", userId: req.user.id, topicId }, "schedule removed");
+
+    return res.json({ success: true, msg: 'Schedule removed' });
+  } catch (error: any) {
+    req.log.error({ module: "automation", controller: "removeSchedule", userId: req.user?.id, err: error.message, stack: error.stack }, "remove scheduler failed");
+    return res.status(500).json({ success: false, msg: "Internal server error" });
+  }
+};
