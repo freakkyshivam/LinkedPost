@@ -6,7 +6,7 @@ import { posts, topics, users } from "../../../../db/index.js";
 import { publishToLinkedIn } from "../../service/linkedin/publish.service.js";
 import { eq, sql } from "drizzle-orm";
 import { emailQueue } from "../../../notifications/queue/v1/queue.js";
-
+import logger from "../../../../shared/pino/logger.js";
 export interface PostJobData {
   userId: string;
   topicId: string;
@@ -16,7 +16,7 @@ export interface PostJobData {
   dayNumber: number;
 }
 
-let contentPreview = ""
+ 
 
 const worker = new Worker<PostJobData>(
   "post-generation",
@@ -30,7 +30,7 @@ const worker = new Worker<PostJobData>(
       dayNumber,
     } = job.data;
 
-    console.log(`🔄 [Job ${job.id}] Generating post for topic: ${topicName}`);
+     logger.info({ jobId: job.id, userId, topicId, module: "automation", worker: "post-generation-v1" }, "post generation job started")
 
     //   Generate content
     const content = await generateContent(
@@ -40,25 +40,27 @@ const worker = new Worker<PostJobData>(
       encryptedAiKey,
       userId,
     );
-    console.log(`📝 [Job ${job.id}] Content generated`);
-    contentPreview = content;
-    //   Save as pending FIRST
-    //  content is saved before publish attempt
-    // if publish fails → user can manually publish from dashboard
+
+     logger.info({ jobId: job.id, userId, topicId, module: "automation", worker: "post-generation-v1" }, "content generated");
+
+
     const [savedPost] = await db
       .insert(posts)
       .values({
         user_id: userId,
         topic_id: topicId,
         content,
-        status: "pending", // ✅ pending until published
+        status: "pending", 
         updated_at: new Date(),
       })
       .returning();
 
-    console.log(
-      `💾 [Job ${job.id}] Post saved as pending (id: ${savedPost?.id})`,
-    );
+        if (!savedPost) {
+      logger.error({ jobId: job.id, userId, topicId, module: "automation", worker: "post-generation-v1" }, "post insert returned no data");
+      throw new Error("INVALID_SAVED_POST_DATA");
+    }
+
+    logger.info({ jobId: job.id, userId, topicId, postId: savedPost.id, module: "automation", worker: "post-generation-v1" }, "post saved as pending");
 
     //   Publish to LinkedIn
    const data = await publishToLinkedIn(userId, content);
@@ -77,25 +79,34 @@ const worker = new Worker<PostJobData>(
       .set({ post_count: sql`${topics.post_count} + 1` })
       .where(eq(topics.id, topicId));
 
-    console.log(
-      `✅ [Job ${job.id}] Published successfully for topic: ${topicName}`,
-    );
+    
+
+    logger.info({ jobId: job.id, userId, topicId, postId: savedPost.id, module: "automation", worker: "post-generation-v1" }, "published successfully");
+
   const [user] = await db.select().from(users).where(eq(users.id, job.data.userId)).limit(1);
 
-      if(!user){
-        return ;
-      }
+      if (!user) {
+      logger.error({ jobId: job.id, userId, topicId, postId: savedPost.id, module: "automation", worker: "post-generation-v1" }, "user not found, success email not queued");
+      return;
+    }
       
       const postUrl = `https://www.linkedin.com/feed/update/${data.id}`
-    await emailQueue.add('post_success',{
-      type : 'post_success',
-      to : user.email,
-      name : user.name,
-      topicName : topicName,
-      contentPreview : content,
-      publishedAt : new Date().toLocaleDateString(),
-      postUrl : postUrl,
-    })
+
+    try {
+      await emailQueue.add("post_success", {
+        type: "post_success",
+        to: user.email,
+        name: user.name,
+        topicName,
+        contentPreview: content,
+        publishedAt: new Date().toLocaleDateString(),
+        postUrl,
+      });
+      logger.info({ jobId: job.id, userId, topicId, postId: savedPost.id, module: "automation", worker: "post-generation-v1" }, "success email queued");
+    } catch (err: any) {
+      logger.error({ jobId: job.id, userId, topicId, postId: savedPost.id, module: "automation", worker: "post-generation-v1", err: err.message }, "failed to queue success email");
+    }
+
   },
   {
     connection: redis,
@@ -109,36 +120,59 @@ const worker = new Worker<PostJobData>(
   },
 );
 
-worker.on("completed", (job) => console.log(`✅ Job ${job.id} completed`));
+worker.on("completed", (job) => {
+  logger.info({ jobId: job.id, userId: job.data?.userId, topicId : job?.data?.topicId, module: "automation", worker: "post-generation-v1" }, "post generation job completed");
+});
 
 worker.on("failed", async (job, err) => {
-  console.error(
-    `🔴 Job ${job?.id} failed (attempt ${job?.attemptsMade}): ${err.message}`,
+  logger.error(
+    {
+      jobId: job?.id,
+      userId: job?.data?.userId,
+      topicId : job?.data?.topicId,
+      attemptsMade: job?.attemptsMade,
+      module: "automation",
+      worker: "post-generation-v1",
+      err: err.message,
+      stack: err.stack,
+    },
+    "post generation job failed",
   );
 
   if (job && job.attemptsMade >= (job.opts.attempts ?? 3)) {
-    await db
+     const { userId, topicName, topicId } = job.data;
+
+    const [updatedPost] = await db
       .update(posts)
       .set({ status: "failed" })
-      .where(eq(posts.user_id, job.data.userId));
+      .where(eq(posts.user_id, job.data.userId))
+      .returning();
+
+         if (!updatedPost) {
+      logger.error({ jobId: job.id, userId, topicId, module: "automation", worker: "post-generation-v1" }, "could not mark post as failed — post not found");
+      return;
+    }
       
-      const [user] = await db.select().from(users).where(eq(users.id, job.data.userId)).limit(1);
+     const [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
 
-      if(!user){
-        return ;
-      }
+    if (!user) {
+      logger.error({ jobId: job.id, userId,topicId, module: "automation", worker: "post-generation-v1" }, "post marked failed but user not found for notification");
+      return;
+    }
 
-    await emailQueue.add("post_failed", {
-      type: "post_failed",
-      to: user.email,
-      name: user.name,
-      topicName: job.data.topicName,
-      contentPreview: contentPreview,
-      attemptedAt: new Date().toLocaleDateString(),
-    });
-    console.log(
-      `💾 [Job ${job.id}] Marked post as failed — user can retry manually`,
-    );
+     try {
+      await emailQueue.add("post_failed", {
+        type: "post_failed",
+        to: user.email,
+        name: user.name,
+        topicName,
+        contentPreview: updatedPost.content,
+        attemptedAt: new Date().toLocaleDateString(),
+      });
+      logger.info({ jobId: job.id, userId,topicId, module: "automation", worker: "post-generation-v1" }, "failure email queued after max attempts");
+    } catch (emailErr: any) {
+      logger.error({ jobId: job.id, userId,topicId, module: "automation", worker: "post-generation-v1", err: emailErr.message }, "failed to queue failure email");
+    }
   }
 });
 
