@@ -11,7 +11,7 @@ import { env } from './config/env.js';
  
 import './config/redis.js'  
 import './modules/automation/queue/v1/worker.js'
-import { startSchedular } from './modules/automation/schedular/v1/schedular.service.js'
+import { startSchedular } from './modules/automation/schedular/v1/schedular_crone.service.js'
 import './modules/notifications/queue/v1/worker.js'  
 
 import "./modules/automation/queue/v2/draft/draft.worker.js"
