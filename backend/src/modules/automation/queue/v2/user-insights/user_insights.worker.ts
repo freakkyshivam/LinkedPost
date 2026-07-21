@@ -1,5 +1,6 @@
-import { tryCatch, Worker, type Job } from "bullmq";
+import {  Worker, type Job } from "bullmq";
 import redis from "../../../../../config/redis.js";
+import logger from "../../../../../shared/pino/logger.js";
 
 import { saveUserInsights } from "../../../service/insights/insights.service.js";
 
@@ -16,14 +17,18 @@ export const insightsWorker = new Worker(
     const { user_id, generated_content, edited_content, published_content } =
       job.data;
 
+      logger.info({jobId : job.id, userId : user_id, module : "automation", worker : "user_insights"}, "user insights job started")
+
     try {
       await saveUserInsights(user_id, {
         generated_content,
         edited_content,
         published_content,
       });
-    } catch (error) {
-      console.error("User insights job error ", error);
+      logger.info({jobId : job.id, userId : user_id, module : "automation", worker : "user_insights"}, "user insights inserted")
+    } catch (err : any) {
+      logger.error({jobId : job.id, userId : user_id, module : "automation", worker : "user_insights", err : err.message}, "user insights inserting error")
+      throw err;
     }
   },
   {
@@ -32,13 +37,15 @@ export const insightsWorker = new Worker(
 );
 
 insightsWorker.on("completed", (job) => {
-  console.log(`User insights job ${job.id} completed`);
+  logger.info({jobId : job.id, userId : job?.data?.user_id, module : "automation", worker : "user_insights"}, "user insights job completed")
 });
 
 insightsWorker.on("failed", async (job, err) => {
-  console.error(`
-        User insights job ${job?.id} failed,
-        attempt : ${job?.attemptsMade},
-        error : ${err.message}
-        `);
+        logger.error({jobId : job?.id,
+          attemptMade : job?.attemptsMade,
+          userId : job?.data?.user_id,
+          module : "automation",
+          worker : "user_insights",
+          err : err.message
+        })
 });
