@@ -17,15 +17,13 @@ import { env } from "../../../../../config/env.js";
 import { emailQueueV2 } from "../../../../notifications/queue/v2/queue.js";
 import logger from "../../../../../shared/pino/logger.js";
 
-let post_id: string | undefined;
 const worker = new Worker(
   "draft-generation-v2",
   async (job: Job) => {
     const { user_id } = job.data;
-    post_id = job.id;
 
     logger.info(
-      { jobId: job.id, userId: user_id, module: "automation" },
+      { jobId: job.id, userId: user_id, module: "automation" , worker : "draft-generation-v2"},
       "draft generation job started",
     );
 
@@ -42,7 +40,7 @@ const worker = new Worker(
 
     if (!savedPost) {
       logger.error(
-        { jobId: job.id, userId: user_id, module: "automation" },
+        { jobId: job.id, userId: user_id, module: "automation" ,worker : "draft-generation-v2"},
         "insert post returned no data",
       );
       throw new Error("INVALID_SAVED_POST_DATA");
@@ -54,6 +52,7 @@ const worker = new Worker(
         userId: user_id,
         postId: savedPost.id,
         module: "automation",
+        worker : "draft-generation-v2"
       },
       "draft post generated and saved into db",
     );
@@ -88,6 +87,7 @@ const worker = new Worker(
           userId: user_id,
           postId: savedPost.id,
           module: "automation",
+          worker : "draft-generation-v2"
         },
         "user not found, review email not queued",
       );
@@ -111,6 +111,7 @@ const worker = new Worker(
           userId: user_id,
           postId: savedPost.id,
           module: "automation",
+          worker : "draft-generation-v2"
         },
         "review draft post email queued",
       );
@@ -121,6 +122,7 @@ const worker = new Worker(
           userId: user_id,
           postId: savedPost.id,
           module: "automation",
+          worker : "draft-generation-v2",
           err: err.message,
         },
         "CRITICAL: failed to queue review email — draft exists but user not notified",
@@ -137,8 +139,8 @@ worker.on("completed", (job) => {
     {
       jobId: job.id,
       userId: job?.data?.user_id,
-      postId: post_id,
       module: "automation",
+      worker : "draft-generation-v2"
     },
     "draft generation job completed",
   );
@@ -151,6 +153,7 @@ worker.on("failed", async (job, err) => {
       userId: job?.data?.user_id,
       attemptsMade: job?.attemptsMade,
       module: "automation",
+      worker : "draft-generation-v2",
       err: err.message,
       stack: err.stack,
     },
