@@ -4,15 +4,15 @@ import { user_schedule } from "../../../../db/index.js";
 import { and, lte, eq, or, isNull } from "drizzle-orm";
 import { draftGenerationQueue } from "../../queue/v2/draft/draft.queue.js";
 import { calculateNextRunAt } from "../../utils/calculateNextRunTime.js";
+import logger from "../../../../shared/pino/logger.js";
 
 export const startDraftGenerationCron = async () => {
-  let timeZone;
+ 
   const task = cron.schedule(
     "* * * * *",
     async () => {
-      console.log(
-        "🕒 Draft generation cron checking for new draft generation on schedule",
-      );
+       
+      logger.info({module : "automation", cron : "draft-generation-v2"}, "draft generation cron checking for new draft generation on schedule")
 
       try {
         const dueSchedule = await db
@@ -30,18 +30,20 @@ export const startDraftGenerationCron = async () => {
 
 
         if (!dueSchedule || dueSchedule.length == 0) {
-          // do nothing
-          // or save in logging
-          console.log("No due jobs find in draft generation");
-
+       logger.info({module : "automation", cron : "draft-generation-v2"}, "no due schedule found")
           return;
         }
 
-        console.log("Find due jobs in draft generation : ", dueSchedule.length);
+ 
+
+          logger.info({count : dueSchedule.length, module : "automation", cron : "draft-generation-v2"}, "due scheduled found")
 
         const now = new Date();
+
         for (const schedule of dueSchedule) {
-          await draftGenerationQueue.add(
+
+          try {
+               await draftGenerationQueue.add(
             "generate",
             {
               user_id: schedule.user_id,
@@ -49,12 +51,8 @@ export const startDraftGenerationCron = async () => {
             { jobId: `gen_${schedule.user_id}_${now.toDateString()}` },
           );
 
-          console.log(
-            "Job added ",
-            `gen_${schedule.user_id}_${now.toDateString()}`,
-          );
-
-          timeZone = schedule.timezone;
+          logger.info({userId : schedule.user_id, module : "automation", cron : "draft-generation-v2"}, "draft generation job queued")
+           
           const nextRun = calculateNextRunAt(
             schedule.frequency!,
             schedule.hour!,
@@ -70,25 +68,41 @@ export const startDraftGenerationCron = async () => {
               updated_at: new Date(),
             })
             .where(and(eq(user_schedule.id, schedule.id)));
+
+            logger.info({ module: "automation", cron: "draft-generation-v2", userId: schedule.user_id, scheduleId: schedule.id, nextRun }, "next run time updated");
+          } catch (innerErr : any) {
+            logger.error(
+              { module: "automation", cron: "draft-generation-v2", userId: schedule.user_id, scheduleId: schedule.id, err: innerErr.message, stack: innerErr.stack },
+              "failed to process individual schedule",
+            );
+          }
+  
+
         }
-      } catch {
-        // log error
+      } catch(err : any) {
+        logger.error({module : "automation", cron : "draft-generation-v2", err : err.message, stack: err.stack}, "draft generation cron error")
         return;
       }
+      
     },
     {
-      timezone: timeZone!,
       noOverlap: true,
     },
   );
 
-  task.on("execution:finished", (ctx: any) => {
-    console.log(
-      `done in ${ctx?.execution?.finishedAt - ctx?.execution?.startedAt}ms`,
+   task.on("execution:finished", (ctx: any) => {
+    logger.info(
+      { module: "automation", cron: "draft-generation-v2", durationMs: ctx?.execution?.finishedAt - ctx?.execution?.startedAt },
+      "cron execution finished",
     );
   });
 
   task.on("execution:failed", (ctx: any) => {
-    console.error("failed:", ctx.execution?.error?.message);
+    logger.error(
+      { module: "automation", cron: "draft-generation-v2", err: ctx.execution?.error?.message },
+      "cron execution failed",
+    );
   });
+
+   logger.info({ module: "automation", cron: "draft-generation-v2" }, "draft generation cron started");
 };
