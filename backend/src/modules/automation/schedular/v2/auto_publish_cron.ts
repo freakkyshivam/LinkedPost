@@ -11,7 +11,7 @@ import logger from "../../../../shared/pino/logger.js";
 
 export const startAutoPublishCron = async () => {
   // run every minute
-  cron.schedule("* * * * *", async () => {
+  const task = cron.schedule("* * * * *", async () => {
     logger.info(
       { module: "automation", cron: "auto-publish" },
       "auto publish checking expired draft tokens",
@@ -143,6 +143,20 @@ export const startAutoPublishCron = async () => {
       );
     }
   });
+
+   task.on("execution:finished", (ctx: any) => {
+      logger.info(
+        { module: "automation", cron: "auto-publish", durationMs: ctx?.execution?.finishedAt - ctx?.execution?.startedAt },
+        "cron execution finished",
+      );
+    });
+  
+    task.on("execution:failed", (ctx: any) => {
+      logger.error(
+        { module: "automation", cron: "auto-publish", err: ctx.execution?.error?.message },
+        "cron execution failed",
+      );
+    });
 
   logger.info(
     { module: "automation", cron: "auto-publish" },
