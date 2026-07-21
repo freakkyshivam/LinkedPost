@@ -72,6 +72,14 @@ app.use(
 app.use(pinoHttp({
   logger,
   genReqId: (req : Request) => (req.headers['x-request-id'] as string) || randomUUID(),
+  redact: {
+    paths: [
+      'req.headers.cookie',
+      'req.headers.authorization',
+      'res.headers["set-cookie"]',
+    ],
+    censor: '[REDACTED]',
+  },
 }))
 
 app.use('/api/v1/auth', authRouterV1)
