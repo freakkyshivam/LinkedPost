@@ -10,6 +10,7 @@ import {
   sendTokenExpiredEmail,
   sendPostSuccessEmail
 } from '../../service/v1/mail.service.js'
+import logger from '../../../../shared/pino/logger.js'
 
 
 // Shared base — every job has these
@@ -69,8 +70,8 @@ async function isEmailNotificationEnabled(email: string): Promise<boolean> {
       .where(eq(users.email, email));
     
     return result ? result.enabled ?? true : true;
-  } catch (error) {
-    console.error("Error checking email notification preference:", error);
+  } catch (error : any) {
+    logger.error({module : "notification", worker : "email-send-v1", err : error.message}, "error checking email notification preference");
     return true;
   }
 }
@@ -84,12 +85,12 @@ const emailWorker = new Worker<EmailJobData>(
     if (['post_success', 'post_failed', 'token_expiring', 'token_expired'].includes(type)) {
       const enabled = await isEmailNotificationEnabled(to);
       if (!enabled) {
-        console.log(`Soft-cancelled: Skipping ${type} email to ${to} because user notifications are disabled`);
+        logger.warn({jobId : job.id, emailType : type, module : "notification", worker: "email-send-v1"}, "skipping email because user notifications are disabled")
         return;
       }
     }
-
-    console.log(`📧 Sending ${type} email to ${to}`)
+ 
+    logger.info({jobId : job.id, emailType : type, module : "notification", worker : "email-send-v1"}, "Sending email ")
 
     switch (job.data.type) {
       // v1
@@ -116,16 +117,18 @@ const emailWorker = new Worker<EmailJobData>(
 
       default: {
         const _exhaustive: never = job.data
+        logger.error({jobId : job.id, emailType : type, module : "notification", worker : "email-send-v1"}, "unknown email type")
         throw new Error(`Unknown email type: ${(_exhaustive as EmailJobData).type}`)
       }
     }
 
-    console.log(`✅ ${type} email sent to ${to}`)
   },
   { connection: redis }
 )
 
-emailWorker.on('completed', (job) => console.log(`✅ Email job ${job.id} completed`))
-emailWorker.on('failed', (job, err) => console.error(`🔴 Email job ${job?.id} failed:`, err.message))
+emailWorker.on('completed', (job) => 
+    logger.info({jobId : job.id, emailType : job.data.type , module : "notification", worker:"email-send-v1"}, "email sending job completed"))
+emailWorker.on('failed', (job, err) => 
+    logger.error({jobId : job?.id, emailType : job?.data.type, module : "notification", worker:"email-send-v1", err : err.message}, "email sending job error"))
 
 export default emailWorker
