@@ -7,6 +7,7 @@ import {
 } from '../../template/v1/email.templates.js'
 import transporter from '../../../../config/nodemailer.js';
 import { env } from '../../../../config/env.js';
+import logger from '../../../../shared/pino/logger.js';
 
 
 export const sendWelcomeEmail = async(name : string, email : string)=>{
@@ -19,8 +20,9 @@ const { subject, html, text } = welcomeEmailTemplate(name);
       subject,
       html
     })
-  } catch (error) {
-    console.error("Welcome email sending error ", error)
+    logger.info({emailType : "welcome-email", module : "notification", service : "email-service-v1"}, "welcome email successfully sent")
+  } catch (error : any) {
+    logger.error({emailType : "welcome-email", module : "notification", service : "email-service-v1", err : error.message}, "welcome email sending error")
   }
 }
 
@@ -36,8 +38,9 @@ try {
       subject,
       html
     })
-  } catch (error) {
-    console.error("Post failed email sending error ", error)
+     logger.info({emailType : "post-failed-email", module : "notification", service : "email-service-v1"}, "post failed email successfully sent")
+  } catch (error : any) {
+     logger.error({emailType : "post-failed-email", module : "notification", service : "email-service-v1", err : error.message}, "post failed email sending error")
   }
 
 }
@@ -52,8 +55,9 @@ try {
       subject,
       html
     })
-  } catch (error) {
-    console.error("token expiring soon email sending error ", error)
+     logger.info({emailType : "token-expiring-soon-email", module : "notification", service : "email-service-v1"}, "token expiring soon email successfully sent")
+  } catch (error : any) {
+      logger.error({emailType : "token-expiring-soong-email", module : "notification", service : "email-service-v1", err : error.message}, "token expiring email sending error")
   }
 }
 
@@ -67,8 +71,9 @@ try {
       subject,
       html
     })
-  } catch (error) {
-    console.error("token expired  email sending error ", error)
+     logger.info({emailType : "token-expired-email", module : "notification", service : "email-service-v1"}, "token expired email successfully sent")
+  } catch (error : any) {
+      logger.error({emailType : "token-expired-email", module : "notification", service : "email-service-v1", err : error.message}, "token expired email sending error")
   }
 }
 
@@ -89,8 +94,10 @@ export const sendPostSuccessEmail =  async (
       subject,
       html
     })
-    } catch (error) {
-      console.error("Post success email sending error", error)
+
+     logger.info({emailType : "post-success-email", module : "notification", service : "email-service-v1"}, "post success email successfully sent")
+    } catch (error : any) {
+        logger.error({emailType : "post-success-email", module : "notification", service : "email-service-v1", err : error.message}, "post success email sending error")
     }
 }
 
