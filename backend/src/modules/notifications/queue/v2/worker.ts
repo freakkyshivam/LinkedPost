@@ -21,6 +21,7 @@ import {
   sendPasswordResetOtpEmail,
   sendSetPasswordOtpEmail
 } from '../../service/v2/mail.v2.service.js'
+import logger from "../../../../shared/pino/logger.js";
 export interface BaseEmailJob {
   to: string;
   name: string;
@@ -47,7 +48,7 @@ export type EmailJobData =
       postUrl: string;
     })
 
-  // ── v2 alert jobs (no OTP, just notification + device meta) 
+  // v2 alert jobs (no OTP, just notification + device meta) 
   | (BaseEmailJob & { type: "2fa_enabled_alert"; meta: SecurityMeta })
   | (BaseEmailJob & { type: "2fa_disabled_alert"; meta: SecurityMeta })
   | (BaseEmailJob & {
@@ -57,13 +58,13 @@ export type EmailJobData =
   | (BaseEmailJob & { type: "password_update_alert"; meta: SecurityMeta })
   | (BaseEmailJob & { type: "password_reset_alert"; meta: SecurityMeta })
 
-  // ── v2 OTP jobs ───────────────────────────────────────────────────────────
+  //v2 OTP jobs
   | (BaseEmailJob & { type: "password_set_otp"; otp: string })
   | (BaseEmailJob & { type: "backup_code_generation_otp"; otp: string })
   | (BaseEmailJob & { type: "password_reset_otp"; otp: string })
   | (BaseEmailJob & { type: "2fa_disabled_otp"; otp: string })
 
-  // ── v2 review draft ────────────────────────────────────────────────────
+  //  v2 review draft
   | (BaseEmailJob & {
       type: "review_draft";
       contentPreview: string;
@@ -80,8 +81,8 @@ async function isEmailNotificationEnabled(email: string): Promise<boolean> {
       .where(eq(users.email, email));
     
     return result ? result.enabled ?? true : true;
-  } catch (error) {
-    console.error("Error checking email notification preference:", error);
+  } catch (error : any) {
+    logger.error({module : "notification", worker : "email-send-v2", err : error.message}, "error checking email notification preference")
     return true;
   }
 }
@@ -94,12 +95,12 @@ const emailWorkerV2 = new Worker<EmailJobData>(
     if (["post_success_v2", "post_failed_v2"].includes(type)) {
       const enabled = await isEmailNotificationEnabled(to);
       if (!enabled) {
-        console.log(`Soft-cancelled: Skipping ${type} email to ${to} because user notifications are disabled`);
+        logger.warn({jobId : job.id, emailType : type, module : "notification", worker : "email-send-v2"}, 'skipping email because user notifications are disabled');
         return;
       }
     }
 
-    console.log(`📧 Sending ${type} email to ${to}`);
+    logger.info({jobId : job.id, emailType : type , module : "notification", worker : "email-send-v2"}, "sending email")
 
     switch (job.data.type) {
       case "post_failed_v2":
@@ -171,20 +172,21 @@ const emailWorkerV2 = new Worker<EmailJobData>(
                 break
 
       default: {
+        logger.error({jobId : job.id, emailType : type , module : "notification", worker : "email-send-v2"}, 'unknown type email')
         throw new Error(`Unknown email type`);
       }
     }
 
-    console.log(`✅ ${type} email sent to ${to}`);
   },
   { connection: redis },
 );
 
 emailWorkerV2.on("completed", (job) =>
-  console.log(`✅ Email job ${job.id} completed`),
+  logger.info({jobId : job.id, emailType : job.data.type, module : "notification", worker : "email-send-v2"}, 'email sending job completed')
 );
 emailWorkerV2.on("failed", (job, err) =>
-  console.error(`🔴 Email job ${job?.id} failed:`, err.message),
+  
+  logger.info({jobId : job?.id, emailType : job?.data.type, module : "notification", worker : "email-send-v2", err : err.message}, 'email sending job failed')
 );
 
 export default emailWorkerV2;
