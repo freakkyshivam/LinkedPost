@@ -15,6 +15,7 @@ import { env } from '../../../../config/env.js';
 import { postFailedEmailTemplateV2 } from '../../template/v2/post_failed.template.v2.js';
 import { postSuccessEmailTemplateV2 } from '../../template/v2/post_success.template.v2.js';
 import { reviewDraftEmailTemplateV2 } from '../../template/v2/review_draft.template.v2.js';
+import logger from '../../../../shared/pino/logger.js';
 
 type metaI = {
     ip: string;
@@ -23,9 +24,7 @@ type metaI = {
     location?: string 
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // 1. Two-Factor Authentication ENABLED Alert
-// ─────────────────────────────────────────────────────────────────────────────
 export const sendTwoFaEnabledAlertEmail = async(name : string, email : string, meta :metaI )=>{
 const { subject, html, text } = twoFaEnabledAlertTemplate(name,meta);
   try {
@@ -36,15 +35,14 @@ const { subject, html, text } = twoFaEnabledAlertTemplate(name,meta);
       subject,
       html
     })
-  } catch (error) {
-    console.error("Two factor enabled alert email sending error ", error)
+     logger.info({emailType : "two-fa-enabled-email", module : "notification", service : "email-service-v2"}, "two fa enabled email successfully sent")
+  } catch (error : any) {
+      logger.error({emailType : "two-fa-enabled-email", module : "notification", service : "email-service-v2", err : error.message}, "two fa enabled email sending error")
   }
 }
 
 
-// ─────────────────────────────────────────────────────────────────────────────
 // 2. Two-Factor Authentication DISABLED Alert
-// ─────────────────────────────────────────────────────────────────────────────
 
 export const sendTwoFaDisabledAlertEmail = async(name : string, email : string, meta :metaI )=>{
 const { subject, html, text } = twoFaDisabledAlertTemplate(name,meta);
@@ -56,14 +54,14 @@ const { subject, html, text } = twoFaDisabledAlertTemplate(name,meta);
       subject,
       html
     })
-  } catch (error) {
-    console.error("Two factor disabled alert email sending error ", error)
+       logger.info({emailType : "two-fa-disabled-email", module : "notification", service : "email-service-v2"}, "two fa disabled email successfully sent")
+  } catch (error : any) {
+    logger.error({emailType : "two-fa-disabled-email", module : "notification", service : "email-service-v2", err : error.message}, "two fa disabled email sending error")
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // 3. New Backup Codes Generated — Alert (no OTP, just notification)
-// ─────────────────────────────────────────────────────────────────────────────
+
 export const sendNewBackupCodesAlertEmail = async(name : string, email : string, meta :metaI )=>{
 const { subject, html, text } = newBackupCodesAlertTemplate(name,meta);
   try {
@@ -74,14 +72,15 @@ const { subject, html, text } = newBackupCodesAlertTemplate(name,meta);
       subject,
       html
     })
-  } catch (error) {
-    console.error("New backupcode alert email sending error ", error)
+       logger.info({emailType : "new-backup-code-alert-email", module : "notification", service : "email-service-v2"}, "new backup code generated email successfully sent")
+  } catch (error : any) {
+     logger.error({emailType : "new-backup-code-alert-email", module : "notification", service : "email-service-v2", err : error.message}, "new backup code generated email sending error")
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
+
 // 4. Password Reset Alert (after reset completes)
-// ─────────────────────────────────────────────────────────────────────────────
+
 export const sendPasswordResetAlertEmail = async(name : string, email : string, meta :metaI )=>{
 const { subject, html, text } = passwordResetAlertTemplate(name,meta);
   try {
@@ -92,15 +91,15 @@ const { subject, html, text } = passwordResetAlertTemplate(name,meta);
       subject,
       html
     })
-  } catch (error) {
-    console.error("New backupcode alert email sending error ", error)
+       logger.info({emailType : "password-reset-alert-email", module : "notification", service : "email-service-v2"}, "password reset alert email successfully sent")
+  } catch (error : any) {
+     logger.error({emailType : "password-reset-alert-email", module : "notification", service : "email-service-v2", err : error.message}, "password reset alert email sending error")
   }
 }
 
 
-// ─────────────────────────────────────────────────────────────────────────────
 // 5. Password Updated Alert
-// ─────────────────────────────────────────────────────────────────────────────
+
 export const sendPasswordUpdatedAlertEmail = async(name : string, email : string, meta :metaI )=>{
 const { subject, html, text } = passwordUpdatedAlertTemplate(name,meta);
   try {
@@ -111,16 +110,15 @@ const { subject, html, text } = passwordUpdatedAlertTemplate(name,meta);
       subject,
       html
     })
-  } catch (error) {
-    console.error("New backupcode alert email sending error ", error)
+       logger.info({emailType : "password-reset-alert-email", module : "notification", service : "email-service-v2"}, "password reset alert email successfully sent")
+  } catch (error : any) {
+     logger.error({emailType : "password-updated-alert-email", module : "notification", service : "email-service-v2", err : error.message}, "password updated alert email sending error")
   }
 }
 
 
 
-// ─────────────────────────────────────────────────────────────────────────────
 // 6. Set Password OTP
-// ─────────────────────────────────────────────────────────────────────────────
 
 export const sendSetPasswordOtpEmail = async(name : string, email : string, otp:string )=>{
 const { subject, html, text } = setPasswordOtpTemplate(name,otp);
@@ -132,14 +130,15 @@ const { subject, html, text } = setPasswordOtpTemplate(name,otp);
       subject,
       html
     })
-  } catch (error) {
-    console.error("Set password otp email sending error ", error)
+       logger.info({emailType : "set-password-otp-email", module : "notification", service : "email-service-v2"}, "set password  otp email successfully sent")
+  } catch (error : any) {
+     logger.error({emailType : "set-password-otp-email", module : "notification", service : "email-service-v2", err : error.message}, "set password otp email sending error")
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
+
 // 7. New Backup Codes Generation OTP
-// ─────────────────────────────────────────────────────────────────────────────
+
 
 export const sendNewBackupCodesOtpEmail = async(name : string, email : string, otp:string )=>{
 const { subject, html, text } = newBackupCodesOtpTemplate(name,otp);
@@ -151,14 +150,14 @@ const { subject, html, text } = newBackupCodesOtpTemplate(name,otp);
       subject,
       html
     })
-  } catch (error) {
-    console.error("New backup codes otp email sending error ", error)
+       logger.info({emailType : "new-backupcode-otp-email", module : "notification", service : "email-service-v2"}, "new backup code otp email successfully sent")
+  } catch (error : any) {
+     logger.error({emailType : "new-backupcode-otp-email", module : "notification", service : "email-service-v2", err : error.message}, "new backup code otp email sending error")
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // 8. Disable 2FA OTP
-// ─────────────────────────────────────────────────────────────────────────────
+
 export const sendDisableTwoFaOtpEmail = async(name : string, email : string, otp:string )=>{
 const { subject, html, text } = disableTwoFaOtpTemplate(name,otp);
   try {
@@ -169,14 +168,15 @@ const { subject, html, text } = disableTwoFaOtpTemplate(name,otp);
       subject,
       html
     })
-  } catch (error) {
-    console.error("Disabled two FA otp email sending error ", error)
+       logger.info({emailType : "2fa-disabled-otp-email", module : "notification", service : "email-service-v2"}, "2fa disabled otp email successfully sent")
+  } catch (error : any) {
+     logger.error({emailType : "2fa-disabled-otp-email", module : "notification", service : "email-service-v2", err : error.message}, "2fa disabled otp email sending error")
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
+
 // 9.Password Reset OTP
-// ─────────────────────────────────────────────────────────────────────────────
+
 export const sendPasswordResetOtpEmail = async(name : string, email : string, otp:string )=>{
 const { subject, html, text } = passwordResetOtpTemplate(name,otp);
   try {
@@ -187,8 +187,9 @@ const { subject, html, text } = passwordResetOtpTemplate(name,otp);
       subject,
       html
     })
-  } catch (error) {
-    console.error("Disabled two FA otp email sending error ", error)
+       logger.info({emailType : "password-reset-otp-email", module : "notification", service : "email-service-v2"}, "password reset otp email successfully sent")
+  } catch (error : any) {
+     logger.error({emailType : "password-reset-otp-email", module : "notification", service : "email-service-v2", err : error.message}, "password reset otp email sending error")
   }
 }
 
@@ -203,8 +204,9 @@ const { subject, html, text } = postFailedEmailTemplateV2(name,content,attempted
       subject,
       html
     })
-  } catch (error) {
-    console.error("PostFailed email sending error ", error)
+       logger.info({emailType : "post-failed-v2-email", module : "notification", service : "email-service-v2"}, "post failed v2 email successfully sent")
+  } catch (error : any) {
+     logger.error({emailType : "post-failed-v2-email", module : "notification", service : "email-service-v2", err : error.message}, "post failed v2 email sending error")
   }
 }
 
@@ -221,8 +223,9 @@ const { subject, html, text } = postSuccessEmailTemplateV2(name,content,publishe
       subject,
       html
     })
-  } catch (error) {
-    console.error("PostFailed email sending error ", error)
+       logger.info({emailType : "post-success-v2-email", module : "notification", service : "email-service-v2"}, "post success v2 email successfully sent")
+  } catch (error : any) {
+     logger.error({emailType : "post-success-v2-email", module : "notification", service : "email-service-v2", err : error.message}, "post success v2 email sending error")
   }
 }
 
@@ -237,7 +240,8 @@ const { subject, html, text } = reviewDraftEmailTemplateV2(name, content, genera
       subject,
       html
     })
-  } catch (error) {
-    console.error("Review draft email sending error ", error)
+       logger.info({emailType : "review-draft-email", module : "notification", service : "email-service-v2"}, "review draft email successfully sent")
+  } catch (error : any) {
+     logger.error({emailType : "review-draft-email", module : "notification", service : "email-service-v2", err : error.message}, "review draft email sending error")
   }
 }
