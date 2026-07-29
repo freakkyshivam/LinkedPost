@@ -127,8 +127,8 @@ const emailWorker = new Worker<EmailJobData>(
 )
 
 emailWorker.on('completed', (job) => 
-    logger.info({jobId : job.id, emailType : job.data.type , module : "notification", worker:"email-send-v1"}, "email sent successfully"))
+    logger.info({jobId : job.id, emailType : job.data.type , module : "notification", worker:"email-send-v1"}, "email sending job completed"))
 emailWorker.on('failed', (job, err) => 
-    logger.error({jobId : job?.id, emailType : job?.data.type, module : "notification", worker:"email-send-v1", err : err.message}, "email sending error"))
+    logger.error({jobId : job?.id, emailType : job?.data.type, module : "notification", worker:"email-send-v1", err : err.message}, "email sending job error"))
 
 export default emailWorker
