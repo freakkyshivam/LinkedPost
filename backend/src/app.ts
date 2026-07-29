@@ -25,6 +25,7 @@ import postRouter from './modules/post/routes/v2/post.routes.js'
 import { startDraftGenerationCron } from './modules/automation/schedular/v2/draft_generation_cron.js'
 import { startAutoPublishCron } from './modules/automation/schedular/v2/auto_publish_cron.js'
 import { startScheduledPublishCron } from './modules/automation/schedular/v2/scheduled_publish_cron.js'
+import { startTokenExpiryCheckCron } from './modules/notifications/controller/v1/token_expire_mail.controller.js'
 
 // logging import
 import logger from './shared/pino/logger.js'
@@ -113,8 +114,11 @@ app.get('/', (req, res)=>{
 //   })
 // })
  
+//v1
 startSchedular();
+startTokenExpiryCheckCron();
 
+//v2
 startDraftGenerationCron();
 startAutoPublishCron();
 startScheduledPublishCron();
