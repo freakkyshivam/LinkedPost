@@ -32,9 +32,12 @@ import logger from './shared/pino/logger.js'
 import {pinoHttp} from 'pino-http';
 import { randomUUID } from 'crypto';
 
+import { healthCheck } from './health.js'
+
 const app = express();
 
-
+ // ======================================================================
+// #  Middlewares
 
 app.use(cors({
   origin: [
@@ -85,11 +88,14 @@ app.use(pinoHttp({
     censor: '[REDACTED]',
   },
 }))
+ // ===============================================================================
 
+ // v1 api endpoint
 app.use('/api/v1/auth', authRouterV1)
 app.use('/api/v1/user',userRouter)
 app.use('/api/v1/automation',schedularRouter)
 
+// v2 api endpoint
 app.use('/api/v2/auth', authRouterV2);
 app.use('/api/v2/user', userRouterV2);
 app.use('/api/v2/posts', postRouter)
@@ -97,6 +103,8 @@ app.use('/api/v2/posts', postRouter)
 app.get('/', (req, res)=>{
     res.send("Server is running")
 })
+
+app.get("/health", healthCheck)
 
  
 // app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
