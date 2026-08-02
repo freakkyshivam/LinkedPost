@@ -1,0 +1,119 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=Syne:wght@600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+
+@import "tailwindcss";
+
+/* ── Tailwind v4: all custom tokens live here, NOT in tailwind.config.js ── */
+@theme {
+  /* Fonts */
+  --font-sans:    'DM Sans', sans-serif;
+  --font-display: 'Syne', sans-serif;
+  --font-mono:    'JetBrains Mono', monospace;
+
+  /* Background colors */
+  --color-bg-base:     #080c12;
+  --color-bg-surface:  #0d1117;
+  --color-bg-elevated: #111827;
+  --color-bg-overlay:  #161f2e;
+
+  /* Border colors */
+  --color-border-subtle:  #1e2d3d;
+  --color-border-default: #243447;
+  --color-border-strong:  #2d4159;
+
+  /* Accent colors */
+  --color-accent-blue:        #2563eb;
+  --color-accent-blue-bright: #3b82f6;
+  --color-accent-cyan:        #06b6d4;
+  --color-accent-emerald:     #10b981;
+  --color-accent-amber:       #f59e0b;
+  --color-accent-red:         #ef4444;
+
+  /* Text colors */
+  --color-text-primary:   #f0f4f8;
+  --color-text-secondary: #94a3b8;
+  --color-text-muted:     #4b6480;
+  --color-text-dim:       #2d4159;
+
+  /* Glow colors (used for backgrounds) */
+  --color-glow-blue: rgba(37, 99, 235, 0.15);
+  --color-glow-cyan: rgba(6, 182, 212, 0.1);
+
+  /* Box shadows */
+  --shadow-glow-sm: 0 0 10px rgba(37, 99, 235, 0.2);
+  --shadow-glow-md: 0 0 20px rgba(37, 99, 235, 0.25);
+  --shadow-card:    0 1px 0 rgba(255,255,255,0.03), inset 0 1px 0 rgba(255,255,255,0.03);
+
+  /* Background images */
+  --background-image-grid-pattern: url("data:image/svg+xml,%3Csvg width='40' height='40' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 0h40v40H0z' fill='none'/%3E%3Cpath d='M40 0H0v40' stroke='%231e2d3d' stroke-width='0.5'/%3E%3C/svg%3E");
+  --background-image-glow-blue:    radial-gradient(ellipse at center, rgba(37,99,235,0.15) 0%, transparent 70%);
+  --background-image-glow-cyan:    radial-gradient(ellipse at center, rgba(6,182,212,0.1) 0%, transparent 70%);
+
+  /* Animations */
+  --animate-fade-in:    fadeIn 0.4s ease forwards;
+  --animate-slide-up:   slideUp 0.4s ease forwards;
+  --animate-pulse-slow: pulse 3s ease-in-out infinite;
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+}
+
+/* ── Base layer ── */
+@layer base {
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html { color-scheme: dark; scroll-behavior: smooth; }
+
+  body {
+    background-color: var(--color-bg-base);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+
+  :root {
+    --scrollbar-track: #080c12;
+    --scrollbar-thumb: #1e2d3d;
+  }
+
+  ::-webkit-scrollbar              { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track        { background: var(--scrollbar-track); }
+  ::-webkit-scrollbar-thumb        { background: var(--scrollbar-thumb); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover  { background: #2d4159; }
+
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus {
+    -webkit-text-fill-color: #f0f4f8;
+    -webkit-box-shadow: 0 0 0px 1000px #111827 inset;
+    transition: background-color 5000s ease-in-out 0s;
+  }
+}
+
+/* ── Utility layer ── */
+@layer utilities {
+  .text-gradient {
+    background: linear-gradient(to right, #3b82f6, #06b6d4);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .border-gradient {
+    background: linear-gradient(#111827, #111827) padding-box,
+                linear-gradient(135deg, #2563eb33, #06b6d433) border-box;
+    border: 1px solid transparent;
+  }
+
+  .animate-delay-100 { animation-delay: 100ms; }
+  .animate-delay-200 { animation-delay: 200ms; }
+  .animate-delay-300 { animation-delay: 300ms; }
+  .animate-delay-400 { animation-delay: 400ms; }
+}
