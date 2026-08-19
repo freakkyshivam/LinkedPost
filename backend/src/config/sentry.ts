@@ -1,7 +1,7 @@
 import * as Sentry from '@sentry/node'
 import { env } from './env.js'
 
-console.log(env.SENTRY_DSN);
+
 
 
 Sentry.init({
