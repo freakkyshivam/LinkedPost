@@ -36,7 +36,9 @@ const envSchema = z.object({
   SENDER_EMAIL : z.email(),
   ENCRYPTION_SECRET: z.string().min(32, "ENCRYPTION_SECRET must be at least 32 characters"),
 
-  GEMINI_AI_API_KEY : z.string().min(1, "GEMINI API KEY is required")
+  GEMINI_AI_API_KEY : z.string().min(1, "GEMINI API KEY is required"),
+
+  SENTRY_DSN : z.string().url()
 });
 
 const parsed = envSchema.safeParse(process.env);
