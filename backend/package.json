@@ -19,6 +19,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^0.80.0",
     "@google/genai": "^1.48.0",
+    "@sentry/node": "^10.70.0",
     "argon2": "^0.44.0",
     "axios": "^1.13.6",
     "bullmq": "^5.71.1",
