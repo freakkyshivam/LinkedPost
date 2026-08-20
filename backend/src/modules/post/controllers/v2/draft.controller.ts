@@ -10,12 +10,15 @@ import {
   validateDraftToken,
 } from "../../service/token.service.js";
 import { publishToLinkedIn } from "../../../automation/service/linkedin/publish.service.js";
+import logger from "../../../../shared/pino/logger.js";
+import { log } from "node:console";
 
 // get draft for frontend view
 export const getDraft = async (req: Request, res: Response) => {
   const { token } = req.params;
 
   if (!token || token?.length == 0) {
+    logger.error({module : "post", controller : "post_draft"}, "token is missing in getDraft")
     return res.status(401).json({
       success: false,
       msg: "Unauthorized",
@@ -26,12 +29,19 @@ export const getDraft = async (req: Request, res: Response) => {
   try {
     postId = await validateDraftToken(token as string);
   } catch (err: any) {
-    if (err.message === "TOKEN_EXPIRED")
+    if (err.message === "TOKEN_EXPIRED"){
+            logger.error({module : "post", controller : "post_draft", subController : "getDraft"}, "TOKEN_EXPIRED")
       return res.status(401).json({ success: false, msg: "Token expired" });
-    if (err.message === "TOKEN_USED")
+    }
+
+    if (err.message === "TOKEN_USED"){
+      logger.error({module : "post", controller : "post_draft", subController : "getDraft"}, "TOKEN_USED")
       return res
         .status(401)
         .json({ success: false, msg: "Token already used" });
+    }
+        
+    logger.error({module : "post", controller : "post_draft", subController : "getDraft"}, "unauthorized")
     return res.status(401).json({ success: false, msg: "Unauthorized" });
   }
 
@@ -41,12 +51,14 @@ export const getDraft = async (req: Request, res: Response) => {
     .where(eq(posts_v2.id, postId));
 
   if (!postData) {
+    logger.error({module : "post", controller : "post_draft", subController : "getDraft", postId} ,"post data is not found")
     return res.status(400).json({
       success: false,
       msg: "Draft post not found",
     });
   }
 
+  logger.info({module : "post", controller : "post_draft", subController : "getDraft", postId}, "getDrarft successfully fetched")
   return res.status(200).json({
     success: true,
     result: postData,
