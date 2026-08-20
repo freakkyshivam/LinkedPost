@@ -70,6 +70,7 @@ export const updateDraftViaToken = async (req: Request, res: Response) => {
   const { token } = req.params;
 
   if (!token || !token.length) {
+    logger.error({module : "post", controller : "post_draft", subController : "updateDraftViaToken"}, "token is missing")
     return res.status(401).json({
       success: false,
       msg: "Unauthorized",
@@ -80,18 +81,27 @@ export const updateDraftViaToken = async (req: Request, res: Response) => {
   try {
     postId = await validateDraftToken(token as string);
   } catch (err: any) {
-    if (err.message === "TOKEN_EXPIRED")
-      return res.status(401).json({ success: false, msg: "Token expired" });
-    if (err.message === "TOKEN_USED")
-      return res
+    if (err.message === "TOKEN_EXPIRED"){
+            logger.error({module : "post", controller : "post_draft", subController : "updateDraftViaToken"}, "TOKEN_EXPIRED");
+            return res.status(401).json({ success: false, msg: "Token expired" });
+    }
+
+    if (err.message === "TOKEN_USED"){
+      logger.error({module : "post", controller : "post_draft", subController : "updateDraftViaToken"}, "TOKEN_USED")
+       return res
         .status(401)
         .json({ success: false, msg: "Token already used" });
+
+    }
+    logger.error({module : "post", controller : "post_draft", subController : "updateDraftViaToken"}, "unauthorized or wrong token")
     return res.status(401).json({ success: false, msg: "Unauthorized" });
   }
 
   const { edited_content } = req.body;
 
   if (!edited_content) {
+    logger.error({module : "post", controller:"post_draft", subController : "updateDrfatViaToken"}, "edited content is missing")
+    logger.error
     return res.status(400).json({
       success: false,
       msg: "Content is required",
@@ -106,6 +116,8 @@ export const updateDraftViaToken = async (req: Request, res: Response) => {
     })
     .where(eq(posts_v2.id, postId as string))
     .returning();
+
+    logger.info({module : "post", controller : "post_draft", subController : "updateDraftViaToken"}, "draft content successfully edited")
 
   return res.status(200).json({
     success: true,
