@@ -10,12 +10,15 @@ import {
   validateDraftToken,
 } from "../../service/token.service.js";
 import { publishToLinkedIn } from "../../../automation/service/linkedin/publish.service.js";
+import logger from "../../../../shared/pino/logger.js";
+import { log } from "node:console";
 
 // get draft for frontend view
 export const getDraft = async (req: Request, res: Response) => {
   const { token } = req.params;
 
   if (!token || token?.length == 0) {
+    logger.error({module : "post", controller : "post_draft"}, "token is missing in getDraft")
     return res.status(401).json({
       success: false,
       msg: "Unauthorized",
@@ -26,12 +29,19 @@ export const getDraft = async (req: Request, res: Response) => {
   try {
     postId = await validateDraftToken(token as string);
   } catch (err: any) {
-    if (err.message === "TOKEN_EXPIRED")
+    if (err.message === "TOKEN_EXPIRED"){
+            logger.error({module : "post", controller : "post_draft", subController : "getDraft"}, "TOKEN_EXPIRED")
       return res.status(401).json({ success: false, msg: "Token expired" });
-    if (err.message === "TOKEN_USED")
+    }
+
+    if (err.message === "TOKEN_USED"){
+      logger.error({module : "post", controller : "post_draft", subController : "getDraft"}, "TOKEN_USED")
       return res
         .status(401)
         .json({ success: false, msg: "Token already used" });
+    }
+        
+    logger.error({module : "post", controller : "post_draft", subController : "getDraft"}, "unauthorized")
     return res.status(401).json({ success: false, msg: "Unauthorized" });
   }
 
@@ -41,12 +51,14 @@ export const getDraft = async (req: Request, res: Response) => {
     .where(eq(posts_v2.id, postId));
 
   if (!postData) {
+    logger.error({module : "post", controller : "post_draft", subController : "getDraft", postId} ,"post data is not found")
     return res.status(400).json({
       success: false,
       msg: "Draft post not found",
     });
   }
 
+  logger.info({module : "post", controller : "post_draft", subController : "getDraft", postId}, "getDrarft successfully fetched")
   return res.status(200).json({
     success: true,
     result: postData,
@@ -58,6 +70,7 @@ export const updateDraftViaToken = async (req: Request, res: Response) => {
   const { token } = req.params;
 
   if (!token || !token.length) {
+    logger.error({module : "post", controller : "post_draft", subController : "updateDraftViaToken"}, "token is missing")
     return res.status(401).json({
       success: false,
       msg: "Unauthorized",
@@ -68,18 +81,27 @@ export const updateDraftViaToken = async (req: Request, res: Response) => {
   try {
     postId = await validateDraftToken(token as string);
   } catch (err: any) {
-    if (err.message === "TOKEN_EXPIRED")
-      return res.status(401).json({ success: false, msg: "Token expired" });
-    if (err.message === "TOKEN_USED")
-      return res
+    if (err.message === "TOKEN_EXPIRED"){
+            logger.error({module : "post", controller : "post_draft", subController : "updateDraftViaToken"}, "TOKEN_EXPIRED");
+            return res.status(401).json({ success: false, msg: "Token expired" });
+    }
+
+    if (err.message === "TOKEN_USED"){
+      logger.error({module : "post", controller : "post_draft", subController : "updateDraftViaToken"}, "TOKEN_USED")
+       return res
         .status(401)
         .json({ success: false, msg: "Token already used" });
+
+    }
+    logger.error({module : "post", controller : "post_draft", subController : "updateDraftViaToken"}, "unauthorized or wrong token")
     return res.status(401).json({ success: false, msg: "Unauthorized" });
   }
 
   const { edited_content } = req.body;
 
   if (!edited_content) {
+    logger.error({module : "post", controller:"post_draft", subController : "updateDrfatViaToken"}, "edited content is missing")
+    logger.error
     return res.status(400).json({
       success: false,
       msg: "Content is required",
@@ -95,6 +117,8 @@ export const updateDraftViaToken = async (req: Request, res: Response) => {
     .where(eq(posts_v2.id, postId as string))
     .returning();
 
+    logger.info({module : "post", controller : "post_draft", subController : "updateDraftViaToken"}, "draft content successfully edited")
+
   return res.status(200).json({
     success: true,
     msg: "Content is edited",
@@ -107,6 +131,7 @@ export const publishDraftViaToken = async (req: Request, res: Response) => {
   const { token } = req.params;
 
   if (!token || !token.length) {
+    logger.error({module : "post", controller : "post_draft", subController : "publishDraftViaToken"}, "token is missing")
     return res.status(401).json({
       success: false,
       msg: "Unauthorized",
@@ -117,12 +142,19 @@ export const publishDraftViaToken = async (req: Request, res: Response) => {
   try {
     postId = await validateDraftToken(token as string);
   } catch (err: any) {
-    if (err.message === "TOKEN_EXPIRED")
-      return res.status(401).json({ success: false, msg: "Token expired" });
-    if (err.message === "TOKEN_USED")
+    if (err.message === "TOKEN_EXPIRED"){
+      logger.error({module : "post", controller : "post_draft", subController : "publishDraftViaToken"}, "TOKEN_EXPIRED")
+            return res.status(401).json({ success: false, msg: "Token expired" });
+    }
+
+    if (err.message === "TOKEN_USED"){
+      logger.error({module : "post", controller : "post_draft", subController : "publishDraftViaToken"}, "TOKEN_USED")
       return res
         .status(401)
         .json({ success: false, msg: "Token already used" });
+    }
+
+    logger.error({module : "post", controller : "post_draft", subController : 'publishDraftViaToken'}, "unauthorized or wrong token")
     return res.status(401).json({ success: false, msg: "Unauthorized" });
   }
 
@@ -132,6 +164,7 @@ export const publishDraftViaToken = async (req: Request, res: Response) => {
     .where(eq(posts_v2.id, postId as string));
 
   if (!postData) {
+    logger.error({module : "post", controller : "post_draft", subController : 'publishDraftViaToken', postId}, "post data not found")
     return res.status(400).json({
       success: false,
       msg: "Post data not found",
@@ -140,9 +173,17 @@ export const publishDraftViaToken = async (req: Request, res: Response) => {
 
   const content = postData.edited_content ?? postData.generated_content;
 
-  const data = await publishToLinkedIn(postData.user_id, content);
+  let postUrn : string;
+  try {
+    const data = await publishToLinkedIn(postData.user_id, content);
+    postUrn = data.id
+  } catch (error : any) {
+    logger.error({module : "post", controller : "post_draft", subController : "publishDraftViaToken", err : error.message, stack : error.stack}, "error to post publish on linkedin")
+  }
+  
 
-  await db
+  try {
+      await db
     .update(posts_v2)
     .set({
       status: "published",
@@ -150,10 +191,16 @@ export const publishDraftViaToken = async (req: Request, res: Response) => {
       updated_at: new Date(),
     })
     .where(eq(posts_v2.id, postId));
+  } catch (error : any) {
+    logger.error({module : "post", controller : "post_draft", subSontroller : "publishDraftViaToken", err : error.message, stack : error.stack}, "post status chnaged to published error in database")
+  }
+
+
 
   const tokenHash = hashDraftToken(token as string);
 
-  await db
+  try {
+      await db
     .update(draft_tokens)
     .set({
       used: true,
@@ -161,10 +208,15 @@ export const publishDraftViaToken = async (req: Request, res: Response) => {
       updated_at: new Date(),
     })
     .where(eq(draft_tokens.token_hash, tokenHash));
+  } catch (error : any) {
+    logger.error({module : "post", controller : "post_draft", subSontroller : "publishDraftViaToken", err : error.message, stack : error.stack}, "token status used upadate error in db")
+  }
 
+
+  logger.info({module : "post", controller : "post_draft", subController : "publishDraftViaToken"}, "post publish via token is successfully")
   return res.status(201).json({
     success: true,
     msg: "Content is successfully published on linkedin",
-    post_url: data.id,
+    post_url: postUrn!,
   });
 };

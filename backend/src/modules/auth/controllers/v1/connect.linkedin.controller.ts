@@ -6,6 +6,7 @@ import axios from "axios";
 import db from "../../../../db/db.js";
 import { users, linkedin_oauth_token } from "../../../../db/index.js";
 import { eq } from "drizzle-orm";
+import redis from "../../../../config/redis.js";
 
 export const initiateLinkedInConnect = (req: Request, res: Response) => {
   if (!req.user?.id) {
@@ -113,6 +114,7 @@ export const linkedinConnectCallback = async (req: Request, res: Response) => {
   req.session.save((err) => err ? reject(err) : resolve())
 })
 
+    await redis.del(`user:me:${userId}`);
     return res.redirect(`${settingsUrl}?linkedin=connected`)
   } catch (error) {
     console.error("LinkedIn connect error:", error);

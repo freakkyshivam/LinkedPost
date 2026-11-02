@@ -59,6 +59,8 @@ export const deletePostService = async (postId: string, user_id: string) => {
     );
 
   if (!postData) {
+    console.log("Post data is not found");
+    
     throw new Error("Post not found or post already deleted");
   }
 
@@ -70,10 +72,14 @@ export const deletePostService = async (postId: string, user_id: string) => {
     .limit(1);
 
   if (!tokenRow) {
+    console.log("Linkedin token not found");
+    
     throw new Error("No LinkedIn token found — user must connect LinkedIn");
   }
 
   if (tokenRow.expires_at < new Date()) {
+    console.log("Linkedind token are expired");
+    
     throw new Error("LinkedIn token expired — user must reconnect LinkedIn");
   }
 
@@ -85,10 +91,14 @@ export const deletePostService = async (postId: string, user_id: string) => {
     .limit(1);
 
   if (!oauthRow?.linkedin_id) {
+    console.log("Linkedin id not found for this user");
+    
     throw new Error("No LinkedIn ID found for user");
   }
 
   if (!postData.linkedin_post_urn) {
+    console.log("Linkedin post urn not found");
+    
     await db
     .update(posts_v2)
     .set({
@@ -122,9 +132,11 @@ export const deletePostService = async (postId: string, user_id: string) => {
       },
     );
   } catch (error) {
+     console.log('Linkedin delettion failed', error);
     if (axios.isAxiosError(error)) {
       console.error(error.response?.data);
-
+     
+      
       throw new Error(
         error.response?.data?.message ?? "LinkedIn deletion failed",
       );
