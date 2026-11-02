@@ -32,44 +32,75 @@ export const getMe = async (req: Request, res: Response) => {
       return res.json(JSON.parse(cached));
     }
 
-    const [user] = await db
-      .select({
-        id: users.id,
-        name: users.name,
-        email: users.email,
-        avatar: users.avatar,
-        createdAt: users.created_at,
-      })
-      .from(users)
-      .where(eq(users.id, req.user.id))
-      .limit(1);
+    
+    const [
+ usersResult,
+  twoFaResult,
+  pwResult,
+  linkedinResult,
+  apiKeyResult,
+  personaResult,
+] = await Promise.all([
+  db.select({
+    id: users.id,
+    name: users.name,
+    email: users.email,
+    avatar: users.avatar,
+    createdAt: users.created_at,
+  })
+    .from(users)
+    .where(eq(users.id, req.user.id))
+    .limit(1),
 
-    if (!user) {
+  db.select({
+    twoFactorEnabled: two_fa_schema.twoFactorEnabled,
+  })
+    .from(two_fa_schema)
+    .where(eq(two_fa_schema.user_id, req.user.id))
+    .limit(1),
+
+  db.select({
+    hasPassword: user_password.hashPassword,
+  })
+    .from(user_password)
+    .where(eq(user_password.user_id, req.user.id))
+    .limit(1),
+
+  db.select({
+    id: linkedinTokens.id,
+    expires_at: linkedinTokens.expires_at,
+  })
+    .from(linkedinTokens)
+    .where(eq(linkedinTokens.user_id, req.user.id))
+    .limit(1),
+
+  db.select({
+    id: keys.id,
+  })
+    .from(keys)
+    .where(eq(keys.user_id, req.user.id))
+    .limit(1),
+
+  db.select({
+    role: user_persona.role,
+    focus: user_persona.focus,
+    goal: user_persona.goal,
+  })
+    .from(user_persona)
+    .where(eq(user_persona.user_id, req.user.id))
+    .limit(1),
+]);
+
+const user = usersResult[0];
+const twoFaRow = twoFaResult[0];
+const pwRow = pwResult[0];
+const linkedinToken = linkedinResult[0];
+const apiKey = apiKeyResult[0];
+const persona = personaResult[0];
+
+ if (!user) {
       return res.status(401).json({ success: false, msg: "Unauthorized" });
-    }
-
-    // Fetch 2FA and password status from dedicated tables
-    const [twoFaRow] = await db.select({ twoFactorEnabled: two_fa_schema.twoFactorEnabled })
-      .from(two_fa_schema).where(eq(two_fa_schema.user_id, req.user.id));
-    const [pwRow] = await db.select({ hashPassword: user_password.hashPassword })
-      .from(user_password).where(eq(user_password.user_id, req.user.id));
-
-    const [linkedinToken] = await db
-      .select({ id: linkedinTokens.id, expires_at: linkedinTokens.expires_at })
-      .from(linkedinTokens)
-      .where(eq(linkedinTokens.user_id, req.user.id))
-      .limit(1);
-
-    const [apiKey] = await db
-      .select({ id: keys.id })
-      .from(keys)
-      .where(eq(keys.user_id, req.user.id))
-      .limit(1);
-
-    const [is_user_persona] = await db
-      .select()
-      .from(user_persona)
-      .where(eq(user_persona.user_id, req.user.id));
+ }
 
     const response = {
       success: true,
@@ -80,15 +111,11 @@ export const getMe = async (req: Request, res: Response) => {
         avatar: user.avatar,
         createdAt: user.createdAt,
         twoFactorEnabled: twoFaRow?.twoFactorEnabled ?? false,
-        hasPassword: !!pwRow?.hashPassword,
+        hasPassword: !!pwRow?.hasPassword,
         isLinkedInConnected:
           !!linkedinToken && linkedinToken.expires_at > new Date(),
         hasApiKeys: !!apiKey,
-        is_user_persona : is_user_persona? {
-          role: is_user_persona.role,
-          focus: is_user_persona.focus,
-          goal: is_user_persona.goal,
-        } : false
+       is_user_persona: persona ?? false
       },
     };
 
