@@ -12,6 +12,7 @@ import { linkedinTokens, posts_v2, linkedin_oauth_token } from "../../../db/inde
 
 import { decrypt } from "../../../shared/utils/encrypt-decrypt-key.js";
 import axios from "axios";
+import logger from "../../../shared/pino/logger.js";
 
 export const getUserPostContext = async (user_id: string) => {
   const [[persona], [insights], [style], [key]] = await Promise.all([
@@ -26,14 +27,28 @@ export const getUserPostContext = async (user_id: string) => {
 export const generatePostContent = async (user_id: string) => {
   const { persona, insights, style, key } = await getUserPostContext(user_id);
 
-  if (!persona) throw new Error("User persona not found");
-  if (!style) throw new Error("Writing style not found");
-  if (!key) throw new Error("AI key not configured");
+  if (!persona) {
+    logger.warn({ module: "post", service: "post", action: "generatePostContent", userId: user_id }, "user persona not found");
+    throw new Error("User persona not found");
+  }
+  if (!style) {
+    logger.warn({ module: "post", service: "post", action: "generatePostContent", userId: user_id }, "writing style not found");
+    throw new Error("Writing style not found");
+  }
+  if (!key) {
+    logger.warn({ module: "post", service: "post", action: "generatePostContent", userId: user_id }, "ai key not configured");
+    throw new Error("AI key not configured");
+  }
 
   const prompt = buildPrompt(
     { role: persona.role, focus: persona.focus, goal: persona.goal },
     insights ?? null,
     style,
+  );
+
+  logger.info(
+    { module: "post", service: "post", action: "generatePostContent", userId: user_id, provider: key.ai_key_provider },
+    "generating post content"
   );
 
   const content = await contentGenerationService(
@@ -59,8 +74,7 @@ export const deletePostService = async (postId: string, user_id: string) => {
     );
 
   if (!postData) {
-    console.log("Post data is not found");
-    
+    logger.warn({ module: "post", service: "post", action: "deletePostService", userId: user_id, postId }, "post not found or already deleted");
     throw new Error("Post not found or post already deleted");
   }
 
@@ -72,14 +86,12 @@ export const deletePostService = async (postId: string, user_id: string) => {
     .limit(1);
 
   if (!tokenRow) {
-    console.log("Linkedin token not found");
-    
+    logger.warn({ module: "post", service: "post", action: "deletePostService", userId: user_id, postId }, "linkedin token not found");
     throw new Error("No LinkedIn token found — user must connect LinkedIn");
   }
 
   if (tokenRow.expires_at < new Date()) {
-    console.log("Linkedind token are expired");
-    
+    logger.warn({ module: "post", service: "post", action: "deletePostService", userId: user_id, postId }, "linkedin token expired");
     throw new Error("LinkedIn token expired — user must reconnect LinkedIn");
   }
 
@@ -91,29 +103,31 @@ export const deletePostService = async (postId: string, user_id: string) => {
     .limit(1);
 
   if (!oauthRow?.linkedin_id) {
-    console.log("Linkedin id not found for this user");
-    
+    logger.warn({ module: "post", service: "post", action: "deletePostService", userId: user_id, postId }, "linkedin id not found for user");
     throw new Error("No LinkedIn ID found for user");
   }
 
   if (!postData.linkedin_post_urn) {
-    console.log("Linkedin post urn not found");
-    
-    await db
-    .update(posts_v2)
-    .set({
-      status: "deleted",
-      deleted_at: new Date(),
-      updated_at: new Date(),
-    })
-     .where(
-      and(
-        eq(posts_v2.id, postId as string),
-        eq(posts_v2.user_id, user_id)
-    )
+    logger.info(
+      { module: "post", service: "post", action: "deletePostService", userId: user_id, postId },
+      "linkedin post urn not found, soft-deleting post in database only"
     );
+
+    await db
+      .update(posts_v2)
+      .set({
+        status: "deleted",
+        deleted_at: new Date(),
+        updated_at: new Date(),
+      })
+      .where(
+        and(
+          eq(posts_v2.id, postId as string),
+          eq(posts_v2.user_id, user_id)
+        )
+      );
     return;
-}
+  }
 
   //  decrypt token
   const accessToken = decrypt(tokenRow.access_token, user_id);
@@ -121,7 +135,7 @@ export const deletePostService = async (postId: string, user_id: string) => {
   const encodedUrn = encodeURIComponent(postData.linkedin_post_urn!);
 
   try {
-    const response = await axios.delete(
+    await axios.delete(
       `https://api.linkedin.com/rest/posts/${encodedUrn}`,
       {
         headers: {
@@ -131,17 +145,37 @@ export const deletePostService = async (postId: string, user_id: string) => {
         },
       },
     );
+
+    logger.info(
+      { module: "post", service: "post", action: "deletePostService", userId: user_id, postId, linkedinPostUrn: postData.linkedin_post_urn },
+      "post deleted from linkedin"
+    );
   } catch (error) {
-     console.log('Linkedin delettion failed', error);
     if (axios.isAxiosError(error)) {
-      console.error(error.response?.data);
-     
-      
+      logger.error(
+        {
+          module: "post",
+          service: "post",
+          action: "deletePostService",
+          userId: user_id,
+          postId,
+          status: error.response?.status,
+          responseData: error.response?.data,
+          err: error.message,
+        },
+        "linkedin post deletion failed"
+      );
+
       throw new Error(
         error.response?.data?.message ?? "LinkedIn deletion failed",
       );
     }
 
+    const err = error instanceof Error ? error : new Error(String(error));
+    logger.error(
+      { module: "post", service: "post", action: "deletePostService", userId: user_id, postId, err: err.message, stack: err.stack },
+      "unexpected error during linkedin post deletion"
+    );
     throw error;
   }
 
@@ -156,6 +190,11 @@ export const deletePostService = async (postId: string, user_id: string) => {
       and(
         eq(posts_v2.id, postId as string),
         eq(posts_v2.user_id, user_id)
-    )
+      )
     );
+
+  logger.info(
+    { module: "post", service: "post", action: "deletePostService", userId: user_id, postId },
+    "post soft-deleted in database"
+  );
 };

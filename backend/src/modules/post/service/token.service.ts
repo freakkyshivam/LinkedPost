@@ -3,7 +3,7 @@ import crypto from 'node:crypto'
 import { draft_tokens } from '../../../db/index.js';
 import db from '../../../db/db.js';
 import { eq } from 'drizzle-orm';
-import type { Response } from 'express';
+import logger from '../../../shared/pino/logger.js';
 
 // generate draft token
 export const generateDraftToken = ()=>{
@@ -26,9 +26,18 @@ export const validateDraftToken =  async (token :  string)=>{
         .from(draft_tokens)
         .where(eq(draft_tokens.token_hash, tokenHash));
     
-     if (!tokenData) throw new Error('INVALID_TOKEN');
-    if (new Date() > tokenData.expires_at) throw new Error('TOKEN_EXPIRED');
-    if (tokenData.used) throw new Error('TOKEN_USED');
+     if (!tokenData) {
+       logger.warn({ module: "post", service: "token", action: "validateDraftToken" }, "invalid draft token");
+       throw new Error('INVALID_TOKEN');
+     }
+    if (new Date() > tokenData.expires_at) {
+      logger.warn({ module: "post", service: "token", action: "validateDraftToken", postId: tokenData.post_id }, "draft token expired");
+      throw new Error('TOKEN_EXPIRED');
+    }
+    if (tokenData.used) {
+      logger.warn({ module: "post", service: "token", action: "validateDraftToken", postId: tokenData.post_id }, "draft token already used");
+      throw new Error('TOKEN_USED');
+    }
     return tokenData.post_id;
     
 }
