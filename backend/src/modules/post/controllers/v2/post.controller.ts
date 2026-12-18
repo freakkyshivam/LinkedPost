@@ -5,12 +5,14 @@ import { and, desc, eq, isNull, gt } from "drizzle-orm";
 import { generateDraftToken, hashDraftToken } from "../../service/token.service.js";
 import { env } from "../../../../config/env.js";
 import { emailQueueV2 } from "../../../notifications/queue/v2/queue.js";
+import logger from "../../../../shared/pino/logger.js";
 
 // create manual post
 export const createPost = async (req: Request, res: Response) => {
   const user_id = req.user?.id;
 
   if (!user_id) {
+    logger.warn({ module: "post", controller: "post", subController: "createPost" }, "user id is missing or unauthorized");
     return res.status(401).json({
       success: false,
       msg: "Unauthorized",
@@ -20,6 +22,7 @@ export const createPost = async (req: Request, res: Response) => {
   const { content, schedule_at } = req.body;
 
   if (!content) {
+    logger.warn({ module: "post", controller: "post", subController: "createPost", userId: user_id }, "post content is missing");
     return res.status(400).json({
       success: false,
       msg: "Content is required",
@@ -33,6 +36,7 @@ export const createPost = async (req: Request, res: Response) => {
   if (schedule_at) {
     const parsed = new Date(schedule_at);
     if (isNaN(parsed.getTime()) || parsed <= new Date()) {
+      logger.warn({ module: "post", controller: "post", subController: "createPost", userId: user_id, schedule_at }, "invalid or past schedule_at value");
       return res.status(400).json({
         success: false,
         msg: "schedule_at must be a valid future date",
@@ -52,6 +56,11 @@ export const createPost = async (req: Request, res: Response) => {
     })
     .returning();
 
+  logger.info(
+    { module: "post", controller: "post", subController: "createPost", userId: user_id, postId: savedPost?.id, status: postStatus },
+    "manual post created"
+  );
+
   return res.status(201).json({
     success: true,
     result: savedPost,
@@ -63,6 +72,7 @@ export const getAllPosts = async (req: Request, res: Response) => {
   const user_id = req.user?.id;
 
   if (!user_id) {
+    logger.warn({ module: "post", controller: "post", subController: "getAllPosts" }, "user id is missing or unauthorized");
     return res.status(401).json({
       success: false,
       msg: "Unauthorized",
@@ -81,6 +91,11 @@ export const getAllPosts = async (req: Request, res: Response) => {
     .limit(limit)
     .offset(offset);
 
+  logger.info(
+    { module: "post", controller: "post", subController: "getAllPosts", userId: user_id, page, count: posts.length },
+    "fetched user posts"
+  );
+
   return res.status(200).json({
     success: true,
     result: posts,
@@ -93,6 +108,7 @@ export const getPostsByIdAndUserId = async (req: Request, res: Response) => {
   const user_id = req.user?.id;
 
   if (!user_id) {
+    logger.warn({ module: "post", controller: "post", subController: "getPostsByIdAndUserId" }, "user id is missing or unauthorized");
     return res.status(401).json({
       success: false,
       msg: "Unauthorized",
@@ -102,6 +118,7 @@ export const getPostsByIdAndUserId = async (req: Request, res: Response) => {
   const { postId } = req.params;
 
   if (!postId) {
+    logger.warn({ module: "post", controller: "post", subController: "getPostsByIdAndUserId", userId: user_id }, "post id is missing");
     return res.status(400).json({
       success: false,
       msg: "Post id is required",
@@ -120,11 +137,14 @@ export const getPostsByIdAndUserId = async (req: Request, res: Response) => {
     );
 
   if (!post) {
+    logger.warn({ module: "post", controller: "post", subController: "getPostsByIdAndUserId", userId: user_id, postId }, "post not found");
     return res.status(404).json({
       success: false,
       msg: "Post not found, may be post are deleted",
     });
   }
+
+  logger.info({ module: "post", controller: "post", subController: "getPostsByIdAndUserId", userId: user_id, postId }, "fetched post by id");
 
   return res.status(200).json({
     success: true,
@@ -137,6 +157,7 @@ export const archivePost = async (req: Request, res: Response) => {
   const user_id = req.user?.id;
 
   if (!user_id) {
+    logger.warn({ module: "post", controller: "post", subController: "archivePost" }, "user id is missing or unauthorized");
     return res.status(401).json({
       success: false,
       msg: "Unauthorized",
@@ -146,6 +167,7 @@ export const archivePost = async (req: Request, res: Response) => {
   const { postId } = req.params;
 
   if (!postId) {
+    logger.warn({ module: "post", controller: "post", subController: "archivePost", userId: user_id }, "post id is missing");
     return res.status(400).json({
       success: false,
       msg: "Post id is required",
@@ -168,11 +190,14 @@ export const archivePost = async (req: Request, res: Response) => {
     .returning();
 
   if (!updatedPost) {
+    logger.warn({ module: "post", controller: "post", subController: "archivePost", userId: user_id, postId }, "post not found or already deleted");
     return res.status(404).json({
       success: false,
       msg: "Post not found or already deleted",
     });
   }
+
+  logger.info({ module: "post", controller: "post", subController: "archivePost", userId: user_id, postId }, "post archived");
 
   return res.status(200).json({
     success: true,
@@ -185,6 +210,7 @@ export const unarchivePost = async (req: Request, res: Response) => {
   const user_id = req.user?.id;
 
   if (!user_id) {
+    logger.warn({ module: "post", controller: "post", subController: "unarchivePost" }, "user id is missing or unauthorized");
     return res.status(401).json({
       success: false,
       msg: "Unauthorized",
@@ -194,6 +220,7 @@ export const unarchivePost = async (req: Request, res: Response) => {
   const { postId } = req.params;
 
   if (!postId) {
+    logger.warn({ module: "post", controller: "post", subController: "unarchivePost", userId: user_id }, "post id is missing");
     return res.status(400).json({
       success: false,
       msg: "Post id is required",
@@ -216,11 +243,14 @@ export const unarchivePost = async (req: Request, res: Response) => {
     .returning();
 
   if (!updatedPost) {
+    logger.warn({ module: "post", controller: "post", subController: "unarchivePost", userId: user_id, postId }, "post not found or already deleted");
     return res.status(404).json({
       success: false,
       msg: "Post not found or already deleted",
     });
   }
+
+  logger.info({ module: "post", controller: "post", subController: "unarchivePost", userId: user_id, postId }, "post unarchived");
 
   return res.status(200).json({
     success: true,
@@ -233,6 +263,7 @@ export const sendReviewEmail = async (req: Request, res: Response) => {
   const user_id = req.user?.id;
 
   if (!user_id) {
+    logger.warn({ module: "post", controller: "post", subController: "sendReviewEmail" }, "user id is missing or unauthorized");
     return res.status(401).json({
       success: false,
       msg: "Unauthorized",
@@ -242,6 +273,7 @@ export const sendReviewEmail = async (req: Request, res: Response) => {
   const postId = req.params.postId as string;
 
   if (!postId) {
+    logger.warn({ module: "post", controller: "post", subController: "sendReviewEmail", userId: user_id }, "post id is missing");
     return res.status(400).json({
       success: false,
       msg: "Post id is required",
@@ -263,6 +295,7 @@ export const sendReviewEmail = async (req: Request, res: Response) => {
     .limit(1);
 
   if (!post) {
+    logger.warn({ module: "post", controller: "post", subController: "sendReviewEmail", userId: user_id, postId }, "draft post not found");
     return res.status(404).json({
       success: false,
       msg: "Draft post not found",
@@ -322,6 +355,7 @@ export const sendReviewEmail = async (req: Request, res: Response) => {
     .limit(1);
 
   if (!user) {
+    logger.error({ module: "post", controller: "post", subController: "sendReviewEmail", userId: user_id, postId }, "user not found while sending review email");
     return res.status(404).json({
       success: false,
       msg: "User not found",
@@ -340,6 +374,11 @@ export const sendReviewEmail = async (req: Request, res: Response) => {
     generatedAt: new Date().toLocaleDateString(),
   });
 
+  logger.info(
+    { module: "post", controller: "post", subController: "sendReviewEmail", userId: user_id, postId, reviewWindowHours },
+    "review email queued"
+  );
+
   return res.status(200).json({
     success: true,
     msg: "Review email sent successfully!",
@@ -351,6 +390,7 @@ export const manualReviewPost = async (req: Request, res: Response) => {
   const user_id = req.user?.id;
 
   if (!user_id) {
+    logger.warn({ module: "post", controller: "post", subController: "manualReviewPost" }, "user id is missing or unauthorized");
     return res.status(401).json({
       success: false,
       msg: "Unauthorized",
@@ -361,6 +401,7 @@ export const manualReviewPost = async (req: Request, res: Response) => {
   const { edited_content } = req.body;
 
   if (!postId) {
+    logger.warn({ module: "post", controller: "post", subController: "manualReviewPost", userId: user_id }, "post id is missing");
     return res.status(400).json({
       success: false,
       msg: "Post id is required",
@@ -368,6 +409,7 @@ export const manualReviewPost = async (req: Request, res: Response) => {
   }
 
   if (!edited_content) {
+    logger.warn({ module: "post", controller: "post", subController: "manualReviewPost", userId: user_id, postId }, "edited content is missing");
     return res.status(400).json({
       success: false,
       msg: "Content is required",
@@ -390,11 +432,14 @@ export const manualReviewPost = async (req: Request, res: Response) => {
     .returning();
 
   if (!postData) {
+    logger.warn({ module: "post", controller: "post", subController: "manualReviewPost", userId: user_id, postId }, "post not found or already deleted");
     return res.status(404).json({
       success: false,
       msg: "Post not found or already deleted",
     });
   }
+
+  logger.info({ module: "post", controller: "post", subController: "manualReviewPost", userId: user_id, postId }, "post manually reviewed and edited");
 
   return res.status(200).json({
     success: true,
