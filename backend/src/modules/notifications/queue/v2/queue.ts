@@ -1,6 +1,7 @@
 import { Queue } from 'bullmq'
 import redis from '../../../../config/redis.js'
- import type { EmailJobData } from './worker.js'
+import type { EmailJobData } from './worker.js'
+import logger from '../../../../shared/pino/logger.js'
 
 export const emailQueueV2 = new Queue<EmailJobData>('email-queue-v2', {
   connection: redis,
@@ -20,5 +21,5 @@ export const emailQueueV2 = new Queue<EmailJobData>('email-queue-v2', {
     }
 })
 
-emailQueueV2.on('error', (err) => console.error('🔴 Email queue error:', err))
-console.log('✅ Email queue v2 ready')
+emailQueueV2.on('error', (err) => logger.error({ module: 'notification', queue: 'email-queue-v2', err: err.message, stack: err.stack }, 'email queue v2 error'))
+logger.info({ module: 'notification', queue: 'email-queue-v2' }, 'email queue v2 ready')
