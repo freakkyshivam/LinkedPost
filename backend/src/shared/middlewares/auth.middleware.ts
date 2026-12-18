@@ -4,11 +4,13 @@ import { env } from '../../config/env.js';
 import db from '../../db/db.js';
 import { sessions } from '../../db/index.js';
 import { eq } from 'drizzle-orm';
+import logger from '../pino/logger.js';
 
  export const requireToken = async (req : Request, res : Response, next : NextFunction)=>{
     try {
          const token = req?.cookies?.access_token;
     if(!token){
+        logger.warn({ module: 'shared', middleware: 'requireToken', path: req.originalUrl }, 'access token cookie missing');
         return res.status(401).json({
             success : false,
             msg : "Token is missing"
@@ -18,6 +20,7 @@ import { eq } from 'drizzle-orm';
     const {sid} = req.cookies;
 
     if(!sid){
+        logger.warn({ module: 'shared', middleware: 'requireToken', path: req.originalUrl }, 'session id cookie missing');
         return res.status(401).json({
             success : false,
             msg : "Session id is missing"
@@ -27,6 +30,7 @@ import { eq } from 'drizzle-orm';
     const [session] = await db.select().from(sessions).where(eq(sessions.sid, sid));
 
     if(!session){
+        logger.warn({ module: 'shared', middleware: 'requireToken', path: req.originalUrl }, 'session not found');
         return res.status(401).json({
             success : false,
             msg : "No session found"
@@ -34,6 +38,7 @@ import { eq } from 'drizzle-orm';
     }
 
     if(session.expires_at < new Date()){
+        logger.warn({ module: 'shared', middleware: 'requireToken', userId: session.user_id }, 'session expired');
         return res.status(401).json({
             success:false,
             msg : "Session id is expired"
@@ -48,11 +53,15 @@ import { eq } from 'drizzle-orm';
 
     }  catch (error) {
   if (error instanceof jwt.TokenExpiredError) {
+    logger.warn({ module: 'shared', middleware: 'requireToken', path: req.originalUrl }, 'access token expired');
     return res.status(401).json({ success: false, msg: "Token expired" });
   }
   if (error instanceof jwt.JsonWebTokenError) {
+    logger.warn({ module: 'shared', middleware: 'requireToken', path: req.originalUrl }, 'invalid access token');
     return res.status(401).json({ success: false, msg: "Invalid token" });
   }
+  const err = error instanceof Error ? error : new Error(String(error));
+  logger.error({ module: 'shared', middleware: 'requireToken', path: req.originalUrl, err: err.message, stack: err.stack }, 'requireToken middleware error');
   return res.status(500).json({ success: false, msg: "Internal server error" });
 }
    
