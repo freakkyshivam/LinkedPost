@@ -142,21 +142,6 @@ app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
   });
 });
 
-app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
-  console.error('─────────────────────────────────')
-  console.error('🔴 Error:', err.message)
-  console.error('📍 Route:', req.method, req.originalUrl)
-  console.error('📦 Body:', req.body)
-  console.error('🔑 User:', (req as any).user?.id ?? 'unauthenticated')
-  console.error('📚 Stack:', err.stack)
-  console.error('─────────────────────────────────')
-
-  return res.status(500).json({
-    success: false,
-    msg: err.message ?? 'Internal server error',
-  })
-})
-
 // =======================================================\
 //  Crone wrokers
 //========================================================

@@ -1,10 +1,11 @@
 import app from "./app.js";
  import 'dotenv/config'
 import { env } from "./config/env.js";
+import logger from "./shared/pino/logger.js";
 const PORT = env.PORT ?? 3000;
 
 
 app.listen(PORT, ()=>{
-    console.log(`Server listen at http://localhost:${PORT}`);
+    logger.info({ module: "core", component: "server", port: PORT }, `Server listening at http://localhost:${PORT}`);
     
 })
