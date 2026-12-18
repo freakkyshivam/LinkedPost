@@ -1,5 +1,6 @@
 import {Queue} from 'bullmq';
 import redis from '../../../../config/redis.js';
+import logger from '../../../../shared/pino/logger.js';
 
 export const postQueue = new Queue('post-generation',{
     connection : redis,
@@ -19,6 +20,6 @@ export const postQueue = new Queue('post-generation',{
     
 })
 
-postQueue.on('error', (err) => console.error('🔴 Queue error:', err))
+postQueue.on('error', (err) => logger.error({ module: "automation", queue: "post-generation", err: err.message, stack: err.stack }, "post queue error"))
 
-console.log('✅ Post queue ready')
+logger.info({ module: "automation", queue: "post-generation" }, "post queue ready")
