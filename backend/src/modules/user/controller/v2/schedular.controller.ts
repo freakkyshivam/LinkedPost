@@ -4,10 +4,12 @@ import { user_schedule } from "../../../../db/index.js";
 import { eq } from "drizzle-orm";
 import { scheduleValidator } from "../../../../shared/validators/v2/user_schedule.validator.js";
 import { calculateNextRunAt } from "../../../automation/utils/calculateNextRunTime.js";
+import logger from "../../../../shared/pino/logger.js";
 
 export const getUserSchedule = async (req: Request, res: Response) => {
   const user_id = req.user?.id;
   if (!user_id) {
+    logger.warn({ module: "user", controller: "schedular_v2", subController: "getUserSchedule" }, "unauthorized getUserSchedule attempt");
     return res.status(401).json({
       success: false,
       msg: "Unauthorized",
@@ -27,6 +29,9 @@ export const getUserSchedule = async (req: Request, res: Response) => {
         updated_at: new Date(),
       })
       .returning();
+    logger.info({ module: "user", controller: "schedular_v2", subController: "getUserSchedule", userId: user_id }, "created default user schedule");
+  } else {
+    logger.info({ module: "user", controller: "schedular_v2", subController: "getUserSchedule", userId: user_id }, "fetched user schedule");
   }
 
   res.status(200).json({
@@ -38,6 +43,7 @@ export const getUserSchedule = async (req: Request, res: Response) => {
 export const updateUserSchedule = async (req: Request, res: Response) => {
   const user_id = req.user?.id;
   if (!user_id) {
+    logger.warn({ module: "user", controller: "schedular_v2", subController: "updateUserSchedule" }, "unauthorized updateUserSchedule attempt");
     return res.status(401).json({
       success: false,
       msg: "Unauthorized",
@@ -47,6 +53,7 @@ export const updateUserSchedule = async (req: Request, res: Response) => {
   const validationResult = await scheduleValidator.safeParseAsync(req.body);
 
   if (validationResult.error) {
+    logger.warn({ module: "user", controller: "schedular_v2", subController: "updateUserSchedule", userId: user_id }, "user schedule validation failed");
     return res.status(400).json({
       success: false,
       msg: validationResult.error.flatten().fieldErrors,
@@ -62,6 +69,7 @@ export const updateUserSchedule = async (req: Request, res: Response) => {
   .where(eq(user_schedule.user_id, user_id));
 
 if (!existing) {
+  logger.warn({ module: "user", controller: "schedular_v2", subController: "updateUserSchedule", userId: user_id }, "user schedule not found");
   return res.status(404).json({
     success: false,
     msg: "Schedule not found",
@@ -103,6 +111,11 @@ const scheduleChanged =
       ...updateData,
     })
     .where(eq(user_schedule.user_id, user_id));
+
+  logger.info(
+    { module: "user", controller: "schedular_v2", subController: "updateUserSchedule", userId: user_id, frequency: newSchedule.frequency, isActive: newSchedule.is_active },
+    "user schedule updated"
+  );
 
   return res.status(200).json({
     success: true,

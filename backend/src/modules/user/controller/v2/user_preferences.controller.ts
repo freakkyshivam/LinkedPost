@@ -4,12 +4,14 @@ import { user_preferences } from "../../../../db/index.js";
 import redis from "../../../../config/redis.js";
 import { eq } from "drizzle-orm";
 import { userPreferencesValidator } from "../../../../shared/validators/v2/user_preferences.validator.js";
+import logger from "../../../../shared/pino/logger.js";
 
 // get user preferences
 export const getUserPreferences = async (req: Request, res: Response) => {
   const user_id = req.user?.id;
 
   if (!user_id) {
+    logger.warn({ module: "user", controller: "preferences_v2", subController: "getUserPreferences" }, "unauthorized getUserPreferences attempt");
     return res.status(401).json({
       success: false,
       msg: "Unauthorized",
@@ -21,6 +23,7 @@ export const getUserPreferences = async (req: Request, res: Response) => {
   const cacheRes = await redis.get(cacheKey);
 
   if (cacheRes) {
+    logger.debug({ module: "user", controller: "preferences_v2", subController: "getUserPreferences", userId: user_id }, "user preferences cache hit");
     return res.status(200).json({
       success: true,
       result: JSON.parse(cacheRes),
@@ -33,6 +36,7 @@ export const getUserPreferences = async (req: Request, res: Response) => {
     .where(eq(user_preferences.user_id, user_id));
 
   await redis.set(cacheKey, JSON.stringify(result), "EX", 300);
+  logger.info({ module: "user", controller: "preferences_v2", subController: "getUserPreferences", userId: user_id }, "fetched user preferences");
 
   return res.status(200).json({
     success: true,
@@ -45,6 +49,7 @@ export const updateUserPreferences = async (req: Request, res: Response) => {
   const user_id = req.user?.id;
 
   if (!user_id) {
+    logger.warn({ module: "user", controller: "preferences_v2", subController: "updateUserPreferences" }, "unauthorized updateUserPreferences attempt");
     return res.status(401).json({
       success: false,
       msg: "Unauthorized",
@@ -56,6 +61,7 @@ export const updateUserPreferences = async (req: Request, res: Response) => {
   );
 
   if (validationResult.error) {
+    logger.warn({ module: "user", controller: "preferences_v2", subController: "updateUserPreferences", userId: user_id }, "user preferences validation failed");
     return res.status(400).json({
       success: false,
       msg: validationResult.error.flatten().fieldErrors,
@@ -87,6 +93,8 @@ export const updateUserPreferences = async (req: Request, res: Response) => {
 
     const cacheKey = `user:preferences:${user_id}`;
     await redis.del(cacheKey)
+
+  logger.info({ module: "user", controller: "preferences_v2", subController: "updateUserPreferences", userId: user_id }, "user preferences updated");
 
   return res.status(200).json({
     success: true,
