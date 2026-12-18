@@ -7,9 +7,11 @@ import db from "../../../../db/db.js";
 import { users, linkedin_oauth_token } from "../../../../db/index.js";
 import { eq } from "drizzle-orm";
 import redis from "../../../../config/redis.js";
+import logger from "../../../../shared/pino/logger.js";
 
 export const initiateLinkedInConnect = (req: Request, res: Response) => {
   if (!req.user?.id) {
+    logger.warn({ module: "auth", controller: "connect_linkedin", subController: "initiateLinkedInConnect" }, "user id is missing or unauthorized");
     return res.status(401).json({
       success: false,
       msg: "Unauthorized",
@@ -30,14 +32,24 @@ export const initiateLinkedInConnect = (req: Request, res: Response) => {
   });
 
   req.session.save((err) => {
-    if (err) return res.status(500).json({ error: "Session error" });
+    if (err) {
+      logger.error(
+        { module: "auth", controller: "connect_linkedin", subController: "initiateLinkedInConnect", userId: req.user?.id, err: err.message },
+        "session save error during linkedin connect"
+      );
+      return res.status(500).json({ error: "Session error" });
+    }
+    logger.info(
+      { module: "auth", controller: "connect_linkedin", subController: "initiateLinkedInConnect", userId: req.user?.id },
+      "initiated linkedin connect flow"
+    );
     res.redirect(`https://www.linkedin.com/oauth/v2/authorization?${params}`);
   });
 };
 
 export const linkedinConnectCallback = async (req: Request, res: Response) => {
   const clientUrl = env.CLIENT_URL;
-     const settingsUrl = `${clientUrl}/dashboard/settings`
+  const settingsUrl = `${clientUrl}/dashboard/settings`;
 
   try {
     const { code, state, error } = req.query as Record<
@@ -46,20 +58,24 @@ export const linkedinConnectCallback = async (req: Request, res: Response) => {
     >;
 
     if (error) {
-      return res.redirect(`${settingsUrl}?error=${error}`)
+      logger.warn({ module: "auth", controller: "connect_linkedin", subController: "linkedinConnectCallback", oauthError: error }, "linkedin connect returned error");
+      return res.redirect(`${settingsUrl}?error=${error}`);
     }
 
     if (!code || !state) {
-      return res.redirect(`${settingsUrl}?error=missing_params`)
+      logger.warn({ module: "auth", controller: "connect_linkedin", subController: "linkedinConnectCallback" }, "missing code or state in linkedin connect callback");
+      return res.redirect(`${settingsUrl}?error=missing_params`);
     }
 
     if (!req.session.oauthState || state !== req.session.oauthState) {
-      return res.redirect(`${settingsUrl}?error=state_mismatch`)
+      logger.warn({ module: "auth", controller: "connect_linkedin", subController: "linkedinConnectCallback" }, "oauth state mismatch in linkedin connect callback");
+      return res.redirect(`${settingsUrl}?error=state_mismatch`);
     }
 
     const userId = req.session.pendingUserId;
     if (!userId) {
-      return res.redirect(`${settingsUrl}?error=no_pending_user`)
+      logger.warn({ module: "auth", controller: "connect_linkedin", subController: "linkedinConnectCallback" }, "missing pendingUserId in session");
+      return res.redirect(`${settingsUrl}?error=no_pending_user`);
     }
     const tokenResponse = await axios.post(
       "https://www.linkedin.com/oauth/v2/accessToken",
@@ -92,6 +108,10 @@ export const linkedinConnectCallback = async (req: Request, res: Response) => {
       .limit(1);
 
     if (currentUser?.email !== linkedinEmail) {
+      logger.warn(
+        { module: "auth", controller: "connect_linkedin", subController: "linkedinConnectCallback", userId },
+        "linkedin email mismatch with user account"
+      );
       return res.redirect(
         `${settingsUrl}?error=email_mismatch&msg=LinkedIn email does not match your account email`,
       );
@@ -109,15 +129,23 @@ export const linkedinConnectCallback = async (req: Request, res: Response) => {
       });
 
     await new Promise<void>((resolve, reject) => {
-  delete req.session.pendingUserId
-  delete req.session.oauthState
-  req.session.save((err) => err ? reject(err) : resolve())
-})
+      delete req.session.pendingUserId;
+      delete req.session.oauthState;
+      req.session.save((err) => (err ? reject(err) : resolve()));
+    });
 
     await redis.del(`user:me:${userId}`);
-    return res.redirect(`${settingsUrl}?linkedin=connected`)
+    logger.info(
+      { module: "auth", controller: "connect_linkedin", subController: "linkedinConnectCallback", userId },
+      "linkedin account connected successfully"
+    );
+    return res.redirect(`${settingsUrl}?linkedin=connected`);
   } catch (error) {
-    console.error("LinkedIn connect error:", error);
+    const err = error instanceof Error ? error : new Error(String(error));
+    logger.error(
+      { module: "auth", controller: "connect_linkedin", subController: "linkedinConnectCallback", err: err.message, stack: err.stack },
+      "linkedin connect callback failed"
+    );
     return res.redirect(`${settingsUrl}?error=connect_failed`);
   }
 };

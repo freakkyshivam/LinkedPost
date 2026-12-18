@@ -13,6 +13,7 @@ import { and, eq } from "drizzle-orm";
 import axios from "axios";
 import { saveLinkedinToken } from "../../utils/save_linkedin_tokens.js";
 import { emailQueue } from "../../../notifications/queue/v1/queue.js";
+import logger from "../../../../shared/pino/logger.js";
 
  
 // inititate linkedin
@@ -29,7 +30,11 @@ export const initiateLinkedIn = (req: Request, res: Response) => {
   });
 
   req.session.save((err) => {
-    if (err) return res.status(500).json({ error: "Session error" });
+    if (err) {
+      logger.error({ module: "auth", controller: "linkedin_v1", subController: "initiateLinkedIn", err: err.message }, "session save error");
+      return res.status(500).json({ error: "Session error" });
+    }
+    logger.info({ module: "auth", controller: "linkedin_v1", subController: "initiateLinkedIn" }, "initiated linkedin oauth");
     res.redirect(`https://www.linkedin.com/oauth/v2/authorization?${params}`);
   });
 };
@@ -45,10 +50,12 @@ export const linkedinCallback = async (req: Request, res: Response) => {
     >;
 
     if (error) {
+      logger.warn({ module: "auth", controller: "linkedin_v1", subController: "linkedinCallback", oauthError: error }, "linkedin oauth returned error");
       return res.redirect(`${clientUrl}/login?error=${error}`);
     }
 
     if (!code || !state) {
+      logger.warn({ module: "auth", controller: "linkedin_v1", subController: "linkedinCallback" }, "missing code or state");
       return res.status(400).json({
         success: false,
         msg: "Missing code or state",
@@ -56,6 +63,7 @@ export const linkedinCallback = async (req: Request, res: Response) => {
     }
 
     if (!req.session.oauthState || state !== req.session.oauthState) {
+      logger.warn({ module: "auth", controller: "linkedin_v1", subController: "linkedinCallback" }, "state mismatch in linkedin oauth callback");
       return res.status(403).json({
         success: false,
         msg: "State mismatch : Possible CSRF attack",
@@ -90,6 +98,7 @@ export const linkedinCallback = async (req: Request, res: Response) => {
     const { sub: linkedinId, name, email, picture } = userInfoResponse.data;
 
     if (!email) {
+      logger.warn({ module: "auth", controller: "linkedin_v1", subController: "linkedinCallback" }, "linkedin userinfo missing email");
       return res
         .status(400)
         .json({ success: false, msg: "LinkedIn did not provide email" });
@@ -104,6 +113,7 @@ export const linkedinCallback = async (req: Request, res: Response) => {
     if (existingLinkedinUser) {
       const [linkedUser] = await db.select().from(users).where(eq(users.id, existingLinkedinUser.user_id!)).limit(1);
       if (linkedUser && linkedUser.email !== email) {
+        logger.warn({ module: "auth", controller: "linkedin_v1", subController: "linkedinCallback", userId: linkedUser.id }, "linkedin email mismatch");
         return res.redirect(`${clientUrl}/login?error=email_mismatch`);
       }
     }
@@ -124,6 +134,7 @@ export const linkedinCallback = async (req: Request, res: Response) => {
     if (result?.hasActiveSession) {
       req.session.pendingUserId = user.id;
       await new Promise((resolve) => req.session.save(resolve));
+      logger.info({ module: "auth", controller: "linkedin_v1", subController: "linkedinCallback", userId: user.id }, "active session detected, redirecting");
       return res.redirect(`${clientUrl}/auth/active-session`);
     }
 
@@ -134,9 +145,11 @@ export const linkedinCallback = async (req: Request, res: Response) => {
         name: user.name,
       });
     }
+    logger.info({ module: "auth", controller: "linkedin_v1", subController: "linkedinCallback", userId: user.id, isNewUser }, "linkedin oauth login successful");
     return res.redirect(`${clientUrl}/dashboard`);
   } catch (error) {
-    console.error("LinkedIn OAuth error:", error);
+    const err = error instanceof Error ? error : new Error(String(error));
+    logger.error({ module: "auth", controller: "linkedin_v1", subController: "linkedinCallback", err: err.message, stack: err.stack }, "linkedin oauth callback error");
     return res.redirect(`${clientUrl}/login?error=auth_failed`);
   }
 };

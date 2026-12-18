@@ -1,6 +1,7 @@
 import db from "../../../db/db.js";
 import { users, google_oauth_token, linkedin_oauth_token } from "../../../db/index.js";
 import { eq } from "drizzle-orm";
+import logger from "../../../shared/pino/logger.js";
 
 export const saveUser = async (
   name: string,
@@ -46,6 +47,10 @@ export const saveUser = async (
       .onConflictDoUpdate({ target: google_oauth_token.user_id, set: { google_id, updated_at: new Date() } });
   }
 
+  logger.info(
+    { module: "auth", util: "save_user_in_db", userId: user?.id, isNewUser, hasGoogleId: Boolean(google_id), hasLinkedinId: Boolean(linkedin_id) },
+    isNewUser ? "created new user in db" : "updated existing user in db"
+  );
 
   return {user, isNewUser};
 };

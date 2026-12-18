@@ -9,6 +9,7 @@ import { generateOtp } from "../../utils/generate_otp.js";
 import { emailQueue } from "../../../notifications/queue/v1/queue.js";
 import redis from "../../../../config/redis.js";
 import { emailQueueV2 } from "../../../notifications/queue/v2/queue.js";
+import logger from "../../../../shared/pino/logger.js";
 
 const clientUrl = env.CLIENT_URL;
 
@@ -16,6 +17,7 @@ export const loginWithPassword = async (req: Request, res: Response) => {
   const { email, password } = req.body;
 
   if (!email || !password || password === '' || password === null) {
+    logger.warn({ module: "auth", controller: "auth_v2", subController: "loginWithPassword" }, "missing email or password");
     return res.status(400).json({
       success: false,
       msg: "Invalid details",
@@ -25,6 +27,7 @@ export const loginWithPassword = async (req: Request, res: Response) => {
   const [user] = await db.select().from(users).where(eq(users.email, email));
 
   if (!user) {
+    logger.warn({ module: "auth", controller: "auth_v2", subController: "loginWithPassword" }, "login failed: user not found");
     return res.status(400).json({
       success: false,
       msg: "Invalid email or password",
@@ -36,6 +39,7 @@ export const loginWithPassword = async (req: Request, res: Response) => {
   
 
   if (!pwRow?.hashPassword) {
+    logger.warn({ module: "auth", controller: "auth_v2", subController: "loginWithPassword", userId: user.id }, "password login not configured for user");
     return res.status(400).json({
         success : false,
         msg : "Password login not available for this account, Please use Google auth"
@@ -45,6 +49,7 @@ export const loginWithPassword = async (req: Request, res: Response) => {
   const isValid = await argon2.verify(pwRow.hashPassword, password);
 
   if (!isValid) {
+    logger.warn({ module: "auth", controller: "auth_v2", subController: "loginWithPassword", userId: user.id }, "invalid password attempt");
     return res.status(400).json({
       success: false,
       msg: "Invalid email or password",
@@ -57,6 +62,7 @@ export const loginWithPassword = async (req: Request, res: Response) => {
   if (twoFaRow?.twoFactorEnabled) {
     req.session.pendingUserId = user.id;
     await new Promise((resolve) => req.session.save(resolve));
+    logger.info({ module: "auth", controller: "auth_v2", subController: "loginWithPassword", userId: user.id }, "2fa challenge required for login");
     return res.status(200).json({
         success : false,
         msg : "Two Factor authentication enabled",
@@ -71,6 +77,7 @@ export const loginWithPassword = async (req: Request, res: Response) => {
   if (result?.hasActiveSession) {
     req.session.pendingUserId = user.id;
     await new Promise((resolve) => req.session.save(resolve));
+    logger.info({ module: "auth", controller: "auth_v2", subController: "loginWithPassword", userId: user.id }, "active session exists during password login");
     return res.status(200).json({
         success : false,
         msg : "Active session exists",
@@ -78,6 +85,8 @@ export const loginWithPassword = async (req: Request, res: Response) => {
         isActiveSession : true
     })
   }
+
+  logger.info({ module: "auth", controller: "auth_v2", subController: "loginWithPassword", userId: user.id }, "password login successful");
 
   return res.status(200).json({
     success : true,
@@ -97,6 +106,7 @@ export const forgotPassword = async(req : Request, res : Response)=>{
   
 
   if(!email){
+    logger.warn({ module: "auth", controller: "auth_v2", subController: "forgotPassword" }, "email missing in forgotPassword");
     return res.status(400).json({
       success : false,
       msg : "Invalid data"
@@ -106,6 +116,7 @@ export const forgotPassword = async(req : Request, res : Response)=>{
   const [user] = await db.select().from(users).where(eq(users.email, email));
 
  if(!user){
+    logger.info({ module: "auth", controller: "auth_v2", subController: "forgotPassword" }, "forgotPassword requested for unknown email");
     return res.status(200).json({
         success: true,
         msg: "If this email exists, OTP has been sent"
@@ -115,6 +126,7 @@ export const forgotPassword = async(req : Request, res : Response)=>{
   const secret = generateOtp(8);
 
   if(!secret){
+    logger.error({ module: "auth", controller: "auth_v2", subController: "forgotPassword", userId: user.id }, "failed to generate password reset otp");
     throw Error("Internal server error")
   }
 
@@ -127,6 +139,8 @@ export const forgotPassword = async(req : Request, res : Response)=>{
     name : user.name,
     otp : secret
   })
+
+  logger.info({ module: "auth", controller: "auth_v2", subController: "forgotPassword", userId: user.id }, "password reset otp queued");
 
   return res.status(200).json({
     success : true,
@@ -141,6 +155,7 @@ export const resetPassword = async(req : Request, res : Response)=>{
   const ip = req.ip
   
   if(!otp || !password){
+    logger.warn({ module: "auth", controller: "auth_v2", subController: "resetPassword" }, "missing otp or password");
     return res.status(400).json({
       success : false,
       msg : 'Invalid data'
@@ -150,6 +165,7 @@ export const resetPassword = async(req : Request, res : Response)=>{
   const userId = req.session.pendingUserId;
 
   if(!userId){
+    logger.warn({ module: "auth", controller: "auth_v2", subController: "resetPassword" }, "pendingUserId missing in session");
     return res.status(403).json({
       success : false,
       msg : "Session expired..."
@@ -159,6 +175,7 @@ export const resetPassword = async(req : Request, res : Response)=>{
   const [user] = await db.select().from(users).where(eq(users.id, userId))
 
   if(!user){
+    logger.warn({ module: "auth", controller: "auth_v2", subController: "resetPassword", userId }, "user not found");
     return res.status(404).json({
       success : false,
       msg : "Invalid data"
@@ -168,6 +185,7 @@ export const resetPassword = async(req : Request, res : Response)=>{
   const secret = await redis.get(`password:reset:${userId}`);
 
   if(!secret){
+    logger.warn({ module: "auth", controller: "auth_v2", subController: "resetPassword", userId }, "password reset otp expired");
     return res.status(410).json({
       success : false,
       msg : "Expired otp"
@@ -175,6 +193,7 @@ export const resetPassword = async(req : Request, res : Response)=>{
   }
 
   if(secret !== otp){
+    logger.warn({ module: "auth", controller: "auth_v2", subController: "resetPassword", userId }, "invalid password reset otp");
     return res.status(400).json({
       success : false,
       msg : 'Wrong otp'
@@ -201,6 +220,8 @@ export const resetPassword = async(req : Request, res : Response)=>{
 
  await redis.del(`password:reset:${userId}`);
  delete req.session.pendingUserId;
+
+ logger.info({ module: "auth", controller: "auth_v2", subController: "resetPassword", userId }, "password reset successfully");
 
   return res.status(200).json({
     success : true,

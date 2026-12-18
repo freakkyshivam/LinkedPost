@@ -17,11 +17,13 @@ import { type EmailJobData } from "../../../notifications/queue/v2/worker.js";
 import { generateOtp } from "../../utils/generate_otp.js"; 
 import redis from "../../../../config/redis.js";
 import argon2 from 'argon2'
+import logger from "../../../../shared/pino/logger.js";
 const clientUrl = env.CLIENT_URL;
 
 // # Two factor setup
 export const twoFactorSetUp = async (req: Request, res: Response) => {
   if (!req.user?.id) {
+    logger.warn({ module: "auth", controller: "two_fa", subController: "twoFactorSetUp" }, "unauthorized twoFactorSetUp attempt");
     return res.status(401).json({
       success: false,
       msg: "Unauthorized",
@@ -32,6 +34,7 @@ export const twoFactorSetUp = async (req: Request, res: Response) => {
   const [twoFaRow] = await db.select().from(two_fa_schema).where(eq(two_fa_schema.user_id, req.user.id));
 
   if (twoFaRow?.twoFactorEnabled) {
+    logger.warn({ module: "auth", controller: "two_fa", subController: "twoFactorSetUp", userId: req.user.id }, "2fa already enabled");
     return res.status(400).json({
       success: false,
       msg: "Two Factor authentication already enabled",
@@ -41,6 +44,8 @@ export const twoFactorSetUp = async (req: Request, res: Response) => {
 
   req.session.twoFactorSecret = secret;
   await new Promise((resolve) => req.session.save(resolve));
+
+  logger.info({ module: "auth", controller: "two_fa", subController: "twoFactorSetUp", userId: req.user.id }, "2fa setup secret generated");
 
   return res.status(200).json({
     success: true,
@@ -52,6 +57,7 @@ export const twoFactorSetUp = async (req: Request, res: Response) => {
 // # Verify two factor setup
 export const verifyTwoFactorSetup = async (req: Request, res: Response) => {
   if (!req.user?.id) {
+    logger.warn({ module: "auth", controller: "two_fa", subController: "verifyTwoFactorSetup" }, "unauthorized verifyTwoFactorSetup attempt");
     return res.status(401).json({
       success: false,
       msg: "Unauthorized",
@@ -61,6 +67,7 @@ export const verifyTwoFactorSetup = async (req: Request, res: Response) => {
   const secret = req.session.twoFactorSecret;
 
   if (!token || !secret) {
+    logger.warn({ module: "auth", controller: "two_fa", subController: "verifyTwoFactorSetup", userId: req.user.id }, "missing token or session secret");
     return res.status(400).json({
       success: false,
       msg: "Missing data",
@@ -70,6 +77,7 @@ export const verifyTwoFactorSetup = async (req: Request, res: Response) => {
   const valid = await verifyTwoFactorToken(secret, token);
 
   if (!valid) {
+    logger.warn({ module: "auth", controller: "two_fa", subController: "verifyTwoFactorSetup", userId: req.user.id }, "invalid 2fa setup token");
     return res.status(400).json({
       success: false,
       msg: "Wrong Data",
@@ -127,6 +135,9 @@ export const verifyTwoFactorSetup = async (req: Request, res: Response) => {
       }
     }satisfies EmailJobData)
   }
+
+  logger.info({ module: "auth", controller: "two_fa", subController: "verifyTwoFactorSetup", userId: user_id }, "2fa enabled successfully");
+
   return res.status(200).json({
     success: true,
     msg: "Two Factor Enabled Successfully",
@@ -139,25 +150,22 @@ export const verifyTwoFactorLogin = async (req: Request, res: Response) => {
   const { token, type } = req.body;
 
   if (!token || !type) {
+    logger.warn({ module: "auth", controller: "two_fa", subController: "verifyTwoFactorLogin" }, "missing token or verification type");
     return res.status(400).json({
       success: false,
       msg: "Invalid data",
     });
   }
-  console.log("Token ", token);
-  console.log("Type", type);
 
   const userId = req.session.pendingUserId;
 
-  console.log("User Id",userId)
-
   if (!userId) {
-    console.log("User id not found")
+    logger.warn({ module: "auth", controller: "two_fa", subController: "verifyTwoFactorLogin", type }, "pendingUserId missing in session");
     throw new Error("Session expired");
   }
   const [user] = await db.select().from(users).where(eq(users.id, userId));
   if (!user) {
-    console.log("User not found")
+    logger.warn({ module: "auth", controller: "two_fa", subController: "verifyTwoFactorLogin", userId }, "user not found");
     return res.status(400).json({
       success: false,
       msg: "Invalid data",
@@ -165,20 +173,20 @@ export const verifyTwoFactorLogin = async (req: Request, res: Response) => {
   }
 
   if (type === "totp") {
-    console.log("TOTP verification start");
+    logger.debug({ module: "auth", controller: "two_fa", subController: "verifyTwoFactorLogin", userId, type }, "starting totp verification");
     const [twoFaRow] = await db.select().from(two_fa_schema).where(eq(two_fa_schema.user_id, userId));
     const valid = await verifyTwoFactorToken(twoFaRow?.twoFactorSecret!, token);
 
     if (!valid) {
-      console.log("Invalid TOTP");
+      logger.warn({ module: "auth", controller: "two_fa", subController: "verifyTwoFactorLogin", userId, type }, "invalid totp token");
       return res.status(400).json({
         success: false,
         msg: "Wrong TOTP",
       });
     }
-    console.log("TOTP verification complete");
+    logger.info({ module: "auth", controller: "two_fa", subController: "verifyTwoFactorLogin", userId, type }, "totp verification complete");
   } else if (type === "backup") {
-     console.log("Backupcode verification start");
+    logger.debug({ module: "auth", controller: "two_fa", subController: "verifyTwoFactorLogin", userId, type }, "starting backup code verification");
     const hash = crypto.createHash("sha256").update(token).digest("hex");
 
     const [data] = await db
@@ -193,8 +201,7 @@ export const verifyTwoFactorLogin = async (req: Request, res: Response) => {
       );
 
     if (!data) {
-      console.log("Wrong backupcode or used");
-      
+      logger.warn({ module: "auth", controller: "two_fa", subController: "verifyTwoFactorLogin", userId, type }, "invalid or already used backup code");
       return res.status(400).json({
         success: false,
         msg: "Backup code are used or wrong",
@@ -208,21 +215,19 @@ export const verifyTwoFactorLogin = async (req: Request, res: Response) => {
             eq(backupCodesTable.codes, hash)
         )
     );
-      console.log("Backupcode verification complete");
-      
+    logger.info({ module: "auth", controller: "two_fa", subController: "verifyTwoFactorLogin", userId, type }, "backup code verification complete");
   } else {
-    console.log("Invalid verification type")
+    logger.warn({ module: "auth", controller: "two_fa", subController: "verifyTwoFactorLogin", userId, type }, "invalid 2fa verification type");
     return res.status(400).json({
       success: false,
       msg: "Invalid verification type",
     });
   }
 
-  console.log("Session generation start");
   const result = await saveSessions(user, req, res);
 
   if (result?.hasActiveSession) {
-    console.log("Active session exists")
+    logger.info({ module: "auth", controller: "two_fa", subController: "verifyTwoFactorLogin", userId }, "active session exists during 2fa login");
      req.session.pendingUserId;
     return res.status(200).json({
       success: false,
@@ -232,8 +237,7 @@ export const verifyTwoFactorLogin = async (req: Request, res: Response) => {
   }
 
   delete req.session.pendingUserId;
-  console.log("Session generation end");
-  console.log("2FA verified");
+  logger.info({ module: "auth", controller: "two_fa", subController: "verifyTwoFactorLogin", userId, type }, "2fa login verified");
   return res.status(200).json({
     success: true,
     message: "2FA verified",
@@ -244,6 +248,7 @@ export const verifyTwoFactorLogin = async (req: Request, res: Response) => {
 export const disableTwoFactor = async (req : Request, res : Response)=>{
   const user_id = req.user?.id
   if(!user_id){
+    logger.warn({ module: "auth", controller: "two_fa", subController: "disableTwoFactor" }, "unauthorized disableTwoFactor attempt");
     return res.status(401).json({
       success : false,
       msg : "Unauthorized"
@@ -253,6 +258,7 @@ export const disableTwoFactor = async (req : Request, res : Response)=>{
   const {verifyType, token} = req.body;
 
   if(!token || !verifyType){
+    logger.warn({ module: "auth", controller: "two_fa", subController: "disableTwoFactor", userId: user_id }, "missing token or verifyType");
     return res.status(400).json({
       success : false,
       msg : "Invalid details"
@@ -262,6 +268,7 @@ export const disableTwoFactor = async (req : Request, res : Response)=>{
   const [user] = await db.select().from(users).where(eq(users.id, user_id));
 
   if(!user){
+    logger.warn({ module: "auth", controller: "two_fa", subController: "disableTwoFactor", userId: user_id }, "user not found");
     return res.status(401).json({
       success : false,
       msg : "Unauthorized"
@@ -272,6 +279,7 @@ export const disableTwoFactor = async (req : Request, res : Response)=>{
     const secret = await redis.get(`2fa:pending:${user_id}`);
 
     if (!secret) {
+      logger.warn({ module: "auth", controller: "two_fa", subController: "disableTwoFactor", userId: user_id }, "2fa disable otp expired");
       return res.status(400).json({
         sucess: false,
         msg: "OTP expired, Please try again later",
@@ -279,6 +287,7 @@ export const disableTwoFactor = async (req : Request, res : Response)=>{
     }
 
     if (token !== secret) {
+      logger.warn({ module: "auth", controller: "two_fa", subController: "disableTwoFactor", userId: user_id }, "wrong 2fa disable otp");
       return res.status(400).json({
         success: false,
         msg: "Wrong OTP",
@@ -289,6 +298,7 @@ export const disableTwoFactor = async (req : Request, res : Response)=>{
       const isValid = await argon2.verify(pwRow?.hashPassword!, token)
 
       if(!isValid){
+        logger.warn({ module: "auth", controller: "two_fa", subController: "disableTwoFactor", userId: user_id }, "wrong password while disabling 2fa");
         return res.status(400).json({
           success : false,
           msg : "Wrong password....!"
@@ -296,6 +306,7 @@ export const disableTwoFactor = async (req : Request, res : Response)=>{
       }
     
   }else{
+    logger.warn({ module: "auth", controller: "two_fa", subController: "disableTwoFactor", userId: user_id, verifyType }, "invalid verifyType");
     return res.status(400).json({
       success : false,
       msg : "Invalid type"
@@ -318,6 +329,8 @@ export const disableTwoFactor = async (req : Request, res : Response)=>{
   const cacheKey = `user:me:${user_id}`;
   await redis.del(cacheKey);
 
+  logger.info({ module: "auth", controller: "two_fa", subController: "disableTwoFactor", userId: user_id, verifyType }, "2fa disabled successfully");
+
   return res.status(200).json({
     success : true,
     msg : "Two Factor authentication disable successfully"
@@ -330,7 +343,7 @@ export const disableTwoFactor = async (req : Request, res : Response)=>{
 export const requestTwoFactorDisabledOtp = async(req : Request, res : Response)=>{
   const userId = req.user?.id;
   if(!userId){
-    console.log("Not user id");
+    logger.warn({ module: "auth", controller: "two_fa", subController: "requestTwoFactorDisabledOtp" }, "unauthorized requestTwoFactorDisabledOtp attempt");
     
     return res.status(401).json({
       success : false,
@@ -341,7 +354,7 @@ export const requestTwoFactorDisabledOtp = async(req : Request, res : Response)=
   const [user] = await db.select().from(users).where(eq(users.id ,userId));
 
   if(!user){
-    console.log("Not user");
+    logger.warn({ module: "auth", controller: "two_fa", subController: "requestTwoFactorDisabledOtp", userId }, "user not found");
     
     return res.status(401).json({
       success :false,
@@ -358,6 +371,8 @@ export const requestTwoFactorDisabledOtp = async(req : Request, res : Response)=
       name : user.email,
       otp : otp
     })
+
+    logger.info({ module: "auth", controller: "two_fa", subController: "requestTwoFactorDisabledOtp", userId }, "2fa disabled otp queued");
 
     return res.status(200).json({
       success : true,

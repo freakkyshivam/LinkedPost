@@ -7,6 +7,7 @@ import db from '../../../db/db.js';
  import type { Request, Response } from 'express';
  import { eq, type InferSelectModel } from 'drizzle-orm';
 import crypto from 'node:crypto'
+import logger from '../../../shared/pino/logger.js';
  export type IUser = InferSelectModel<typeof users>;
 
 export const generateAccessToken = (id: string, email: string) => {
@@ -36,6 +37,7 @@ export const saveSessions = async (user: IUser, req: Request, res: Response) => 
     .where(eq(sessions.user_id, user.id));
 
   if (existingSession) {
+    logger.info({ module: "auth", util: "auth", action: "saveSessions", userId: user.id }, "existing active session found");
     return { hasActiveSession: true, session: existingSession }
   }
 
@@ -53,9 +55,13 @@ export const saveSessions = async (user: IUser, req: Request, res: Response) => 
     ip: req.ip
   }).returning();
 
-  if (!session) throw new Error('Failed to create session');
+  if (!session) {
+    logger.error({ module: "auth", util: "auth", action: "saveSessions", userId: user.id }, "failed to create session");
+    throw new Error('Failed to create session');
+  }
 
   saveCookies(req, res, access_token, session.sid)
+  logger.info({ module: "auth", util: "auth", action: "saveSessions", userId: user.id }, "session created");
 
   return { hasActiveSession: false, session }  
 }
@@ -75,6 +81,7 @@ export const saveSessions = async (user: IUser, req: Request, res: Response) => 
         maxAge : 30 * 24* 60 * 60 *  1000
     })
     } catch (error) {
-        console.error(error)
+        const err = error instanceof Error ? error : new Error(String(error));
+        logger.error({ module: "auth", util: "auth", action: "saveCookies", err: err.message, stack: err.stack }, "failed to set auth cookies");
     }
  }
