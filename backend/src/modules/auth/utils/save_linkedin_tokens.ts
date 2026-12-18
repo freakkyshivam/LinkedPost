@@ -2,6 +2,7 @@
 import db from '../../../db/db.js'
 import { linkedinTokens } from '../../../db/index.js'
 import { encrypt } from '../../../shared/utils/encrypt-decrypt-key.js'
+import logger from '../../../shared/pino/logger.js'
 
 export const saveLinkedinToken = async (
   userId: string,
@@ -23,4 +24,6 @@ export const saveLinkedinToken = async (
         expires_at:   expiresAt,
       }
     })
+
+  logger.info({ module: "auth", util: "save_linkedin_tokens", userId, expiresAt }, "linkedin token saved");
 }

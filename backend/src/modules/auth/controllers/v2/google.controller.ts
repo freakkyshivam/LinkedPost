@@ -16,6 +16,7 @@ import { emailQueue } from "../../../notifications/queue/v1/queue.js";
 import db from "../../../../db/db.js";
 import { two_fa_schema } from "../../../../db/index.js";
 import { eq } from "drizzle-orm";
+import logger from "../../../../shared/pino/logger.js";
 
 // initiate google
 export const initiateGoogle = (req: Request, res: Response) => {
@@ -29,7 +30,11 @@ export const initiateGoogle = (req: Request, res: Response) => {
   });
   req.session.oauthState = state;
   req.session.save((err) => {
-    if (err) return res.status(500).json({ error: "Session error" });
+    if (err) {
+      logger.error({ module: "auth", controller: "google_v2", subController: "initiateGoogle", err: err.message }, "session save error");
+      return res.status(500).json({ error: "Session error" });
+    }
+    logger.info({ module: "auth", controller: "google_v2", subController: "initiateGoogle" }, "initiated google oauth v2");
     res.redirect(authorizationUrl);
   });
 };
@@ -42,22 +47,24 @@ export const googleCallback = async (req: Request, res: Response) => {
     const q = url.parse(req.url, true).query;
 
     if (q.error) {
-      console.log("Error", q.error);
+      logger.warn({ module: "auth", controller: "google_v2", subController: "googleCallback", oauthError: q.error }, "google oauth returned error");
       return res.redirect(`${clientUrl}/login?error=${q.error}`);
     } else if (q.state !== req.session.oauthState) {
-      console.log("State mismatch. Possible CSRF attack");
+      logger.warn({ module: "auth", controller: "google_v2", subController: "googleCallback" }, "state mismatch in google oauth v2 callback");
       return res.redirect(`${clientUrl}/login?error=state_mismatch`);
       //  return res.status(403).end("State mismatch. Possible CSRF attack");
     } else {
       const code = Array.isArray(q.code) ? q.code[0] : q.code;
 
       if (!code) {
+        logger.warn({ module: "auth", controller: "google_v2", subController: "googleCallback" }, "missing authorization code");
         return res.redirect(`${clientUrl}/login?error=missing_code`);
       }
 
       const data = await getGoogleUser(code);
 
       if (!data) {
+        logger.warn({ module: "auth", controller: "google_v2", subController: "googleCallback" }, "google userinfo returned empty data");
         return res.status(400).json({
           success: false,
           msg: "Google not provided any data",
@@ -65,6 +72,7 @@ export const googleCallback = async (req: Request, res: Response) => {
       }
 
       if (!data?.email) {
+        logger.warn({ module: "auth", controller: "google_v2", subController: "googleCallback" }, "google userinfo missing email");
         return res.status(400).json({
           success: false,
           msg: "Google not provided email in response",
@@ -80,6 +88,7 @@ export const googleCallback = async (req: Request, res: Response) => {
         data.id ?? undefined,
       );
       if (!user) {
+        logger.warn({ module: "auth", controller: "google_v2", subController: "googleCallback" }, "saveUser returned no user");
         return res.status(401).json({
           success: false,
           msg: "Unauthorized",
@@ -92,6 +101,7 @@ export const googleCallback = async (req: Request, res: Response) => {
       if (twoFaRow?.twoFactorEnabled) {
         req.session.pendingUserId = user.id;
         await new Promise((resolve) => req.session.save(resolve));
+        logger.info({ module: "auth", controller: "google_v2", subController: "googleCallback", userId: user.id }, "2fa challenge required for google login");
         return res.redirect(`${clientUrl}/auth/2fa/verify`);
       }
 
@@ -100,6 +110,7 @@ export const googleCallback = async (req: Request, res: Response) => {
       if (result?.hasActiveSession) {
         req.session.pendingUserId = user.id;
         await new Promise((resolve) => req.session.save(resolve));
+        logger.info({ module: "auth", controller: "google_v2", subController: "googleCallback", userId: user.id }, "active session detected, redirecting");
         return res.redirect(`${clientUrl}/auth/active-session`);
       }
       if (isNewUser) {
@@ -109,10 +120,12 @@ export const googleCallback = async (req: Request, res: Response) => {
           name: user.name,
         });
       }
+      logger.info({ module: "auth", controller: "google_v2", subController: "googleCallback", userId: user.id, isNewUser }, "google oauth v2 login successful");
       return res.redirect(`${clientUrl}/dashboard`);
     }
   } catch (error) {
-    console.error("Google OAuth error:", error);
+    const err = error instanceof Error ? error : new Error(String(error));
+    logger.error({ module: "auth", controller: "google_v2", subController: "googleCallback", err: err.message, stack: err.stack }, "google oauth v2 callback error");
     return res.redirect(`${clientUrl}/login?error=auth_failed`);
   }
 };
