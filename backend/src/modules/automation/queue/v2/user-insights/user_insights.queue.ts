@@ -2,6 +2,7 @@ import {  Queue } from "bullmq";
  
 import redis from "../../../../../config/redis.js";
 import type { InsightsJob } from "./user_insights.worker.js";
+import logger from "../../../../../shared/pino/logger.js";
 
 export const insightsQueue = new Queue<InsightsJob>('user_insights',{
     connection : redis,
@@ -17,7 +18,7 @@ export const insightsQueue = new Queue<InsightsJob>('user_insights',{
 })
 
 insightsQueue.on("error", (err)=> {
-    console.log("User insights queue error")
+    logger.error({ module: "automation", queue: "user_insights", err: err.message, stack: err.stack }, "user insights queue error")
 })
 
-console.log("User insights queue is enabled")
+logger.info({ module: "automation", queue: "user_insights" }, "user insights queue enabled")
