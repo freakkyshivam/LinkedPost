@@ -3,10 +3,12 @@ import db from '../../../../db/db.js';
 import { scheduler, topics, users, linkedinTokens, keys } from '../../../../db/index.js';
 import { eq } from 'drizzle-orm';
 import { toHumanReadable } from '../../../../shared/utils/cron_utils.js';
+import logger from '../../../../shared/pino/logger.js';
 
 export const getMe = async (req: Request, res: Response) => {
   try {
     if (!req.user?.id) {
+      logger.warn({ module: 'user', controller: 'user_v1', subController: 'getMe' }, 'unauthorized getMe attempt');
       return res.status(401).json({ success: false, msg: 'Unauthorized' });
     }
 
@@ -23,6 +25,7 @@ export const getMe = async (req: Request, res: Response) => {
       .limit(1);
 
     if (!user) {
+      logger.warn({ module: 'user', controller: 'user_v1', subController: 'getMe', userId: req.user.id }, 'user not found');
       return res.status(401).json({ success: false, msg: 'Unauthorized' });
     }
 
@@ -38,6 +41,8 @@ export const getMe = async (req: Request, res: Response) => {
       .where(eq(keys.user_id, req.user.id))
       .limit(1);
 
+    logger.info({ module: 'user', controller: 'user_v1', subController: 'getMe', userId: req.user.id }, 'fetched v1 user profile');
+
     return res.json({
       success: true,
       data: {
@@ -47,7 +52,8 @@ export const getMe = async (req: Request, res: Response) => {
       }
     })
   } catch (error) {
-    console.error('getMe error:', error);
+    const err = error instanceof Error ? error : new Error(String(error));
+    logger.error({ module: 'user', controller: 'user_v1', subController: 'getMe', userId: req.user?.id, err: err.message, stack: err.stack }, 'getMe error');
     return res.status(500).json({ success: false, msg: 'Internal server error' });
   }
 };
@@ -55,6 +61,7 @@ export const getMe = async (req: Request, res: Response) => {
 
 export const getAllSchedule = async (req : Request, res : Response)=>{
   if(!req.user?.id){
+    logger.warn({ module: 'user', controller: 'user_v1', subController: 'getAllSchedule' }, 'unauthorized getAllSchedule attempt');
     return res.status(401).json({
       success : false,
       msg : "Unauthorized"
@@ -76,6 +83,8 @@ export const getAllSchedule = async (req : Request, res : Response)=>{
    .leftJoin(topics,eq(topics.id, scheduler.topic_id))
    .where(eq(scheduler.user_id, req.user.id));
 
+   logger.info({ module: 'user', controller: 'user_v1', subController: 'getAllSchedule', userId: req.user.id, count: results.length }, 'fetched v1 user schedules');
+
    if(results.length === 0){
     return res.status(200).json({
       success : true,
@@ -93,12 +102,14 @@ export const getAllSchedule = async (req : Request, res : Response)=>{
 export const updateProfile = async (req: Request, res: Response) => {
   try {
     if (!req.user?.id) {
+      logger.warn({ module: 'user', controller: 'user_v1', subController: 'updateProfile' }, 'unauthorized updateProfile attempt');
       return res.status(401).json({ success: false, msg: 'Not authenticated' });
     }
 
     const { name, avatar } = req.body;
 
     if (!name && !avatar) {
+      logger.warn({ module: 'user', controller: 'user_v1', subController: 'updateProfile', userId: req.user.id }, 'empty updateProfile payload');
       return res.status(400).json({ success: false, msg: 'Nothing to update' });
     }
 
@@ -110,9 +121,12 @@ export const updateProfile = async (req: Request, res: Response) => {
       .set(updateData)
       .where(eq(users.id, req.user.id));
 
+    logger.info({ module: 'user', controller: 'user_v1', subController: 'updateProfile', userId: req.user.id }, 'user profile updated');
+
     return res.json({ success: true, msg: 'User updated successfully' });
   } catch (error) {
-    console.error('updateUser error:', error);
+    const err = error instanceof Error ? error : new Error(String(error));
+    logger.error({ module: 'user', controller: 'user_v1', subController: 'updateProfile', userId: req.user?.id, err: err.message, stack: err.stack }, 'updateUser error');
     return res.status(500).json({ success: false, msg: 'Internal server error' });
   }
 };

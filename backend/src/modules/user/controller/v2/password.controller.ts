@@ -6,12 +6,14 @@ import { generateOtp } from "../../../auth/utils/generate_otp.js";
 import redis from "../../../../config/redis.js";
 import { emailQueueV2 } from "../../../notifications/queue/v2/queue.js";
 import argon2 from "argon2";
+import logger from "../../../../shared/pino/logger.js";
 
 // send set new password otp
 export const sendSetPasswordOtp = async (req: Request, res: Response) => {
   const userId = req.user?.id;
 
   if (!userId) {
+    logger.warn({ module: "user", controller: "password_v2", subController: "sendSetPasswordOtp" }, "unauthorized sendSetPasswordOtp attempt");
     return res.status(401).json({
       success: false,
       msg: "Unauthorized",
@@ -21,6 +23,7 @@ export const sendSetPasswordOtp = async (req: Request, res: Response) => {
   const [user] = await db.select().from(users).where(eq(users.id, userId));
 
   if (!user) {
+    logger.warn({ module: "user", controller: "password_v2", subController: "sendSetPasswordOtp", userId }, "user not found");
     return res.status(401).json({
       success: false,
       msg: "Unauthorized",
@@ -37,6 +40,8 @@ export const sendSetPasswordOtp = async (req: Request, res: Response) => {
     otp: secret,
   });
 
+  logger.info({ module: "user", controller: "password_v2", subController: "sendSetPasswordOtp", userId }, "set-password otp queued");
+
   return res.status(200).json({
     success: true,
     msg: "Password set otp successfully sent to email .....!!",
@@ -48,6 +53,7 @@ export const sendSetPasswordOtp = async (req: Request, res: Response) => {
 export const setPassword = async (req: Request, res: Response) => {
   const user_id = req.user?.id;
   if (!user_id) {
+    logger.warn({ module: "user", controller: "password_v2", subController: "setPassword" }, "unauthorized setPassword attempt");
     return res.status(401).json({
       success: false,
       msg: "Unauthorized",
@@ -57,6 +63,7 @@ export const setPassword = async (req: Request, res: Response) => {
   const [user] = await db.select().from(users).where(eq(users.id, user_id));
 
   if (!user) {
+    logger.warn({ module: "user", controller: "password_v2", subController: "setPassword", userId: user_id }, "user not found");
     return res.status(401).json({
       success: false,
       msg: "Unauthorized",
@@ -66,6 +73,7 @@ export const setPassword = async (req: Request, res: Response) => {
   const { otp, password } = req.body;
 
   if (!otp || !password) {
+    logger.warn({ module: "user", controller: "password_v2", subController: "setPassword", userId: user_id }, "missing otp or password");
     return res.status(400).json({
       success: false,
       msg: "Invalid data",
@@ -75,6 +83,7 @@ export const setPassword = async (req: Request, res: Response) => {
   const secret = await redis.get(`password:set:${user_id}`);
 
   if (!secret) {
+    logger.warn({ module: "user", controller: "password_v2", subController: "setPassword", userId: user_id }, "set-password otp expired");
     return res.status(400).json({
       success: false,
       msg: "OTP expired",
@@ -82,6 +91,7 @@ export const setPassword = async (req: Request, res: Response) => {
   }
 
   if (otp !== secret) {
+    logger.warn({ module: "user", controller: "password_v2", subController: "setPassword", userId: user_id }, "wrong set-password otp");
     return res.status(400).json({
       success: false,
       msg: "Wrong OTP",
@@ -122,6 +132,7 @@ export const setPassword = async (req: Request, res: Response) => {
   }
 
   await redis.del(`password:set:${user_id}`); // consume OTP — prevent replay
+  logger.info({ module: "user", controller: "password_v2", subController: "setPassword", userId: user_id }, "password set successfully");
 
   return res.status(200).json({
     success: true,
@@ -133,17 +144,20 @@ export const setPassword = async (req: Request, res: Response) => {
 export const updatePassword = async (req: Request, res: Response) => {
   const userId = req.user?.id;
   if (!userId) {
+    logger.warn({ module: "user", controller: "password_v2", subController: "updatePassword" }, "unauthorized updatePassword attempt");
     return res.status(401).json({ success: false, msg: "Unauthorized" });
   }
 
   const [user] = await db.select().from(users).where(eq(users.id, userId));
   if (!user) {
+    logger.warn({ module: "user", controller: "password_v2", subController: "updatePassword", userId }, "user not found");
     return res.status(401).json({ success: false, msg: "Unauthorized" });
   }
 
   const [pwRow] = await db.select().from(user_password).where(eq(user_password.user_id, userId));
 
   if (!pwRow?.hashPassword) {
+    logger.warn({ module: "user", controller: "password_v2", subController: "updatePassword", userId }, "no password configured for user");
     return res.status(400).json({
       success: false,
       msg: "No password set. Use set-password instead.",
@@ -153,11 +167,13 @@ export const updatePassword = async (req: Request, res: Response) => {
   const { currentPassword, newPassword } = req.body;
 
   if (!currentPassword || !newPassword) {
+    logger.warn({ module: "user", controller: "password_v2", subController: "updatePassword", userId }, "missing currentPassword or newPassword");
     return res.status(400).json({ success: false, msg: "Invalid data" });
   }
 
   const isValid = await argon2.verify(pwRow.hashPassword, currentPassword);
   if (!isValid) {
+    logger.warn({ module: "user", controller: "password_v2", subController: "updatePassword", userId }, "incorrect current password");
     return res
       .status(400)
       .json({ success: false, msg: "Incorrect current password" });
@@ -165,6 +181,7 @@ export const updatePassword = async (req: Request, res: Response) => {
 
   const isSame = await argon2.verify(pwRow.hashPassword, newPassword);
   if (isSame) {
+    logger.warn({ module: "user", controller: "password_v2", subController: "updatePassword", userId }, "new password matches current password");
     return res.status(400).json({
       success: false,
       msg: "New password must differ from the current password",
@@ -190,6 +207,8 @@ export const updatePassword = async (req: Request, res: Response) => {
       time: new Date().toLocaleString(),
     },
   });
+
+  logger.info({ module: "user", controller: "password_v2", subController: "updatePassword", userId }, "password updated successfully");
 
   return res
     .status(200)

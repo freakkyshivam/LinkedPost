@@ -17,10 +17,12 @@ import { generateOtp } from "../../../auth/utils/generate_otp.js";
 import redis from "../../../../config/redis.js";
 import { emailQueue } from "../../../notifications/queue/v1/queue.js";
 import argon2 from "argon2";
+import logger from "../../../../shared/pino/logger.js";
 
 export const getMe = async (req: Request, res: Response) => {
   try {
     if (!req.user?.id) {
+      logger.warn({ module: "user", controller: "user_v2", subController: "getMe" }, "unauthorized getMe attempt");
       return res.status(401).json({ success: false, msg: "Unauthorized" });
     }
 
@@ -29,6 +31,7 @@ export const getMe = async (req: Request, res: Response) => {
     const cached = await redis.get(cacheKey);
 
     if (cached) {
+      logger.debug({ module: "user", controller: "user_v2", subController: "getMe", userId: req.user.id }, "getMe cache hit");
       return res.json(JSON.parse(cached));
     }
 
@@ -99,6 +102,7 @@ const apiKey = apiKeyResult[0];
 const persona = personaResult[0];
 
  if (!user) {
+      logger.warn({ module: "user", controller: "user_v2", subController: "getMe", userId: req.user.id }, "user not found");
       return res.status(401).json({ success: false, msg: "Unauthorized" });
  }
 
@@ -120,10 +124,15 @@ const persona = personaResult[0];
     };
 
     await redis.set(cacheKey, JSON.stringify(response), "EX", 300);
+    logger.info({ module: "user", controller: "user_v2", subController: "getMe", userId: req.user.id }, "fetched v2 user profile and cached");
 
     return res.json(response);
   } catch (error) {
-    console.error("getMe error:", error);
+    const err = error instanceof Error ? error : new Error(String(error));
+    logger.error(
+      { module: "user", controller: "user_v2", subController: "getMe", userId: req.user?.id, err: err.message, stack: err.stack },
+      "getMe error"
+    );
     return res
       .status(500)
       .json({ success: false, msg: "Internal server error" });

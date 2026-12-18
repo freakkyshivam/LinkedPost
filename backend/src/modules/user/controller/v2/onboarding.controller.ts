@@ -4,10 +4,12 @@ import db from "../../../../db/db.js";
 import { eq } from "drizzle-orm";
 import redis from "../../../../config/redis.js";
 import { onboardingValidator } from "../../../../shared/validators/v2/onboarding.validator.js";
+import logger from "../../../../shared/pino/logger.js";
 export const onboarding = async (req: Request, res: Response) => {
   const user_id = req.user?.id;
 
   if (!user_id) {
+    logger.warn({ module: "user", controller: "onboarding_v2", subController: "onboarding" }, "unauthorized onboarding attempt");
     return res.status(401).json({
       success: false,
       msg: "Unauthorized",
@@ -17,6 +19,7 @@ export const onboarding = async (req: Request, res: Response) => {
   const validatorResult = await onboardingValidator.safeParseAsync(req.body);
 
   if (!validatorResult.success) {
+    logger.warn({ module: "user", controller: "onboarding_v2", subController: "onboarding", userId: user_id }, "onboarding validation failed");
     return res.status(400).json({
       success: false,
       msg: validatorResult.error.flatten().fieldErrors,
@@ -41,6 +44,8 @@ export const onboarding = async (req: Request, res: Response) => {
     
     // Invalidate user cache after writing to DB
     await redis.del(cacheKey);
+
+    logger.info({ module: "user", controller: "onboarding_v2", subController: "onboarding", userId: user_id }, "user persona updated");
 
     return res.status(200).json({
       success: true,
@@ -77,6 +82,8 @@ export const onboarding = async (req: Request, res: Response) => {
 
     // Invalidate user cache after transaction commits
     await redis.del(cacheKey);
+
+    logger.info({ module: "user", controller: "onboarding_v2", subController: "onboarding", userId: user_id }, "user onboarding completed");
 
     return res.status(201).json({
       success: true,

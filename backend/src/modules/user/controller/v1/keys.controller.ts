@@ -4,9 +4,11 @@ import { keys } from "../../../../db/index.js";
 import db from "../../../../db/db.js";
 import { eq } from "drizzle-orm";
 import { encrypt, maskKey } from "../../../../shared/utils/encrypt-decrypt-key.js";
+import logger from "../../../../shared/pino/logger.js";
 
 export const saveKeys = async (req: Request, res: Response) => {
   if (!req.user?.id) {
+    logger.warn({ module: "user", controller: "keys_v1", subController: "saveKeys" }, "unauthorized saveKeys attempt");
     return res.status(401).json({
       success: false,
       msg: "Unauthorized",
@@ -16,6 +18,7 @@ export const saveKeys = async (req: Request, res: Response) => {
   const validationResult = await KeysValidators.safeParseAsync(req.body);
 
   if (!validationResult.success) {
+    logger.warn({ module: "user", controller: "keys_v1", subController: "saveKeys", userId: req.user.id }, "keys validation failed");
     return res.status(400).json({
       success: false,
       msg: validationResult.error.flatten(),
@@ -45,6 +48,8 @@ export const saveKeys = async (req: Request, res: Response) => {
       },
     });
 
+  logger.info({ module: "user", controller: "keys_v1", subController: "saveKeys", userId: req.user.id, aiProvider }, "ai api key saved");
+
   return res.status(200).json({
     success: true,
     msg: "Keys saved securely",
@@ -53,6 +58,7 @@ export const saveKeys = async (req: Request, res: Response) => {
 
 export const getApiKey = async (req: Request, res: Response) => {
   if (!req.user?.id) {
+    logger.warn({ module: "user", controller: "keys_v1", subController: "getApiKey" }, "unauthorized getApiKey attempt");
     return res.status(401).json({
       success: false,
       msg: "Unauthorized",
@@ -69,11 +75,14 @@ export const getApiKey = async (req: Request, res: Response) => {
     .limit(1);
 
   if (!result) {
+    logger.info({ module: "user", controller: "keys_v1", subController: "getApiKey", userId: req.user.id }, "no api keys found for user");
     return res.status(404).json({
       success: false,
       msg: "No keys found",
     });
   }
+
+  logger.info({ module: "user", controller: "keys_v1", subController: "getApiKey", userId: req.user.id, aiProvider: result.ai_key_type }, "fetched masked api key");
 
   return res.status(200).json({
     success: true,

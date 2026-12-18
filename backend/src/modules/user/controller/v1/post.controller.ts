@@ -7,9 +7,11 @@ import { publishToLinkedIn } from "../../../automation/service/linkedin/publish.
 import { emailQueue } from "../../../notifications/queue/v1/queue.js";
 import { generateContent } from "../../../automation/service/ai/service/v1/content-generation.service.js";
 import { success } from "zod";
+import logger from "../../../../shared/pino/logger.js";
 
 export const getAllPosts = async (req: Request, res: Response) => {
   if (!req.user?.id) {
+    logger.warn({ module: "user", controller: "post_v1", subController: "getAllPosts" }, "unauthorized getAllPosts attempt");
     return res.status(401).json({
       success: false,
       msg: "Unauthorized",
@@ -45,6 +47,8 @@ export const getAllPosts = async (req: Request, res: Response) => {
   ]);
 
   const totalCount = Number(total?.[0]?.count ?? 0);
+  logger.info({ module: "user", controller: "post_v1", subController: "getAllPosts", userId: req.user.id, page, count: result.length }, "fetched v1 user posts");
+
   return res.json({
     success: true,
     data: result,
@@ -55,6 +59,7 @@ export const getAllPosts = async (req: Request, res: Response) => {
 
 export const getPost = async (req: Request, res: Response) => {
   if (!req.user?.id) {
+    logger.warn({ module: "user", controller: "post_v1", subController: "getPost" }, "unauthorized getPost attempt");
     return res.status(401).json({
       success: false,
       msg: "Unauthorized",
@@ -70,14 +75,18 @@ export const getPost = async (req: Request, res: Response) => {
     .limit(1);
 
   if (!post) {
+    logger.warn({ module: "user", controller: "post_v1", subController: "getPost", userId: req.user.id, postId: id }, "post not found");
     return res.status(404).json({ success: false, msg: "Post not found" });
   }
+
+  logger.info({ module: "user", controller: "post_v1", subController: "getPost", userId: req.user.id, postId: id }, "fetched v1 post");
 
   return res.json({ success: true, data: post });
 };
 
 export const publishPost = async (req: Request, res: Response) => {
   if (!req.user?.id) {
+    logger.warn({ module: "user", controller: "post_v1", subController: "publishPost" }, "unauthorized publishPost attempt");
     return res.status(401).json({
       success: false,
       msg: "Unauthorized",
@@ -94,11 +103,13 @@ export const publishPost = async (req: Request, res: Response) => {
     .limit(1);
 
   if (!post) {
+    logger.warn({ module: "user", controller: "post_v1", subController: "publishPost", userId: req.user.id, postId: id }, "post not found");
     return res.status(404).json({ success: false, msg: "Post not found" });
   }
 
   // only allow publishing pending or failed posts
   if (post.status === "posted") {
+    logger.warn({ module: "user", controller: "post_v1", subController: "publishPost", userId: req.user.id, postId: id }, "post already published");
     return res.status(400).json({
       success: false,
       msg: "Post already published",
@@ -133,6 +144,7 @@ export const publishPost = async (req: Request, res: Response) => {
     }
 
     if(!postData || !topicData){
+      logger.warn({ module: "user", controller: "post_v1", subController: "publishPost", userId: req.user.id, postId: id }, "topic or post data missing after publish");
       return res.status(400).json({
         success :false,
         msg : "Topic or post data are missing"
@@ -144,6 +156,7 @@ export const publishPost = async (req: Request, res: Response) => {
       .where(eq(users.id, req.user.id))
       .limit(1);
     if (!user) {
+      logger.error({ module: "user", controller: "post_v1", subController: "publishPost", userId: req.user.id, postId: id }, "user not found for post_success email");
       return res.status(404).json({ success: false, msg: "User not found" });
     }
     const postUrl = `https://www.linkedin.com/feed/update/${data.id}`;
@@ -156,8 +169,13 @@ export const publishPost = async (req: Request, res: Response) => {
       publishedAt: new Date().toLocaleDateString(),
       postUrl: postUrl,
     });
+    logger.info({ module: "user", controller: "post_v1", subController: "publishPost", userId: req.user.id, postId: id, linkedinPostUrn: data.id }, "v1 post published to linkedin");
     return res.json({ success: true, msg: "Post published successfully" });
   } catch (error: any) {
+    logger.error(
+      { module: "user", controller: "post_v1", subController: "publishPost", userId: req.user.id, postId: id, err: error?.message, stack: error?.stack },
+      "failed to publish v1 post to linkedin"
+    );
     if (
       error.message.includes("token expired") ||
       error.message.includes("token found")
@@ -173,6 +191,7 @@ export const publishPost = async (req: Request, res: Response) => {
 //  Delete Post
 export const deletePost = async (req: Request, res: Response) => {
   if (!req.user?.id) {
+    logger.warn({ module: "user", controller: "post_v1", subController: "deletePost" }, "unauthorized deletePost attempt");
     return res.status(401).json({
       success: false,
       msg: "Unauthorized",
@@ -188,16 +207,19 @@ export const deletePost = async (req: Request, res: Response) => {
     .limit(1);
 
   if (!post) {
+    logger.warn({ module: "user", controller: "post_v1", subController: "deletePost", userId: req.user.id, postId: id }, "post not found");
     return res.status(404).json({ success: false, msg: "Post not found" });
   }
 
   await db.delete(posts).where(eq(posts.id, id as string));
+  logger.info({ module: "user", controller: "post_v1", subController: "deletePost", userId: req.user.id, postId: id }, "v1 post deleted");
 
   return res.json({ success: true, msg: "Post deleted" });
 };
 
 export const generateManualPost = async (req: Request, res: Response) => {
   if (!req.user?.id) {
+    logger.warn({ module: "user", controller: "post_v1", subController: "generateManualPost" }, "unauthorized generateManualPost attempt");
     return res.status(401).json({
       success: false,
       msg: "Unauthorized",
@@ -212,6 +234,7 @@ export const generateManualPost = async (req: Request, res: Response) => {
     .where(and(eq(topics.id, topicId), eq(topics.user_id, req.user.id)));
 
   if (!topicData) {
+    logger.warn({ module: "user", controller: "post_v1", subController: "generateManualPost", userId: req.user.id, topicId }, "topic not found");
     return res.status(404).json({
       success: false,
       msg: "No topics found",
@@ -224,6 +247,7 @@ export const generateManualPost = async (req: Request, res: Response) => {
     .where(eq(keys.user_id, req.user.id));
 
   if (!apiKey) {
+    logger.warn({ module: "user", controller: "post_v1", subController: "generateManualPost", userId: req.user.id }, "api keys not found");
     return res.status(404).json({
       success: false,
       msg: "No keys found",
@@ -238,6 +262,8 @@ export const generateManualPost = async (req: Request, res: Response) => {
     req.user.id,
   );
 
+  logger.info({ module: "user", controller: "post_v1", subController: "generateManualPost", userId: req.user.id, topicId }, "manual v1 post content generated");
+
   return res.status(200).json({
     success : false,
     content,
@@ -247,6 +273,7 @@ export const generateManualPost = async (req: Request, res: Response) => {
 
 export const manualPublish = async (req: Request, res: Response) => {
   if (!req.user?.id) {
+    logger.warn({ module: "user", controller: "post_v1", subController: "manualPublish" }, "unauthorized manualPublish attempt");
     return res.status(401).json({
       success: false,
       msg: "Unauthorized",
@@ -266,7 +293,8 @@ export const manualPublish = async (req: Request, res: Response) => {
  })
  .returning()
 
-    
+  logger.info({ module: "user", controller: "post_v1", subController: "manualPublish", userId: req.user.id, postId: savedPost?.id, topicId }, "v1 manual post saved as draft");
+
   return res.status(201).json({
     success : false,
     msg : "Post saved as draft",

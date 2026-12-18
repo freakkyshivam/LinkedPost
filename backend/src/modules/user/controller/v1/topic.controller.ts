@@ -3,12 +3,14 @@ import { topicValidators } from "../../../../shared/validators/v1/topic.validato
 import db from "../../../../db/db.js";
 import { topics } from "../../../../db/index.js";
 import { and, eq } from "drizzle-orm";
+import logger from "../../../../shared/pino/logger.js";
 export const addTopic= async(req:Request, res : Response):Promise<void>=>{
     try {
         
         const user = req?.user;
 
         if(!user?.id){
+            logger.warn({ module: "user", controller: "topic_v1", subController: "addTopic" }, "unauthorized addTopic attempt");
             res.status(401).json({
                 success : false,
                 msg : "Unauthorized : this action is not allow"
@@ -19,8 +21,7 @@ export const addTopic= async(req:Request, res : Response):Promise<void>=>{
         const validationResult = await topicValidators.safeParseAsync(req.body);
             
         if(!validationResult.success){
-         
-            
+            logger.warn({ module: "user", controller: "topic_v1", subController: "addTopic", userId: user.id }, "topic validation failed");
             res.status(400).json({
                 success : false,
                 msg : validationResult.error.message
@@ -42,11 +43,12 @@ export const addTopic= async(req:Request, res : Response):Promise<void>=>{
         })
 
         if(!result){
+           logger.error({ module: "user", controller: "topic_v1", subController: "addTopic", userId: user.id }, "topic insert returned no data");
            res.status(500).json({ success: false, msg: "Topic insert in database failed" });
            return;
         }
 
-        console.log(`Topic ${result.topic_name} created successfully`);
+        logger.info({ module: "user", controller: "topic_v1", subController: "addTopic", userId: user.id, topicName: result.topic_name }, "topic created successfully");
         
         res.status(201).json({
             success : true,
@@ -55,7 +57,8 @@ export const addTopic= async(req:Request, res : Response):Promise<void>=>{
         return;
 
     } catch (error) {
-        console.error("Topic add error ", error);
+        const err = error instanceof Error ? error : new Error(String(error));
+        logger.error({ module: "user", controller: "topic_v1", subController: "addTopic", userId: req?.user?.id, err: err.message, stack: err.stack }, "topic add error");
         res.status(500).json({
             success : false,
             msg : "Internal server error"
@@ -68,7 +71,7 @@ export const getAllTopics = async (req : Request, res : Response)=>{
     try {
         
         if(!req?.user?.id){
-            
+            logger.warn({ module: "user", controller: "topic_v1", subController: "getAllTopics" }, "unauthorized getAllTopics attempt");
             return res.status(401).json({
                 success : false,
                 msg : "Unauthorized"
@@ -77,6 +80,8 @@ export const getAllTopics = async (req : Request, res : Response)=>{
 
         const results = await db.select().from(topics).where(eq(topics.user_id, req.user.id));
 
+        logger.info({ module: "user", controller: "topic_v1", subController: "getAllTopics", userId: req.user.id, count: results.length }, "fetched user topics");
+
         if(results.length === 0){
             return res.status(200).json([])
         }
@@ -84,7 +89,8 @@ export const getAllTopics = async (req : Request, res : Response)=>{
             results
         )
     } catch (error) {
-        console.error("Topic fetch error ", error);
+        const err = error instanceof Error ? error : new Error(String(error));
+        logger.error({ module: "user", controller: "topic_v1", subController: "getAllTopics", userId: req?.user?.id, err: err.message, stack: err.stack }, "topic fetch error");
         res.status(500).json({
             success : false,
             msg : "Internal server error"
@@ -95,6 +101,7 @@ export const getAllTopics = async (req : Request, res : Response)=>{
 export const deleteTopic = async (req : Request, res : Response)=>{
     try {
         if(!req?.user?.id){
+            logger.warn({ module: "user", controller: "topic_v1", subController: "deleteTopic" }, "unauthorized deleteTopic attempt");
             return res.status(401).json({
                 success : false,
                 msg : "Unauthorized"
@@ -104,6 +111,7 @@ export const deleteTopic = async (req : Request, res : Response)=>{
         const {id} = req.params;
 
         if(!id){
+            logger.warn({ module: "user", controller: "topic_v1", subController: "deleteTopic", userId: req.user.id }, "topic id is missing");
             return res.status(400).json({
                 success : false,
                 msg : "Topic id is required"
@@ -116,12 +124,14 @@ export const deleteTopic = async (req : Request, res : Response)=>{
                 eq(topics.user_id,req.user.id), 
                 eq(topics.id, id as string)
             ));
+        logger.info({ module: "user", controller: "topic_v1", subController: "deleteTopic", userId: req.user.id, topicId: id }, "topic deleted");
         return res.status(200).json({
             success : true,
             msg : "Topic deleted"
         })
     } catch (error) {
-        console.error("Topic delete error ", error);
+        const err = error instanceof Error ? error : new Error(String(error));
+        logger.error({ module: "user", controller: "topic_v1", subController: "deleteTopic", userId: req?.user?.id, err: err.message, stack: err.stack }, "topic delete error");
         res.status(500).json({
             success : false,
             msg : "Internal server error"
