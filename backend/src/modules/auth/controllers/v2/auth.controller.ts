@@ -5,11 +5,11 @@ import { sessions, users, user_password, two_fa_schema } from "../../../../db/in
 import { eq } from "drizzle-orm";
 import { env } from "../../../../config/env.js";
 import { saveSessions } from "../../utils/auth.utils.js";
-import { generateOtp } from "../../utils/generate_otp.js";
-import { emailQueue } from "../../../notifications/queue/v1/queue.js";
+import { generateOtp } from "../../utils/generate-otp.js";
+import { emailQueue } from "../../../../jobs/queues/v1/email.queue.js";
 import redis from "../../../../config/redis.js";
-import { emailQueueV2 } from "../../../notifications/queue/v2/queue.js";
-import logger from "../../../../shared/pino/logger.js";
+import { emailQueueV2 } from "../../../../jobs/queues/v2/email.queue.js";
+import logger from "../../../../shared/logger/logger.js";
 
 const clientUrl = env.CLIENT_URL;
 

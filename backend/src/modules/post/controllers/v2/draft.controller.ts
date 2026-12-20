@@ -8,9 +8,9 @@ import { eq } from "drizzle-orm";
 import {
   hashDraftToken,
   validateDraftToken,
-} from "../../service/token.service.js";
-import { publishToLinkedIn } from "../../../automation/service/linkedin/publish.service.js";
-import logger from "../../../../shared/pino/logger.js";
+} from "../../services/token.service.js";
+import { publishToLinkedIn } from "../../../automation/services/linkedin-publish.service.js";
+import logger from "../../../../shared/logger/logger.js";
 import { log } from "node:console";
 
 // get draft for frontend view

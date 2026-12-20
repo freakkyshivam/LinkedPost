@@ -2,7 +2,7 @@ import type { Request, Response } from "express";
 import db from "./db/db.js";
 import redis from "./config/redis.js";
 import { sql } from "drizzle-orm";
-import logger from "./shared/pino/logger.js";
+import logger from "./shared/logger/logger.js";
 
 export const healthCheck = async (req: Request, res: Response) => {
   const checks: Record<string, "ok" | "failed"> = {

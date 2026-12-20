@@ -4,33 +4,33 @@ import type { Request, Response, NextFunction } from "express";
 import "./config/sentry.js";
 import "dotenv/config";
 import cors from "cors";
-import authRouterV1 from "./modules/auth/routes/v1/auth.route.js";
+import authRouterV1 from "./api/v1/auth.routes.js";
 import session from "express-session";
 import cookieParser from "cookie-parser";
-import userRouter from "./modules/user/routes/v1/user.routes.js";
-import schedularRouter from "./modules/automation/routes/v1/automation.routes.js";
+import userRouter from "./api/v1/user.routes.js";
+import schedularRouter from "./api/v1/automation.routes.js";
 import { env } from "./config/env.js";
 
 import "./config/redis.js";
-import "./modules/automation/queue/v1/worker.js";
-import { startSchedular } from "./modules/automation/schedular/v1/schedular_crone.service.js";
-import "./modules/notifications/queue/v1/worker.js";
+import "./jobs/workers/v1/post-generation.worker.js";
+import { startSchedular } from "./jobs/schedulers/v1/post-generation.cron.js";
+import "./jobs/workers/v1/email.worker.js";
 
-import "./modules/automation/queue/v2/draft/draft.worker.js";
-import "./modules/notifications/queue/v2/worker.js";
-import "./modules/automation/queue/v2/auto-publish/auto.publish.worker.js";
+import "./jobs/workers/v2/draft.worker.js";
+import "./jobs/workers/v2/email.worker.js";
+import "./jobs/workers/v2/auto-publish.worker.js";
 
-import authRouterV2 from "./modules/auth/routes/v2/auth.routes.js";
-import userRouterV2 from "./modules/user/routes/v2/user.routes.js";
-import postRouter from "./modules/post/routes/v2/post.routes.js";
+import authRouterV2 from "./api/v2/auth.routes.js";
+import userRouterV2 from "./api/v2/user.routes.js";
+import postRouter from "./api/v2/post.routes.js";
 
-import { startDraftGenerationCron } from "./modules/automation/schedular/v2/draft_generation_cron.js";
-import { startAutoPublishCron } from "./modules/automation/schedular/v2/auto_publish_cron.js";
-import { startScheduledPublishCron } from "./modules/automation/schedular/v2/scheduled_publish_cron.js";
-import { startTokenExpiryCheckCron } from "./modules/notifications/controller/v1/token_expire_mail.controller.js";
+import { startDraftGenerationCron } from "./jobs/schedulers/v2/draft-generation.cron.js";
+import { startAutoPublishCron } from "./jobs/schedulers/v2/auto-publish.cron.js";
+import { startScheduledPublishCron } from "./jobs/schedulers/v2/scheduled-publish.cron.js";
+import { startTokenExpiryCheckCron } from "./jobs/schedulers/v1/token-expiry.cron.js";
 
 // logging import
-import logger from "./shared/pino/logger.js";
+import logger from "./shared/logger/logger.js";
 import { pinoHttp } from "pino-http";
 import { randomUUID } from "crypto";
 

@@ -3,11 +3,12 @@ import db from "../../../../db/db.js";
 import { posts_v2, users } from "../../../../db/index.js";
 import { and, eq, isNull } from "drizzle-orm";
 
-import { publishToLinkedIn } from "../../../automation/service/linkedin/publish.service.js";
-import { emailQueueV2 } from "../../../notifications/queue/v2/queue.js";
-import { saveUserInsights } from "../../../automation/service/insights/insights.service.js";
-import { insightsQueue } from "../../../automation/queue/v2/user-insights/user_insights.queue.js";
-import logger from "../../../../shared/pino/logger.js";
+import { publishToLinkedIn } from "../../../automation/services/linkedin-publish.service.js";
+import { getLinkedInPostUrl } from "../../../../integrations/social/linkedin/linkedin.publisher.js";
+import { emailQueueV2 } from "../../../../jobs/queues/v2/email.queue.js";
+import { saveUserInsights } from "../../../automation/services/insights.service.js";
+import { insightsQueue } from "../../../../jobs/queues/v2/user-insights.queue.js";
+import logger from "../../../../shared/logger/logger.js";
 
 export const publishPost = async (req: Request, res: Response) => {
   const user_id = req.user?.id;
@@ -95,7 +96,7 @@ export const publishPost = async (req: Request, res: Response) => {
       name: user?.name!,
       contentPreview: content,
       publishedAt: new Date().toLocaleString(),
-      postUrl: `https://www.linkedin.com/feed/update/${data.id}/`,
+      postUrl: getLinkedInPostUrl(data.id, { trailingSlash: true }),
     }).catch((err: unknown) => {
       const error = err instanceof Error ? err : new Error(String(err));
       logger.error(

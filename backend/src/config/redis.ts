@@ -1,7 +1,7 @@
  
 import {Redis} from 'ioredis'
 import { env } from './env.js'
-import logger from '../shared/pino/logger.js'
+import logger from '../shared/logger/logger.js'
 
 const redis = new Redis(env.REDIS_URL,{
     maxRetriesPerRequest : null

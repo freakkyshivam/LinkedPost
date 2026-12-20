@@ -2,10 +2,10 @@ import type { Request, Response } from "express";
 import db from "../../../../db/db.js";
 import { posts_v2, draft_tokens, user_preferences, users } from "../../../../db/index.js";
 import { and, desc, eq, isNull, gt } from "drizzle-orm";
-import { generateDraftToken, hashDraftToken } from "../../service/token.service.js";
+import { generateDraftToken, hashDraftToken } from "../../services/token.service.js";
 import { env } from "../../../../config/env.js";
-import { emailQueueV2 } from "../../../notifications/queue/v2/queue.js";
-import logger from "../../../../shared/pino/logger.js";
+import { emailQueueV2 } from "../../../../jobs/queues/v2/email.queue.js";
+import logger from "../../../../shared/logger/logger.js";
 
 // create manual post
 export const createPost = async (req: Request, res: Response) => {

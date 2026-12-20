@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 
-import { generatePostContent } from "../../service/post.service.js";
-import logger from "../../../../shared/pino/logger.js";
+import { generatePostContent } from "../../services/post.service.js";
+import logger from "../../../../shared/logger/logger.js";
 
 // Generate post
 export const generatePost = async (req: Request, res: Response) => {

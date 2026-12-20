@@ -9,14 +9,14 @@ import {
   oauthClient,
   scopes,
   getGoogleUser,
-} from "../../strategies/google.strategy.js";
-import { saveUser } from "../../utils/save_user_in_db.js";
+} from "../../../../integrations/identity/google/google.strategy.js";
+import { saveUser } from "../../utils/save-user-in-db.js";
 import { saveSessions } from "../../utils/auth.utils.js";
-import { emailQueue } from "../../../notifications/queue/v1/queue.js";
+import { emailQueue } from "../../../../jobs/queues/v1/email.queue.js";
 import db from "../../../../db/db.js";
 import { two_fa_schema } from "../../../../db/index.js";
 import { eq } from "drizzle-orm";
-import logger from "../../../../shared/pino/logger.js";
+import logger from "../../../../shared/logger/logger.js";
 
 // initiate google
 export const initiateGoogle = (req: Request, res: Response) => {

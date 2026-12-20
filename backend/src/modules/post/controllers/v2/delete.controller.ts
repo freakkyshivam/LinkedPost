@@ -2,9 +2,9 @@ import type { Request, Response } from "express";
 import db from "../../../../db/db.js";
 import { posts_v2 } from "../../../../db/index.js";
 import { eq } from "drizzle-orm";
-import logger from "../../../../shared/pino/logger.js";
+import logger from "../../../../shared/logger/logger.js";
 
-import { deletePostService } from "../../service/post.service.js";
+import { deletePostService } from "../../services/post.service.js";
 
 // delete post from linkedin and soft delete from db
 

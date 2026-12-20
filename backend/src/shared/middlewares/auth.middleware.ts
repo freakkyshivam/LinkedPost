@@ -4,7 +4,7 @@ import { env } from '../../config/env.js';
 import db from '../../db/db.js';
 import { sessions } from '../../db/index.js';
 import { eq } from 'drizzle-orm';
-import logger from '../pino/logger.js';
+import logger from '../logger/logger.js';
 
  export const requireToken = async (req : Request, res : Response, next : NextFunction)=>{
     try {

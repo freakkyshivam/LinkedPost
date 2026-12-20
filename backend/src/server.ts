@@ -1,7 +1,7 @@
 import app from "./app.js";
  import 'dotenv/config'
 import { env } from "./config/env.js";
-import logger from "./shared/pino/logger.js";
+import logger from "./shared/logger/logger.js";
 const PORT = env.PORT ?? 3000;
 
 

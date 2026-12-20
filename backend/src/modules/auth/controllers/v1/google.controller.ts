@@ -5,13 +5,13 @@ import url from "node:url";
 
 import { env } from "../../../../config/env.js";
 
-import { oauthClient, scopes, getGoogleUser } from "../../strategies/google.strategy.js";
-import { saveUser } from "../../utils/save_user_in_db.js";
+import { oauthClient, scopes, getGoogleUser } from "../../../../integrations/identity/google/google.strategy.js";
+import { saveUser } from "../../utils/save-user-in-db.js";
 import {
   saveSessions,
 } from "../../utils/auth.utils.js";
-import { emailQueue } from "../../../notifications/queue/v1/queue.js";
-import logger from "../../../../shared/pino/logger.js";
+import { emailQueue } from "../../../../jobs/queues/v1/email.queue.js";
+import logger from "../../../../shared/logger/logger.js";
 
 // initiate google
 export const initiateGoogle = (req: Request, res: Response) => {

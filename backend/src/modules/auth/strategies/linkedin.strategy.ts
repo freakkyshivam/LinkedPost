@@ -1,11 +1,11 @@
 import { env } from "../../../config/env.js";
-import axios from "axios";
-import { saveUser } from "../../auth/utils/save_user_in_db.js";
+import { exchangeLinkedInCode, getLinkedInUserInfo } from "../../../integrations/social/linkedin/linkedin.oauth.js";
+import { saveUser } from "../utils/save-user-in-db.js";
 import { sessions, users, linkedin_oauth_token } from "../../../db/index.js";
 import db from "../../../db/db.js";
 import { and, eq } from "drizzle-orm";
 import { type Response } from "express";
-import logger from "../../../shared/pino/logger.js";
+import logger from "../../../shared/logger/logger.js";
 
 type LinkedinProfile = {
   linkedinId: string;
@@ -14,36 +14,17 @@ type LinkedinProfile = {
   picture?: string;
 };
 
- export const exchangeCodeForToken = async (code: string) => {
-   const params = new URLSearchParams({
-      grant_type: "authorization_code",
-      code : code,
-      redirect_uri: env.LINKEDIN_REDIRECT_URI,
-      client_id: env.LINKEDIN_CLIENT_ID,
-      client_secret: env.LINKEDIN_CLIENT_SECRET,
-    });
-    
-     const tokenResponse = await axios.post(
-      "https://www.linkedin.com/oauth/v2/accessToken",
-      params,
-      { headers: { "Content-Type": "application/x-www-form-urlencoded" } },
-    );
-
-    logger.info({ module: "auth", strategy: "linkedin", action: "exchangeCodeForToken" }, "exchanged linkedin oauth code for token");
-    return tokenResponse.data;
+export const exchangeCodeForToken = async (code: string) => {
+  const data = await exchangeLinkedInCode(code, env.LINKEDIN_REDIRECT_URI);
+  logger.info({ module: "auth", strategy: "linkedin", action: "exchangeCodeForToken" }, "exchanged linkedin oauth code for token");
+  return data;
 };
 
-
-export const getLinkedinUser = async (access_token : string)=>{
- const {data} = await axios.get(
-      "https://api.linkedin.com/v2/userinfo",
-      {
-        headers: { Authorization: `Bearer ${access_token}` },
-      },
-    );
-    logger.info({ module: "auth", strategy: "linkedin", action: "getLinkedinUser" }, "fetched linkedin user profile");
-    return data
-}
+export const getLinkedinUser = async (access_token: string) => {
+  const data = await getLinkedInUserInfo(access_token);
+  logger.info({ module: "auth", strategy: "linkedin", action: "getLinkedinUser" }, "fetched linkedin user profile");
+  return data;
+};
 
 export const loginWithLinkedin = async (
   profile: LinkedinProfile, res : Response

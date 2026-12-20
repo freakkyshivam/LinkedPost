@@ -3,17 +3,21 @@ import type { Request, Response } from "express";
 import crypto from "node:crypto";
 import { env } from "../../../../config/env.js";
 
-import { saveUser } from "../../utils/save_user_in_db.js";
+import { saveUser } from "../../utils/save-user-in-db.js";
 import {
   saveSessions,
 } from "../../utils/auth.utils.js";
 import { sessions, users, linkedin_oauth_token } from "../../../../db/index.js";
 import db from "../../../../db/db.js";
 import { and, eq } from "drizzle-orm";
-import axios from "axios";
-import { saveLinkedinToken } from "../../utils/save_linkedin_tokens.js";
-import { emailQueue } from "../../../notifications/queue/v1/queue.js";
-import logger from "../../../../shared/pino/logger.js";
+import {
+  exchangeLinkedInCode,
+  getLinkedInAuthorizationUrl,
+  getLinkedInUserInfo,
+} from "../../../../integrations/social/linkedin/linkedin.oauth.js";
+import { saveLinkedinToken } from "../../utils/save-linkedin-tokens.js";
+import { emailQueue } from "../../../../jobs/queues/v1/email.queue.js";
+import logger from "../../../../shared/logger/logger.js";
 
  
 // inititate linkedin
@@ -21,13 +25,7 @@ export const initiateLinkedIn = (req: Request, res: Response) => {
   const state = crypto.randomBytes(32).toString("hex");
   req.session.oauthState = state;
 
-  const params = new URLSearchParams({
-    response_type: "code",
-    client_id: env.LINKEDIN_CLIENT_ID,
-    redirect_uri: env.LINKEDIN_REDIRECT_URI,
-    state,
-    scope: "openid profile email w_member_social",
-  });
+  const authorizationUrl = getLinkedInAuthorizationUrl(state, env.LINKEDIN_REDIRECT_URI);
 
   req.session.save((err) => {
     if (err) {
@@ -35,7 +33,7 @@ export const initiateLinkedIn = (req: Request, res: Response) => {
       return res.status(500).json({ error: "Session error" });
     }
     logger.info({ module: "auth", controller: "linkedin_v1", subController: "initiateLinkedIn" }, "initiated linkedin oauth");
-    res.redirect(`https://www.linkedin.com/oauth/v2/authorization?${params}`);
+    res.redirect(authorizationUrl);
   });
 };
 
@@ -70,32 +68,14 @@ export const linkedinCallback = async (req: Request, res: Response) => {
       });
     }
 
-    const params = new URLSearchParams({
-      grant_type: "authorization_code",
+    const { access_token, expires_in } = await exchangeLinkedInCode(
       code,
-      redirect_uri: env.LINKEDIN_REDIRECT_URI,
-      client_id: env.LINKEDIN_CLIENT_ID,
-      client_secret: env.LINKEDIN_CLIENT_SECRET,
-    });
-
-    const tokenResponse = await axios.post(
-      "https://www.linkedin.com/oauth/v2/accessToken",
-      params,
-      { headers: { "Content-Type": "application/x-www-form-urlencoded" } },
+      env.LINKEDIN_REDIRECT_URI,
     );
-
-    const { access_token, expires_in } = tokenResponse.data;
-
     const expiresAt = new Date(Date.now() + expires_in * 1000);
 
-    const userInfoResponse = await axios.get(
-      "https://api.linkedin.com/v2/userinfo",
-      {
-        headers: { Authorization: `Bearer ${access_token}` },
-      },
-    );
-
-    const { sub: linkedinId, name, email, picture } = userInfoResponse.data;
+    const profile = await getLinkedInUserInfo(access_token);
+    const { sub: linkedinId, name, email, picture } = profile;
 
     if (!email) {
       logger.warn({ module: "auth", controller: "linkedin_v1", subController: "linkedinCallback" }, "linkedin userinfo missing email");

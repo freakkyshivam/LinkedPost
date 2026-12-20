@@ -30,7 +30,7 @@
 ### ⏰ Scheduling & Automation
 - **Per-User Draft Schedule** — Configure which days and what time drafts should be generated.
 - **Cron-Driven Generation** — `node-cron` triggers BullMQ jobs based on each user's schedule.
-- **Auto-Publish Cron** — Runs every 15 minutes, publishes drafts past the review window.
+- **Auto-Publish Cron** — Runs every minute, publishes drafts past the review window.
 - **Scheduled Publishing** — Queue posts for a specific date/time, published to the minute.
 
 ### 📊 Dashboard
@@ -41,10 +41,347 @@
 
 ---
 
+## Project structure
+
+Start the backend from `backend/` with `npm run dev`, or use `npm run build` followed by `npm start`. The same process serves HTTP and starts background work. Importing `app.ts` starts workers and registers cron jobs. Running another copy also starts those jobs.
+
+| Under `backend/src/` | Responsibility |
+|---|---|
+| `server.ts`, `app.ts`, `health.ts` | HTTP listener, Express setup and dependency health checks |
+| `api/v1/`, `api/v2/` | Route paths, middleware order and controller bindings |
+| `modules/` | Auth, user, post, automation and notification logic, with separate controllers where contracts differ |
+| `integrations/` | LinkedIn OAuth and posts, Google identity, four AI provider clients and the Nodemailer transport |
+| `jobs/` | BullMQ queues, workers and cron schedulers grouped by role and version |
+| `db/` | PostgreSQL connection and Drizzle schemas. The schema entry point remains `db/index.ts` |
+| `config/`, `shared/` | Environment, Redis, Sentry, Express types, middleware, logging, rate limits, validators and utilities |
+
+`integrations/social/linkedin/linkedin.oauth.ts` builds authorization URLs, exchanges codes and retrieves profiles. The V1 login and connection controllers choose their respective callback URLs, validate state and manage sessions, account linking and encrypted token storage.
+
+`integrations/social/linkedin/linkedin.publisher.ts` sends the publish and delete requests. The automation and post services retain token lookup, expiry checks, decryption, ownership checks, database writes and application error handling. Both API versions still use the shared publishing service.
+
+The insights service combines Gemini calls with prompt construction and persistence. Moving only its SDK calls would require splitting the service. Notification services and templates stay together under `modules/notifications/`.
+
+See the [frontend structure and migration](frontend/README.md#project-structure) for screen ownership, shared components and the Vite entry point.
+
+### Adding an API version
+
+Add routes for the new contracts under `api/vN/` and mount them explicitly in `app.ts`. Reuse compatible module functions. Keep request validation, response shape, status codes and authorization specific to each contract. Add a separate controller or service only when behavior differs. Check all supported versions before changing shared behavior, especially login, token refresh, LinkedIn connection and publishing. A new route version does not require copying a feature, schema or worker.
+
+<details>
+<summary>Complete backend/src tree (124 files)</summary>
+
+```text
+backend/src/
+├── api/
+│   ├── v1/
+│   │   ├── auth.routes.ts
+│   │   ├── automation.routes.ts
+│   │   └── user.routes.ts
+│   └── v2/
+│       ├── auth.routes.ts
+│       ├── post.routes.ts
+│       ├── two-fa.routes.ts
+│       └── user.routes.ts
+├── config/
+│   ├── env.ts
+│   ├── redis.ts
+│   └── sentry.ts
+├── db/
+│   ├── schema/
+│   │   ├── auth/
+│   │   │   ├── v1/
+│   │   │   │   ├── google_oauth.schema.ts
+│   │   │   │   ├── linkedin_oauth.schema.ts
+│   │   │   │   ├── session.schema.ts
+│   │   │   │   └── user.schema.ts
+│   │   │   ├── v2/
+│   │   │   │   ├── backup_codes.schema.ts
+│   │   │   │   ├── two_fa.schema.ts
+│   │   │   │   └── user_password.schema.ts
+│   │   │   └── index.ts
+│   │   ├── automation/
+│   │   │   ├── v1/
+│   │   │   │   └── scheduler.schema.ts
+│   │   │   └── index.ts
+│   │   ├── linkedin/
+│   │   │   ├── v1/
+│   │   │   │   └── linkedin_tokens.schema.ts
+│   │   │   ├── v2/
+│   │   │   │   └── keys.schema.ts
+│   │   │   └── index.ts
+│   │   ├── post/
+│   │   │   ├── v1/
+│   │   │   │   ├── posts.schema.ts
+│   │   │   │   └── topics.schema.ts
+│   │   │   ├── v2/
+│   │   │   │   ├── draft_tokens.schema.ts
+│   │   │   │   └── posts_v2.schema.ts
+│   │   │   └── index.ts
+│   │   └── user/
+│   │       ├── v2/
+│   │       │   ├── user_insights.schema.ts
+│   │       │   ├── user_persona.schema.ts
+│   │       │   ├── user_preferences.schema.ts
+│   │       │   ├── user_schedule.schema.ts
+│   │       │   └── writing_style.schema.ts
+│   │       └── index.ts
+│   ├── db.ts
+│   └── index.ts
+├── integrations/
+│   ├── ai/
+│   │   ├── claude.service.ts
+│   │   ├── gemini.service.ts
+│   │   ├── groq.service.ts
+│   │   └── openai.service.ts
+│   ├── email/
+│   │   └── nodemailer.ts
+│   ├── identity/
+│   │   └── google/
+│   │       └── google.strategy.ts
+│   └── social/
+│       └── linkedin/
+│           ├── linkedin.oauth.ts
+│           └── linkedin.publisher.ts
+├── jobs/
+│   ├── queues/
+│   │   ├── v1/
+│   │   │   ├── email.queue.ts
+│   │   │   └── post-generation.queue.ts
+│   │   └── v2/
+│   │       ├── auto-publish.queue.ts
+│   │       ├── draft.queue.ts
+│   │       ├── email.queue.ts
+│   │       └── user-insights.queue.ts
+│   ├── schedulers/
+│   │   ├── v1/
+│   │   │   ├── post-generation.cron.ts
+│   │   │   └── token-expiry.cron.ts
+│   │   └── v2/
+│   │       ├── auto-publish.cron.ts
+│   │       ├── draft-generation.cron.ts
+│   │       └── scheduled-publish.cron.ts
+│   └── workers/
+│       ├── v1/
+│       │   ├── email.worker.ts
+│       │   └── post-generation.worker.ts
+│       └── v2/
+│           ├── auto-publish.worker.ts
+│           ├── draft.worker.ts
+│           ├── email.worker.ts
+│           └── user-insights.worker.ts
+├── modules/
+│   ├── auth/
+│   │   ├── controllers/
+│   │   │   ├── v1/
+│   │   │   │   ├── auth.controller.ts
+│   │   │   │   ├── connect-linkedin.controller.ts
+│   │   │   │   ├── google.controller.ts
+│   │   │   │   └── linkedin.controller.ts
+│   │   │   └── v2/
+│   │   │       ├── auth.controller.ts
+│   │   │       ├── google.controller.ts
+│   │   │       └── two-fa.controller.ts
+│   │   ├── services/
+│   │   │   └── two-fa.service.ts
+│   │   ├── strategies/
+│   │   │   └── linkedin.strategy.ts
+│   │   └── utils/
+│   │       ├── auth.utils.ts
+│   │       ├── generate-otp.ts
+│   │       ├── save-linkedin-tokens.ts
+│   │       └── save-user-in-db.ts
+│   ├── automation/
+│   │   ├── constants/
+│   │   │   └── v1/
+│   │   │       ├── content-prompt.ts
+│   │   │       └── learning-challenge-prompt.ts
+│   │   ├── controllers/
+│   │   │   └── v1/
+│   │   │       └── scheduler.controller.ts
+│   │   ├── services/
+│   │   │   ├── v1/
+│   │   │   │   └── content-generation.service.ts
+│   │   │   ├── v2/
+│   │   │   │   └── content-generation.service.ts
+│   │   │   ├── insights.service.ts
+│   │   │   └── linkedin-publish.service.ts
+│   │   └── utils/
+│   │       └── calculate-next-run-time.ts
+│   ├── notifications/
+│   │   ├── services/
+│   │   │   ├── v1/
+│   │   │   │   └── mail.service.ts
+│   │   │   └── v2/
+│   │   │       └── mail.service.ts
+│   │   └── templates/
+│   │       ├── v1/
+│   │       │   └── email.templates.ts
+│   │       └── v2/
+│   │           ├── email.templates.ts
+│   │           ├── post-failed.template.ts
+│   │           ├── post-success.template.ts
+│   │           └── review-draft.template.ts
+│   ├── post/
+│   │   ├── controllers/
+│   │   │   ├── v1/
+│   │   │   │   └── post.controller.ts
+│   │   │   └── v2/
+│   │   │       ├── delete.controller.ts
+│   │   │       ├── draft.controller.ts
+│   │   │       ├── generate.controller.ts
+│   │   │       ├── post.controller.ts
+│   │   │       └── publish.controller.ts
+│   │   └── services/
+│   │       ├── post.service.ts
+│   │       ├── prompt.service.ts
+│   │       └── token.service.ts
+│   └── user/
+│       └── controllers/
+│           ├── v1/
+│           │   ├── keys.controller.ts
+│           │   ├── topic.controller.ts
+│           │   └── user.controller.ts
+│           └── v2/
+│               ├── onboarding.controller.ts
+│               ├── password.controller.ts
+│               ├── scheduler.controller.ts
+│               ├── user-preferences.controller.ts
+│               ├── user.controller.ts
+│               └── writing-style.controller.ts
+├── shared/
+│   ├── logger/
+│   │   └── logger.ts
+│   ├── middlewares/
+│   │   └── auth.middleware.ts
+│   ├── rate-limit/
+│   │   └── auth-rate-limit.ts
+│   ├── types/
+│   │   ├── express.d.ts
+│   │   └── session.d.ts
+│   ├── utils/
+│   │   ├── async-handler.ts
+│   │   ├── cron-utils.ts
+│   │   └── encrypt-decrypt-key.ts
+│   └── validators/
+│       ├── v1/
+│       │   ├── keys.validator.ts
+│       │   └── topic.validator.ts
+│       └── v2/
+│           ├── onboarding.validator.ts
+│           ├── user-preferences.validator.ts
+│           ├── user-schedule.validator.ts
+│           └── writing-style.validator.ts
+├── app.ts
+├── health.ts
+└── server.ts
+```
+
+</details>
+
+<details>
+<summary>Backend migration by file (67 moves)</summary>
+
+Paths are relative to `backend/src/`. The last column counts updated import and re-export paths in each file. A zero means the file moved intact. The comparison starts after the V1 and V2 route migration.
+
+| Previous path | Current path | Paths updated |
+|---|---|---:|
+| `api/v1/auth.routes.ts` | Unchanged | 2 |
+| `api/v1/automation.routes.ts` | Unchanged | 2 |
+| `api/v1/user.routes.ts` | Unchanged | 5 |
+| `api/v2/auth.routes.ts` | Unchanged | 4 |
+| `api/v2/post.routes.ts` | Unchanged | 1 |
+| `api/v2/twoFa.routes.ts` | `api/v2/two-fa.routes.ts` | 3 |
+| `api/v2/user.routes.ts` | Unchanged | 7 |
+| `app.ts` | Unchanged | 11 |
+| `config/nodemailer.ts` | `integrations/email/nodemailer.ts` | 1 |
+| `config/redis.ts` | Unchanged | 1 |
+| `health.ts` | Unchanged | 1 |
+| `modules/auth/controllers/v1/auth.controller.ts` | Unchanged | 1 |
+| `modules/auth/controllers/v1/connect.linkedin.controller.ts` | `modules/auth/controllers/v1/connect-linkedin.controller.ts` | 2 |
+| `modules/auth/controllers/v1/google.controller.ts` | Unchanged | 4 |
+| `modules/auth/controllers/v1/linkedin.controller.ts` | Unchanged | 4 |
+| `modules/auth/controllers/v2/auth.controller.ts` | Unchanged | 4 |
+| `modules/auth/controllers/v2/google.controller.ts` | Unchanged | 4 |
+| `modules/auth/controllers/v2/twoFa.controller.ts` | `modules/auth/controllers/v2/two-fa.controller.ts` | 5 |
+| `modules/auth/services/twoFa.service.ts` | `modules/auth/services/two-fa.service.ts` | 0 |
+| `modules/auth/strategies/google.strategy.ts` | `integrations/identity/google/google.strategy.ts` | 1 |
+| `modules/auth/strategies/linkedin.strategy.ts` | Unchanged | 2 |
+| `modules/auth/utils/auth.utils.ts` | Unchanged | 1 |
+| `modules/auth/utils/generate_otp.ts` | `modules/auth/utils/generate-otp.ts` | 0 |
+| `modules/auth/utils/save_linkedin_tokens.ts` | `modules/auth/utils/save-linkedin-tokens.ts` | 1 |
+| `modules/auth/utils/save_user_in_db.ts` | `modules/auth/utils/save-user-in-db.ts` | 1 |
+| `modules/automation/constant/content-prompt.ts` | `modules/automation/constants/v1/learning-challenge-prompt.ts` | 0 |
+| `modules/automation/constant/v1/content-prompt.ts` | `modules/automation/constants/v1/content-prompt.ts` | 0 |
+| `modules/automation/queue/v1/queue.ts` | `jobs/queues/v1/post-generation.queue.ts` | 2 |
+| `modules/automation/queue/v1/worker.ts` | `jobs/workers/v1/post-generation.worker.ts` | 7 |
+| `modules/automation/queue/v2/auto-publish/auto.publish.queue.ts` | `jobs/queues/v2/auto-publish.queue.ts` | 2 |
+| `modules/automation/queue/v2/auto-publish/auto.publish.worker.ts` | `jobs/workers/v2/auto-publish.worker.ts` | 8 |
+| `modules/automation/queue/v2/draft/draft.queue.ts` | `jobs/queues/v2/draft.queue.ts` | 2 |
+| `modules/automation/queue/v2/draft/draft.worker.ts` | `jobs/workers/v2/draft.worker.ts` | 8 |
+| `modules/automation/queue/v2/user-insights/user_insights.queue.ts` | `jobs/queues/v2/user-insights.queue.ts` | 3 |
+| `modules/automation/queue/v2/user-insights/user_insights.worker.ts` | `jobs/workers/v2/user-insights.worker.ts` | 3 |
+| `modules/automation/schedular/v1/schedular.controller.ts` | `modules/automation/controllers/v1/scheduler.controller.ts` | 1 |
+| `modules/automation/schedular/v1/schedular_crone.service.ts` | `jobs/schedulers/v1/post-generation.cron.ts` | 5 |
+| `modules/automation/schedular/v2/auto_publish_cron.ts` | `jobs/schedulers/v2/auto-publish.cron.ts` | 4 |
+| `modules/automation/schedular/v2/draft_generation_cron.ts` | `jobs/schedulers/v2/draft-generation.cron.ts` | 5 |
+| `modules/automation/schedular/v2/scheduled_publish_cron.ts` | `jobs/schedulers/v2/scheduled-publish.cron.ts` | 5 |
+| `modules/automation/service/ai/provider/claude.service.ts` | `integrations/ai/claude.service.ts` | 1 |
+| `modules/automation/service/ai/provider/gemini.service.ts` | `integrations/ai/gemini.service.ts` | 1 |
+| `modules/automation/service/ai/provider/groq.service.ts` | `integrations/ai/groq.service.ts` | 1 |
+| `modules/automation/service/ai/provider/openai.service.ts` | `integrations/ai/openai.service.ts` | 1 |
+| `modules/automation/service/ai/service/v1/content-generation.service.ts` | `modules/automation/services/v1/content-generation.service.ts` | 7 |
+| `modules/automation/service/ai/service/v2/content_gene_v2.service.ts` | `modules/automation/services/v2/content-generation.service.ts` | 6 |
+| `modules/automation/service/insights/insights.service.ts` | `modules/automation/services/insights.service.ts` | 4 |
+| `modules/automation/service/linkedin/publish.service.ts` | `modules/automation/services/linkedin-publish.service.ts` | 4 |
+| `modules/automation/utils/calculateNextRunTime.ts` | `modules/automation/utils/calculate-next-run-time.ts` | 0 |
+| `modules/notifications/controller/v1/token_expire_mail.controller.ts` | `jobs/schedulers/v1/token-expiry.cron.ts` | 4 |
+| `modules/notifications/queue/v1/queue.ts` | `jobs/queues/v1/email.queue.ts` | 3 |
+| `modules/notifications/queue/v1/worker.ts` | `jobs/workers/v1/email.worker.ts` | 5 |
+| `modules/notifications/queue/v2/queue.ts` | `jobs/queues/v2/email.queue.ts` | 3 |
+| `modules/notifications/queue/v2/worker.ts` | `jobs/workers/v2/email.worker.ts` | 6 |
+| `modules/notifications/service/v1/mail.service.ts` | `modules/notifications/services/v1/mail.service.ts` | 3 |
+| `modules/notifications/service/v2/mail.v2.service.ts` | `modules/notifications/services/v2/mail.service.ts` | 6 |
+| `modules/notifications/template/v1/email.templates.ts` | `modules/notifications/templates/v1/email.templates.ts` | 0 |
+| `modules/notifications/template/v2/email.templates.v2.ts` | `modules/notifications/templates/v2/email.templates.ts` | 0 |
+| `modules/notifications/template/v2/post_failed.template.v2.ts` | `modules/notifications/templates/v2/post-failed.template.ts` | 0 |
+| `modules/notifications/template/v2/post_success.template.v2.ts` | `modules/notifications/templates/v2/post-success.template.ts` | 0 |
+| `modules/notifications/template/v2/review_draft.template.v2.ts` | `modules/notifications/templates/v2/review-draft.template.ts` | 0 |
+| `modules/post/controllers/v2/delete.controller.ts` | Unchanged | 2 |
+| `modules/post/controllers/v2/draft.controller.ts` | Unchanged | 3 |
+| `modules/post/controllers/v2/generate.controller.ts` | Unchanged | 2 |
+| `modules/post/controllers/v2/post.controller.ts` | Unchanged | 3 |
+| `modules/post/controllers/v2/publish.controller.ts` | Unchanged | 5 |
+| `modules/post/service/post.service.ts` | `modules/post/services/post.service.ts` | 2 |
+| `modules/post/service/prompt.service.ts` | `modules/post/services/prompt.service.ts` | 0 |
+| `modules/post/service/token.service.ts` | `modules/post/services/token.service.ts` | 1 |
+| `modules/user/controller/v1/keys.controller.ts` | `modules/user/controllers/v1/keys.controller.ts` | 1 |
+| `modules/user/controller/v1/post.controller.ts` | `modules/post/controllers/v1/post.controller.ts` | 4 |
+| `modules/user/controller/v1/topic.controller.ts` | `modules/user/controllers/v1/topic.controller.ts` | 1 |
+| `modules/user/controller/v1/user.controller.ts` | `modules/user/controllers/v1/user.controller.ts` | 2 |
+| `modules/user/controller/v2/onboarding.controller.ts` | `modules/user/controllers/v2/onboarding.controller.ts` | 1 |
+| `modules/user/controller/v2/password.controller.ts` | `modules/user/controllers/v2/password.controller.ts` | 3 |
+| `modules/user/controller/v2/schedular.controller.ts` | `modules/user/controllers/v2/scheduler.controller.ts` | 3 |
+| `modules/user/controller/v2/user.controller.ts` | `modules/user/controllers/v2/user.controller.ts` | 4 |
+| `modules/user/controller/v2/user_preferences.controller.ts` | `modules/user/controllers/v2/user-preferences.controller.ts` | 2 |
+| `modules/user/controller/v2/writing_style.controller.ts` | `modules/user/controllers/v2/writing-style.controller.ts` | 2 |
+| `server.ts` | Unchanged | 1 |
+| `shared/@types/express.d.ts` | `shared/types/express.d.ts` | 0 |
+| `shared/@types/session.d.ts` | `shared/types/session.d.ts` | 0 |
+| `shared/middlewares/auth.middleware.ts` | Unchanged | 1 |
+| `shared/pino/logger.ts` | `shared/logger/logger.ts` | 0 |
+| `shared/rateLimit/auth-rate-limit.ts` | `shared/rate-limit/auth-rate-limit.ts` | 0 |
+| `shared/utils/asyncHandler.ts` | `shared/utils/async-handler.ts` | 0 |
+| `shared/utils/cron_utils.ts` | `shared/utils/cron-utils.ts` | 0 |
+| `shared/validators/v2/user_preferences.validator.ts` | `shared/validators/v2/user-preferences.validator.ts` | 0 |
+| `shared/validators/v2/user_schedule.validator.ts` | `shared/validators/v2/user-schedule.validator.ts` | 0 |
+| `shared/validators/v2/writing_style.validator.ts` | `shared/validators/v2/writing-style.validator.ts` | 0 |
+
+</details>
+
 ## 💻 Tech Stack
 
 ### Frontend
-React 19, TypeScript, Vite, TailwindCSS 4, React Router 7, Zustand, React Hook Form + Zod, Radix UI
+React 18, TypeScript, Vite, TailwindCSS 3, React Router 6, Zustand, React Hook Form + Zod, Radix UI
 
 ### Backend
 | Technology | Purpose |
@@ -60,17 +397,11 @@ React 19, TypeScript, Vite, TailwindCSS 4, React Router 7, Zustand, React Hook F
 | Nodemailer | Transactional emails |
 | Zod | Env & input validation |
 
-### Testing
-| Technology | Purpose |
-|-----------|---------|
-| Vitest | Test runner |
-| Supertest | HTTP integration tests |
-
 ---
 
 ## 📡 API Reference
 
-All endpoints are prefixed with `/api/v2`.
+The 26 V1 operations and 35 V2 operations remain active. V1 supplies LinkedIn login and connection, session refresh, logout, API keys, topic management and scheduling. The tables below cover V2. See [the V1 and V2 route files](backend/src/api/) for the exact registrations.
 
 ### Auth — `/api/v2/auth`
 
@@ -104,8 +435,9 @@ All endpoints are prefixed with `/api/v2`.
 | `PATCH` | `/preferences` | ✅ | Update automation preferences |
 | `GET` | `/schedule` | ✅ | Fetch draft generation schedule |
 | `PATCH` | `/schedule` | ✅ | Update draft generation schedule |
-| `POST` | `/change-password` | ✅ | Change password |
-| `GET` | `/dashboard` | ✅ | Get dashboard analytics |
+| `POST` | `/set-password/request-otp` | ✅ | Request an OTP |
+| `POST` | `/set-password` | ✅ | Set a password |
+| `PATCH` | `/update-password` | ✅ | Update a password |
 
 ### Posts — `/api/v2/posts`
 
@@ -117,6 +449,11 @@ All endpoints are prefixed with `/api/v2`.
 | `GET` | `/:postId` | ✅ | Get single post details |
 | `POST` | `/:postId/publish` | ✅ | Publish draft to LinkedIn |
 | `DELETE` | `/:postId` | ✅ | Soft-delete post + remove from LinkedIn |
+| `POST` | `/:postId/archive` | ✅ | Archive a post |
+| `POST` | `/:postId/unarchive` | ✅ | Restore an archived post |
+| `POST` | `/:postId/review/email` | ✅ | Email a review link |
+| `POST` | `/:postId/review-email` | ✅ | Alternate review email path |
+| `PATCH` | `/:postId/review` | ✅ | Edit a review |
 
 ### Magic Link Review — `/api/v2/posts/review` (no auth)
 
@@ -130,22 +467,20 @@ All endpoints are prefixed with `/api/v2`.
 
 ## 🔄 Background Jobs
 
-### Queues (BullMQ + Redis)
+### Queues and schedulers
 
-| Queue | Purpose | Job ID Pattern |
-|-------|---------|----------------|
-| `draft-generation-v2` | Generate AI posts from user profile context | `gen_${userId}_${date}` |
-| `email-notification-v2` | Send transactional emails | `email_${postId}` |
-| `auto-publish-v2` | Auto-publish drafts after review window | `auto_${postId}` |
-| `user-insights` | AI-powered user profile analysis | — |
+Queue producers live under `jobs/queues/`. Consumers live under `jobs/workers/`. The five scheduler functions under `jobs/schedulers/` are invoked by `app.ts`.
 
-### Cron Jobs
+| Queue | Producer and schedule | Job ID |
+|---|---|---|
+| `post-generation` | V1 due topics checked every minute | BullMQ default |
+| `email-send` | V1 notifications, V2 Google welcome email and daily token check at `0 9 * * *` | BullMQ default |
+| `draft-generation-v2` | Due user schedules checked every minute | `gen_${userId}_${date}` |
+| `email-queue-v2` | V2 reviews, security and publishing notifications | BullMQ default |
+| `auto-publish-v2` | Expired draft reviews and scheduled posts checked every minute | `auto_${postId}` or `sched_${postId}` |
+| `user_insights` | Published content queued for writing insights | BullMQ default |
 
-| Cron | Frequency | Purpose |
-|------|-----------|---------|
-| Draft Generation | Per-user configured | Triggers AI draft generation based on `draft_schedule` |
-| Auto Publish | Every 15 minutes | Publishes drafts past review window (if auto-publish enabled) |
-| Scheduled Publish | Every minute | Publishes posts scheduled for a specific time |
+The normal startup path loads five consumers. The existing `user-insights.worker.ts` file is outside that path. Its queue is still populated.
 
 ### Email Types
 
@@ -156,8 +491,8 @@ All endpoints are prefixed with `/api/v2`.
 | `password_reset_alert` | Password successfully reset |
 | `2fa_enabled_alert` | 2FA activated |
 | `2fa_disabled_otp` | OTP to confirm 2FA disable |
-| `draft_review` | New AI draft ready for review (magic link) |
-| `post_published` | Post successfully published to LinkedIn |
+| `review_draft` | New AI draft ready for review (magic link) |
+| `post_success_v2` | Post successfully published to LinkedIn |
 
 ---
 
@@ -179,25 +514,28 @@ All endpoints are prefixed with `/api/v2`.
 | Table | Purpose |
 |-------|---------|
 | `two_fa_schema` | 2FA enabled flag + TOTP secret |
-| `backupCodesTable` | SHA-256 hashed backup codes with used flag |
+| `backup_codes` | SHA-256 hashed backup codes with used flag |
 
 ### User Profile & Preferences
 
 | Table | Purpose |
 |-------|---------|
-| `user_profile` | Role, focus, goal, onboarding status |
+| `user_persona` | Role, focus, goal, onboarding status |
 | `writing_style` | Tone, post length, language, hashtags, emoji |
 | `user_preferences` | Auto-publish, review window hours, email notifications |
-| `draft_schedule` | Enabled flag, generation time, active days (JSONB) |
-| `user_insights` | AI-generated profile analysis (JSONB) |
+| `user_schedule` | Frequency, time zone and next run |
+| `user_insights` | AI-generated writing profile |
 
 ### Content
 
 | Table | Purpose |
 |-------|---------|
+| `topics` | V1 learning topics |
+| `scheduler` | V1 topic schedules |
+| `posts` | V1 topic posts |
 | `posts_v2` | Generated + final content, status, images, LinkedIn URN |
 | `draft_tokens` | Magic link tokens (hashed, one-time, TTL) |
-| `api_keys` | Encrypted AI provider keys (OpenAI, Gemini, Anthropic, Groq) |
+| `keys` | Encrypted AI provider keys (OpenAI, Gemini, Anthropic, Groq) |
 
 ---
 
@@ -223,7 +561,7 @@ npm run dev              # Start dev server
 ```bash
 cd frontend
 npm install
-cp .env.example .env    # Set VITE_API_URL
+cp .env.example .env    # Set VITE_API_BASE_URL
 npm run dev              # Start Vite dev server
 ```
 
@@ -253,7 +591,7 @@ npm run dev              # Start Vite dev server
 
 ## 🧪 Testing
 
-Tests cover auth utilities, OTP generation, 2FA service, auth controllers, and 2FA controller routes.
+The backend package declares Vitest scripts. This checkout has no test files or declared Vitest dependency. The commands below require the runner to be available.
 
 ```bash
 cd backend

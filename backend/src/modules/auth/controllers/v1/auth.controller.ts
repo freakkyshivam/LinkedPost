@@ -14,7 +14,7 @@ import { sessions, users } from "../../../../db/index.js";
 import db from "../../../../db/db.js";
 import { and, eq } from "drizzle-orm";
 import jwt from "jsonwebtoken";
-import logger from "../../../../shared/pino/logger.js";
+import logger from "../../../../shared/logger/logger.js";
  
 
 

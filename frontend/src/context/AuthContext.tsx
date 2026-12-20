@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { authService, type AuthUser } from '../services/authService';
+import { authService, type AuthUser } from '../features/auth/services/auth.service';
 import { session } from '@/types';
 import { PageLoader } from '../components/ui/Spinner';
 

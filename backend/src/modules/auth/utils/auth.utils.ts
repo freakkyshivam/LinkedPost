@@ -7,7 +7,7 @@ import db from '../../../db/db.js';
  import type { Request, Response } from 'express';
  import { eq, type InferSelectModel } from 'drizzle-orm';
 import crypto from 'node:crypto'
-import logger from '../../../shared/pino/logger.js';
+import logger from '../../../shared/logger/logger.js';
  export type IUser = InferSelectModel<typeof users>;
 
 export const generateAccessToken = (id: string, email: string) => {
