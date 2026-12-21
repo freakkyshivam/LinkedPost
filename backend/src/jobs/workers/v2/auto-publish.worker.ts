@@ -2,8 +2,8 @@ import { Worker, type Job } from "bullmq";
 import redis from "../../../config/redis.js";
 import db from "../../../db/db.js";
 import { posts_v2, userInsights, users } from "../../../db/index.js";
-import { and, eq } from "drizzle-orm";
-import { publishToLinkedIn } from "../../../modules/automation/services/linkedin-publish.service.js";
+import { and, eq, isNull } from "drizzle-orm";
+import { publishStoredPost } from "../../../modules/post/services/post.service.js";
 import { getLinkedInPostUrl } from "../../../integrations/social/linkedin/linkedin.publisher.js";
 import { emailQueueV2 } from "../../queues/v2/email.queue.js";
 import { saveUserInsights } from "../../../modules/automation/services/insights.service.js";
@@ -25,39 +25,9 @@ const worker = new Worker(
       "auto publish worker job started",
     );
 
-    const [postData] = await db
-      .select()
-      .from(posts_v2)
-      .where(and(eq(posts_v2.id, post_id), eq(posts_v2.status, "draft")));
-
-    if (!postData) {
-      logger.error(
-        {
-          jobId: job.id,
-          postId: post_id,
-          module: "automation",
-          worker: "auto-publish-v2",
-        },
-        "post data not found ",
-      );
-      throw new Error("INVALID_POSTDATA");
-    }
-
-    const content = postData.edited_content ?? postData.generated_content;
-
-    const data = await publishToLinkedIn(postData.user_id, content);
-
-    await db
-      .update(posts_v2)
-      .set({
-        linkedin_post_urn: data.id,
-        published_content: content,
-        status: "published",
-        published_at: new Date(),
-      })
-      .where(
-        and(eq(posts_v2.id, post_id), eq(posts_v2.user_id, postData.user_id)),
-      );
+    const result = await publishStoredPost(post_id, { queued: true, userId: job.data.user_id });
+    if (!result) return; // cancelled or already published
+    const { data, content, postData } = result;
 
     logger.info(
       {
@@ -171,7 +141,7 @@ worker.on("failed", async (job, err) => {
           updated_at: new Date(),
         })
         .where(
-          and(eq(posts_v2.user_id, job.data.user_id), eq(posts_v2.id, failedPostId)),
+          and(eq(posts_v2.user_id, job.data.user_id), eq(posts_v2.id, failedPostId), eq(posts_v2.status, "draft"), isNull(posts_v2.deleted_at)),
         )
         .returning();
 

@@ -130,7 +130,7 @@ const V1_ENDPOINTS: Record<string, Endpoint[]> = {
     {
       method: 'GET',
       path: '/api/v1/auth/active-session',
-      desc: 'Returns info about the existing active session when a user tries to log in from a second device. Reads pendingUserId from the express session and queries the DB for the current session\'s device/IP/timestamp.',
+      desc: 'Returns info about the existing active session when a user tries to log in from a second device. Reads the verified conflict from the Express session and queries the DB for the current session\'s device/IP/timestamp.',
       auth: 'None (uses session state)',
       responseBody: JSON.stringify({
         success: true,
@@ -149,7 +149,7 @@ const V1_ENDPOINTS: Record<string, Endpoint[]> = {
     {
       method: 'POST',
       path: '/api/v1/auth/terminate-other',
-      desc: 'Terminates the other existing session and logs in the current user. Reads pendingUserId from session, deletes all sessions for that user from the DB, creates a new session for the current login attempt, redirects to dashboard.',
+      desc: 'Terminates the other existing session and logs in the current user. Checks the verified session conflict and atomically replaces the original session, creates a new session for the current login attempt, redirects to dashboard.',
       auth: 'None (uses session state)',
       responseBody: '// 302 Redirect → /dashboard',
       statusCodes: [
@@ -297,32 +297,53 @@ const V1_ENDPOINTS: Record<string, Endpoint[]> = {
   'AI API Keys': [
     {
       method: 'POST',
-      path: '/api/v1/user/keys',
-      desc: 'Saves or updates the user\'s AI API key. Validates the aiProvider + aiApiKey prefix combination using Zod, encrypts the key using AES tied to the user\'s ID, stores a masked version for display, and upserts the record.',
+      path: '/api/v1/user/keys/models',
+      desc: 'List text model candidates with a new key or the stored key for this provider. No generation or changes to stored credentials.',
       auth: 'Cookie Session (requireToken)',
       requestFields: [
-        { field: 'aiApiKey', type: 'string', required: true, description: 'Must match provider prefix: AIza (gemini) | sk-proj (openai) | sk-ant (claude) | gsk_ (groq)' },
+        { field: 'aiProvider', type: 'enum', required: true, description: 'openai, gemini, claude or groq' },
+        { field: 'aiApiKey', type: 'string', required: false, description: 'Required unless using the saved provider and key' },
+      ],
+      requestBody: JSON.stringify({ aiProvider: 'openai' }, null, 2),
+      responseBody: JSON.stringify({ success: true, data: { aiProvider: 'openai', models: ['gpt-4o-mini'] } }, null, 2),
+      statusCodes: [
+        { code: '200', meaning: 'Filtered candidates. An empty list allows custom IDs.' },
+        { code: '403', meaning: 'Check model permissions' },
+        { code: '422', meaning: 'Check credentials' },
+        { code: '429', meaning: 'Provider rate limit' },
+        { code: '503', meaning: 'Provider unavailable' },
+      ],
+    },
+    {
+      method: 'POST',
+      path: '/api/v1/user/keys',
+      desc: 'Validates model metadata and saves your content provider, encrypted key and model. Leave the key blank to reuse it for the same provider.',
+      auth: 'Cookie Session (requireToken)',
+      requestFields: [
+        { field: 'aiApiKey', type: 'string', required: false, description: 'Required for a new provider' },
+        { field: 'modelName', type: 'string', required: false, description: 'Listed or custom model ID. Omission preserves the existing selection or historical default.' },
         { field: 'aiProvider', type: 'enum', required: true, description: 'One of: "gemini", "openai", "claude", "groq"' },
       ],
-      requestBody: JSON.stringify({ aiApiKey: 'AIzaSy...', aiProvider: 'gemini' }, null, 2),
-      responseBody: JSON.stringify({ success: true, msg: 'Keys saved securely' }, null, 2),
+      requestBody: JSON.stringify({ aiProvider: 'openai', modelName: 'gpt-4o-mini' }, null, 2),
+      responseBody: JSON.stringify({ success: true, msg: 'Keys saved securely', modelName: 'gpt-4o-mini' }, null, 2),
       statusCodes: [
         { code: '200', meaning: 'Key saved/updated' },
-        { code: '400', meaning: 'Validation failed (wrong key format/prefix)' },
+        { code: '400', meaning: 'Validation failed (invalid configuration)' },
         { code: '401', meaning: 'Unauthorized' },
       ],
-      notes: 'API Key Prefix Validation: gemini → AIza | openai → sk-proj | claude → sk-ant | groq → gsk_',
+      notes: 'A metadata lookup does not guarantee chat support. Check permissions and availability if saving fails.',
     },
     {
       method: 'GET',
       path: '/api/v1/user/keys',
-      desc: 'Returns the user\'s saved AI API key info. The real key is NEVER returned — only a masked version (e.g., AIza****...****abc) and the provider name.',
+      desc: 'Returns the user\'s saved AI API key info. The real key is NEVER returned — only a masked version (e.g., AIza****...****abc) and the configured provider and model.',
       auth: 'Cookie Session (requireToken)',
       responseBody: JSON.stringify({
         success: true,
         data: {
           aiApiKey: 'AIza****...****abc',
           aiProvider: 'gemini',
+          modelName: 'gemini-2.0-flash-lite',
           hasKeys: true,
         },
       }, null, 2),
@@ -529,7 +550,7 @@ const V2_ENDPOINTS: Record<string, Endpoint[]> = {
     {
       method: 'GET',
       path: '/api/v2/auth/google/callback',
-      desc: 'Google OAuth callback — same flow as V1, but additionally checks if the user has 2FA enabled. If twoFactorEnabled is true, saves pendingUserId to session and redirects to /auth/2fa/verify instead of /dashboard.',
+      desc: 'Google OAuth callback. Like V1, an enabled second factor requires a challenge before session creation.',
       auth: 'None',
       queryParams: [
         { field: 'code', type: 'string', required: true, description: 'Authorization code from Google' },
@@ -650,8 +671,8 @@ const V2_ENDPOINTS: Record<string, Endpoint[]> = {
     {
       method: 'POST',
       path: '/api/v2/auth/2fa/login/verify',
-      desc: 'Verifies a 2FA token during the login flow (after password auth succeeds but 2FA is required). Reads pendingUserId from session. Supports two types: "totp" — validates 6-digit code against stored TOTP secret; "backup" — SHA-256 hashes the code, checks against DB backup codes, deletes after use (one-time). Creates the full session and sets cookies on success.',
-      auth: 'None (uses session pendingUserId)',
+      desc: 'Verifies a 2FA token during the login flow (after password auth succeeds but 2FA is required). Reads twoFactorUserId from session. Supports two types: "totp" — validates 6-digit code against stored TOTP secret; "backup" — SHA-256 hashes the code, checks against DB backup codes, deletes after use (one-time). Creates the full session and sets cookies on success.',
+      auth: 'None (uses session twoFactorUserId)',
       rateLimit: { limiter: 'loginRateLimit', description: 'Prevents brute-force login attacks' },
       requestFields: [
         { field: 'token', type: 'string', required: true, description: 'TOTP code (6 digits) or backup code (8 chars)' },
@@ -1076,7 +1097,7 @@ const V2_ENDPOINTS: Record<string, Endpoint[]> = {
     {
       method: 'DELETE',
       path: '/api/v2/posts/:postId',
-      desc: 'Soft-deletes a post from the database (and deletes the live share from LinkedIn feed if published).',
+      desc: 'Cancels draft scheduling and review links. Published posts require LinkedIn confirmation before local soft deletion. An ambiguous remote 404 leaves the local record intact.',
       auth: 'Cookie Session (requireToken)',
       pathParams: [
         { param: 'postId', type: 'string (UUID)', description: 'UUID of the post' }
@@ -1087,7 +1108,13 @@ const V2_ENDPOINTS: Record<string, Endpoint[]> = {
       }, null, 2),
       statusCodes: [
         { code: '200', meaning: 'Post successfully deleted' },
-        { code: '400', meaning: 'Post ID missing / Post not found' },
+        { code: '400', meaning: 'Invalid UUID' },
+        { code: '403', meaning: 'Insufficient LinkedIn permissions' },
+        { code: '404', meaning: 'No active post belongs to this user' },
+        { code: '409', meaning: 'Check the connected account, credentials or post ID' },
+        { code: '429', meaning: 'Retry later' },
+        { code: '502', meaning: 'Provider did not confirm deletion' },
+        { code: '503', meaning: 'Network error' },
         { code: '401', meaning: 'Unauthorized' }
       ]
     }

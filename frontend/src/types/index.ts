@@ -72,18 +72,21 @@ export interface APIKeys {
   linkedinApiKey?: string;
   aiApiKey?: string;
   aiProvider?: AIProvider;
+  modelName?: string;
   hasKeys : boolean
 }
 
 export interface CreateAPIKeysPayload {
   aiApiKey?: string;
   aiProvider?: AIProvider;
+  modelName?: string;
 }
 
 export interface UpdateAPIKeysPayload {
   linkedinApiKey?: string;
   aiApiKey?: string;
   aiProvider?: AIProvider;
+  modelName?: string;
 }
 
 // Dashboard Stats

@@ -5,7 +5,7 @@ import { env } from "../../../../config/env.js";
 
 import { saveUser } from "../../utils/save-user-in-db.js";
 import {
-  saveSessions,
+  saveSessions, needsTwoFactor,
 } from "../../utils/auth.utils.js";
 import { sessions, users, linkedin_oauth_token } from "../../../../db/index.js";
 import db from "../../../../db/db.js";
@@ -68,6 +68,7 @@ export const linkedinCallback = async (req: Request, res: Response) => {
       });
     }
 
+    delete req.session.oauthState;
     const { access_token, expires_in } = await exchangeLinkedInCode(
       code,
       env.LINKEDIN_REDIRECT_URI,
@@ -109,10 +110,10 @@ export const linkedinCallback = async (req: Request, res: Response) => {
 
     await saveLinkedinToken(user.id, access_token, expiresAt);
 
+    if (await needsTwoFactor(req, user.id)) return res.redirect(`${clientUrl}/auth/2fa/verify`);
     const result = await saveSessions(user, req, res);
 
     if (result?.hasActiveSession) {
-      req.session.pendingUserId = user.id;
       await new Promise((resolve) => req.session.save(resolve));
       logger.info({ module: "auth", controller: "linkedin_v1", subController: "linkedinCallback", userId: user.id }, "active session detected, redirecting");
       return res.redirect(`${clientUrl}/auth/active-session`);

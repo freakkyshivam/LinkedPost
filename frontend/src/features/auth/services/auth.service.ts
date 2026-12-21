@@ -1,6 +1,6 @@
  
 import axios from 'axios';
-import api, { extractErrorMessage } from "../../../lib/api";
+import api, { extractErrorMessage, withSessionLock } from "../../../lib/api";
 import { session } from "@/types";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:3000";
@@ -43,27 +43,18 @@ export const authService = {
     window.location.href = `${API_BASE}/api/v1/auth/linkedin/connect`;
   },
 
-  /**
-   * Check current session — uses raw axios (NOT the api instance) to avoid
-   * the 401 interceptor that would trigger an infinite redirect loop for
-   * unauthenticated users.
-   */
   async getSession(): Promise<AuthUser | null> {
     try {
-      const { data } = await axios.get(`${API_BASE}/api/v2/user/me`, {
-        withCredentials: true,
-      });
-      console.log(data);
-      
+      const { data } = await api.get('/api/v2/user/me');
       return data?.data ?? null;
     } catch (err) {
-      console.error(extractErrorMessage(err, 'Failed to get session'));
-      return null;
+      if (axios.isAxiosError(err) && err.response?.status === 401) return null;
+      throw err;
     }
   },
 
   async logout(): Promise<void> {
-    await api.get("/api/v1/auth/logout", { withCredentials: true });
+    await withSessionLock(() => api.get("/api/v1/auth/logout"));
     window.location.href = "/";
   },
 

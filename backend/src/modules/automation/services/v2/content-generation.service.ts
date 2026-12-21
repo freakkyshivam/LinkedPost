@@ -11,6 +11,7 @@ export const contentGenerationService= async (
   aiProvider: string,
   encryptedKey: string,
   userId: string,
+  modelName?: string | null,
 ): Promise<string> => {
 
   const apiKey = decrypt(encryptedKey, userId)
@@ -18,10 +19,10 @@ export const contentGenerationService= async (
    logger.info({ module: "automation", service: "content-generation-v2", userId, aiProvider }, "generating content")
 
    switch (aiProvider) {
-    case 'gemini':  return await generateWithGemini(prompt, apiKey)
-    case 'openai': return await generateWithOpenAI(prompt, apiKey)
-    case 'claude':  return await generateWithClaude(prompt, apiKey)
-    case 'groq':    return await generateWithGroq(prompt, apiKey)
+    case 'gemini':  return await generateWithGemini(prompt, apiKey, modelName || undefined)
+    case 'openai': return await generateWithOpenAI(prompt, apiKey, modelName || undefined)
+    case 'claude':  return await generateWithClaude(prompt, apiKey, modelName || undefined)
+    case 'groq':    return await generateWithGroq(prompt, apiKey, modelName || undefined)
     default :
       logger.error({ module: "automation", service: "content-generation-v2", userId, aiProvider }, "unsupported AI provider")
       throw new Error(`Unsupported AI provider: ${aiProvider}`)

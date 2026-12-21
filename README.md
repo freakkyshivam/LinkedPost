@@ -401,7 +401,7 @@ React 18, TypeScript, Vite, TailwindCSS 3, React Router 6, Zustand, React Hook F
 
 ## 📡 API Reference
 
-The 26 V1 operations and 35 V2 operations remain active. V1 supplies LinkedIn login and connection, session refresh, logout, API keys, topic management and scheduling. The tables below cover V2. See [the V1 and V2 route files](backend/src/api/) for the exact registrations.
+All original 26 V1 and 35 V2 operations remain active. Authenticated model discovery adds one V1 operation (62 total). V1 supplies LinkedIn login and connection, session refresh, logout, API keys, topic management and scheduling. The tables below cover V2. See [the V1 and V2 route files](backend/src/api/) for the exact registrations.
 
 ### Auth — `/api/v2/auth`
 
@@ -552,7 +552,7 @@ The normal startup path loads five consumers. The existing `user-insights.worker
 cd backend
 npm install
 cp .env.example .env    # Configure all required values
-npm run db:push          # Sync schema via Drizzle
+# Review the database upgrade instructions below before starting a new build.
 npm run dev              # Start dev server
 ```
 
@@ -591,14 +591,52 @@ npm run dev              # Start Vite dev server
 
 ## 🧪 Testing
 
-The backend package declares Vitest scripts. This checkout has no test files or declared Vitest dependency. The commands below require the runner to be available.
+### LinkedPost V2 stabilization
+
+**Sessions.** On startup, the browser checks V2 `/user/me`. When the access JWT expires, the shared client uses V1 `/auth/refresh` and retries once. Previously startup used a separate client without refresh and the refresh request could wait on itself. Web Locks coordinate tabs when available. PostgreSQL locks serialize login and rotation. Only one refresh can replace a given SID. Refresh JWTs stay server-side. Both cookies are HttpOnly with path `/`, host-only scope, development Lax and production Secure + SameSite=None. Use HTTPS and deploy the client and API under the same site when possible because browsers can block third-party cookies. Cookie expiry follows JWT expiry, with the existing 30-day session cap. Redis caches profile data only after authorization. A new device must authenticate, complete any required 2FA and explicitly replace the session. Logout revokes the stored SID.
+
+**LinkedIn deletion.** The V2 flow used a [deprecated version](https://learn.microsoft.com/en-us/linkedin/marketing/integrations/migrations?view=li-lms-2026-06), checked credentials even for drafts and lost the URN on review-link publication. No retained provider response identifies the exact cause of the reported incident. The [Posts API](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/posts-api?view=li-lms-2026-08) now receives an encoded share or UGC URN with version `202611` and the Rest.li DELETE method. Review this pin before its sunset. A 204 confirms removal, including an already-deleted UGC post. An ambiguous 404 leaves the row intact. Older published rows without a URN need manual reconciliation. Draft deletion clears the schedule and consumes outstanding review tokens. Queued jobs recheck the row under lock before publishing. A remote success followed by a database failure still requires reconciliation because the two systems cannot commit atomically.
+
+**Content models.** Open API Keys, choose a provider, supply a key for a new provider, then load models or enter an exact custom ID. Save checks model metadata without generating content. Leave the key blank to retain it. Discovery is user-initiated with results held in the editor until the provider or key changes. It uses the [OpenAI](https://developers.openai.com/api/reference/resources/models/methods/list), [Gemini](https://ai.google.dev/api/models), [Claude](https://platform.claude.com/docs/en/api/models/list) and [Groq](https://console.groq.com/docs/api-reference) metadata APIs. Listing and retrieval permissions may differ from generation permissions. Gemini exposes generation methods. Other providers can omit capability fields, so filtered suggestions and metadata checks cannot guarantee text output. Custom IDs also require metadata access. A retired or incompatible selection produces an error or scheduled failure notification. No model substitution occurs. V1 jobs use the model captured at enqueue time. Older queued jobs and rows without a selection use the same original defaults as V2.
+
+| Provider | Original content default |
+|---|---|
+| OpenAI | `gpt-4o-mini` |
+| Gemini | `gemini-2.0-flash-lite` |
+| Claude | `claude-haiku-4-5-20251001` |
+| Groq | `openai/gpt-oss-20b` |
+
+System insights still use the server Gemini key and `gemini-3.5-flash`. See [API examples](docs/API_DOCS.md#api-v1--keys-ai-api-keys).
+
+### Database upgrade and rollback
+
+1. Confirm the target, access permissions, PostgreSQL version and migration history with the operator. Stop writes and pause workers for the maintenance window. Use a trusted PostgreSQL service configuration, for example `PGSERVICE`, with credentials outside the command line. Verify the database with `psql -X -c "SELECT current_database(), current_user, inet_server_addr()"`.
+2. Create a protected, encrypted-at-rest backup with `pg_dump -Fc -f linkedpost-before.dump`. Check `pg_restore --list linkedpost-before.dump` and test restoration into an empty isolated database with `pg_restore --exit-on-error -d linkedpost_restore_test linkedpost-before.dump`. Securely preserve the matching encryption secret separately. Record row counts and key IDs without printing credentials.
+3. Review [0001_content_model.sql](backend/drizzle/0001_content_model.sql) on a restored copy first. It adds the missing scheduled enum value for older installs, adds nullable `keys.model_name`, and backfills only missing or blank selections. The original SQL predates unrelated auth schema changes. This migration deliberately leaves those differences untouched. Verify unique indexes on `google_oauth_token.user_id` and `linkedin_oauth_token.user_id` before rollout. Both account upserts require them. The original 0000 SQL lacks these indexes, so provision the verified application baseline before using a fresh install. The isolated OAuth tests supply the indexes as fixtures after testing the migration. Never apply an unreviewed schema push. If the database was created using push and has no matching Drizzle journal, reconcile the baseline with the operator before using the migrator.
+4. Only on an explicitly approved target with matching journal history, run `npx --no-install drizzle-kit migrate` from backend with its verified `DATABASE_URL`. Recheck counts, IDs and encrypted values privately against the backup. Check for missing models with `SELECT count(*) FROM keys WHERE model_name IS NULL OR btrim(model_name) = ''`. Deploy matching application and worker builds after the migration.
+5. To roll back the application, revert the build and retain the additive column and enum. The old build ignores the selection and uses its previous defaults. For data recovery, restore to a separate empty database, reconcile later writes and validate before an authorized cutover. Never overwrite a live database with the dump.
+
+### Regression verification
+
+Use Node 22.16 or compatible with experimental module mocks and PostgreSQL command-line tools on PATH (or set `PG_BIN` to the PostgreSQL bin directory). Run as a non-root user. Backend tests create and stop their own temporary loopback cluster. They substitute SDKs, HTTP, Redis and queues. Frontend tests use Vite and a mock Axios adapter.
 
 ```bash
 cd backend
-npm run test          # Watch mode
-npm run test:run      # Single run
-npm run test:ui       # Vitest UI
+npm run test:run
+cd ../frontend
+npm run type-check
+npm test
+npm run build
 ```
+
+The stabilization run passed 14 backend and 3 frontend tests, backend and frontend builds, route and handler registration for all 61 original operations, deletion and session scenarios, four model providers, manual and scheduled content, and preservation of records across all 19 tables in an isolated migration. The docs build, docs lint and Drizzle snapshot check passed. The frontend lint command still lacks a local ESLint installation and configuration. A temporary TypeScript-aware ESLint check reported one existing switch declaration in cron-utils.ts and three empty blocks in SettingsPage.tsx. Live verification remains separate.
+
+### Manual verification before release
+
+- In an approved staging environment, test password, Google and LinkedIn login, 2FA, browser restart, access expiry across two tabs, second-device conflict, termination and logout. Check cookie flags in development and production HTTPS.
+- For each provider, test listing, custom IDs, changing a model with an existing key, invalid credentials and key rotation. Only with cost approval, generate a manual post and a scheduled draft. Confirm the review email and failure notification.
+- With a designated test LinkedIn account and approval, publish from the dashboard and a review link. Check the stored URNs, remote deletion, local soft deletion, repeated deletion and permission errors. Cancel a scheduled draft before it runs and confirm no publication.
+- Verify the migrated data and rollback rehearsal before enabling production workers.
 
 ---
 

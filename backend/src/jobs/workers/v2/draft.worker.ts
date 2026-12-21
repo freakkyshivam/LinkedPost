@@ -1,3 +1,4 @@
+import { ModelError } from "../../../integrations/ai/models.js";
 import { Worker, type Job } from "bullmq";
 import redis from "../../../config/redis.js";
 import db from "../../../db/db.js";
@@ -147,6 +148,16 @@ worker.on("completed", (job) => {
 });
 
 worker.on("failed", async (job, err) => {
+  if (err instanceof ModelError && job && job.attemptsMade >= (job.opts.attempts || 1)) {
+    try {
+      const [user] = await db.select().from(users).where(eq(users.id, job.data.user_id));
+      if (user) await emailQueueV2.add("generation_failed", {
+        type: "generation_failed", to: user.email, name: user.name, reason: err.message,
+      });
+    } catch {
+      logger.error({ jobId: job.id }, "AI failure notification could not be queued");
+    }
+  }
   logger.error(
     {
       jobId: job?.id,

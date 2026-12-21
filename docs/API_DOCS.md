@@ -26,7 +26,7 @@
 
 ## Authentication Overview
 
-This API uses a **dual-cookie session system**:
+Both cookies are HttpOnly and host-only with path `/`. Production requires HTTPS and uses Secure with SameSite=None. Development uses SameSite=Lax. On startup, a failed V2 profile check can trigger one coordinated V1 refresh and retry. The JWT subject must match the session owner. Login locks the user row to enforce a single valid session. Login conflicts are recorded only after required 2FA succeeds.
 
 | Cookie | Description |
 |---|---|
@@ -203,7 +203,7 @@ If either cookie is missing or invalid, the request returns `401 Unauthorized`.
 **Purpose:** Returns info about the existing active session when a user tries to log in from a second device.
 
 **How it works:**
-1. Reads `pendingUserId` from the express session (set during login if another session was found)
+1. Reads the verified login conflict from the Express session
 2. Queries the DB for that user's current session
 3. Returns device/IP/timestamp info so the user can decide what to do
 
@@ -234,7 +234,7 @@ If either cookie is missing or invalid, the request returns `401 Unauthorized`.
 **Purpose:** Terminates the other existing session and logs in as the current user (resolves the active-session conflict).
 
 **How it works:**
-1. Reads `pendingUserId` from session
+1. Checks the verified login conflict and the original session start time
 2. Deletes all sessions for that user from the DB
 3. Creates a new session for the current login attempt
 4. Redirects to dashboard
@@ -496,50 +496,47 @@ If either cookie is missing or invalid, the request returns `401 Unauthorized`.
 
 ---
 
+### `POST /api/v1/user/keys/models`
+
+Authenticated, on-demand discovery. Pass a provider and optionally a new API key in the JSON body. Omitting the key uses only the current user's stored key for the same provider. No generation, persistence or cross-user cache is involved.
+
+```json
+{ "aiProvider": "openai" }
+```
+
+Example response with an illustrative model ID
+
+```json
+{ "success": true, "data": { "aiProvider": "openai", "models": ["gpt-4o-mini"] } }
+```
+
+An empty list permits entering a custom ID. The provider must support metadata lookup for that ID. Results are filtered for known incompatible models. Listing alone does not establish chat support or generation quota.
+
 ### `POST /api/v1/user/keys`
 
-**Purpose:** Saves or updates the user's AI API key (used for AI content generation).
-
-**How it works:**
-1. Validates the `aiProvider` + `aiApiKey` combination using Zod (checks key prefix)
-2. Encrypts the API key using AES encryption tied to the user's ID
-3. Also saves a masked version for display (e.g., `sk-proj****...****xyz`)
-4. Upserts — updates existing key if one already exists for the user
-
-**Auth Required:** Yes  
-**Request Body:**
+Authenticated save or update. The API validates model metadata without a paid generation call and encrypts replacement credentials.
 
 ```json
-{
-  "aiApiKey": "AIzaSy...",
-  "aiProvider": "gemini"
-}
+{ "aiProvider": "openai", "aiApiKey": "<new-key>", "modelName": "gpt-4o-mini" }
 ```
 
-| Field | Type | Required | Values |
-|---|---|---|---|
-| `aiApiKey` | string | Yes | Must match provider prefix |
-| `aiProvider` | enum | Yes | `"gemini"`, `"openai"`, `"claude"`, `"groq"` |
+Change only the model using the saved key
 
-**API Key Prefix Validation:**
-
-| Provider | Required Prefix |
-|---|---|
-| `gemini` | `AIza` |
-| `openai` | `sk-proj` |
-| `claude` | `sk-ant` |
-| `groq` | `gsk_` |
-
-**Returns:**
 ```json
-{ "success": true, "msg": "Keys saved securely" }
+{ "aiProvider": "openai", "modelName": "gpt-4o-mini" }
 ```
 
-| Status | Meaning |
+| Field | Requirement |
 |---|---|
-| `200` | Key saved/updated |
-| `400` | Validation failed (wrong key format) |
-| `401` | Unauthorized |
+| `aiProvider` | Required. One of `openai`, `gemini`, `claude`, `groq` |
+| `aiApiKey` | Required on first save or when changing provider |
+| `modelName` | Optional. Retains the same provider's selection or uses its historical default when unset |
+
+```json
+{ "success": true, "msg": "Keys saved securely", "modelName": "gpt-4o-mini" }
+```
+
+Both endpoints return `400` for invalid input, `401` for authentication failure, `403` for provider permissions, `422` for rejected credentials or an unavailable model, `429` for rate limits and `503` for temporary provider errors. A concurrent key change can return `409`. Errors include a safe `msg`. Generation paths report provider errors without switching models.
 
 ---
 
@@ -556,6 +553,7 @@ If either cookie is missing or invalid, the request returns `401 Unauthorized`.
   "data": {
     "aiApiKey": "AIza****...****abc",
     "aiProvider": "gemini",
+    "modelName": "gemini-2.0-flash-lite",
     "hasKeys": true
   }
 }
@@ -917,11 +915,11 @@ If either cookie is missing or invalid, the request returns `401 Unauthorized`.
 
 ### `GET /api/v2/auth/google/callback`
 
-**Purpose:** Google OAuth callback — same flow as V1, but additionally checks if the user has 2FA enabled.
+**Purpose:** Google OAuth callback with the same 2FA challenge as V1.
 
-**How it works (extra V2 step):**
+**How it works:**
 - After verifying the Google user, if `user.twoFactorEnabled === true`:
-  - Saves `pendingUserId` to session
+  - Saves `twoFactorUserId` to session
   - Redirects to `/auth/2fa/verify` instead of `/dashboard`
 
 **Auth Required:** No  
@@ -940,7 +938,7 @@ If either cookie is missing or invalid, the request returns `401 Unauthorized`.
 1. Validates `email` and `password` from request body
 2. Looks up user by email — returns generic error if not found (avoids user enumeration)
 3. Verifies password hash using argon2
-4. If `twoFactorEnabled = true`: saves `pendingUserId` to session, returns 2FA redirect info
+4. If `twoFactorEnabled = true`: saves `twoFactorUserId` to session, returns 2FA redirect info
 5. If another active session exists: returns active-session redirect info
 6. Otherwise: creates session, sets cookies, returns user data
 
@@ -1172,14 +1170,14 @@ If either cookie is missing or invalid, the request returns `401 Unauthorized`.
 **Purpose:** Verifies a 2FA token during the login flow (after password auth succeeds but 2FA is required).
 
 **How it works:**
-1. Reads `pendingUserId` from session (set during login step)
+1. Reads `twoFactorUserId` from session (set during login step)
 2. Supports two verification types:
    - `"totp"` — validates 6-digit code against the user's stored TOTP secret
    - `"backup"` — SHA-256 hashes the provided code, checks it against DB backup codes, deletes it after use (one-time)
 3. If valid: creates the full session, sets `access_token` + `sid` cookies
 4. If another session is active: returns `hasActiveSession: true` without logging in
 
-**Auth Required:** No (uses session `pendingUserId`)  
+**Auth Required:** No (uses session `twoFactorUserId`)
 **Rate Limit:** `loginRateLimit`  
 **Request Body:**
 
@@ -1907,30 +1905,20 @@ If either cookie is missing or invalid, the request returns `401 Unauthorized`.
 
 ### `DELETE /api/v2/posts/:postId`
 
-**Purpose:** Soft-deletes a post from the app database (and attempts to delete the live post from LinkedIn if URN exists).
+Requires an authenticated owner and a valid post UUID. Drafts are soft-deleted locally, scheduled work becomes ineligible and unused review links are cancelled. Published posts require a stored share or UGC URN and valid LinkedIn credentials. The service soft-deletes only after LinkedIn confirms deletion with 204. LinkedIn also uses 204 for an already-deleted UGC post.
 
-**How it works:**
-1. Fetches post; confirms ownership
-2. If post was published on LinkedIn (has `linkedin_post_urn`): calls LinkedIn API to delete the post from user feed
-3. Sets `deleted_at = new Date()` in database (soft delete)
-
-**Auth Required:** Yes  
-**Request Params:**
-- `postId` (string, required) — UUID of the post
-
-**Returns:**
 ```json
-{
-  "success": true,
-  "msg": "Post is deleted"
-}
+{ "success": true, "msg": "Post is deleted" }
 ```
 
 | Status | Meaning |
 |---|---|
-| `200` | Post successfully deleted |
-| `400` | Post ID missing / Post not found |
-| `401` | Unauthorized |
+| 200 | Soft deletion confirmed |
+| 400 / 401 | Invalid UUID or missing application authentication |
+| 403 / 404 | LinkedIn denied access or no active local post belongs to this user |
+| 409 | Missing or invalid URN, reconnect required or remote absence unconfirmed (including LinkedIn 404) |
+| 429 | Provider rate limit |
+| 502 / 503 | Provider rejection, unsupported API version or network failure |
 
 ---
 
@@ -2096,6 +2084,7 @@ Four rate limiter tiers protect sensitive authentication routes:
 | `POST` | `/api/v1/user/topics` | Yes | Create a topic |
 | `GET` | `/api/v1/user/topics` | Yes | Get all topics |
 | `DELETE` | `/api/v1/user/topics/:id` | Yes | Delete a topic |
+| `POST` | `/api/v1/user/keys/models` | Yes | List text model candidates |
 | `POST` | `/api/v1/user/keys` | Yes | Save AI API key |
 | `GET` | `/api/v1/user/keys` | Yes | Get saved AI key (masked) |
 | `GET` | `/api/v1/user/posts` | Yes | Get all posts (paginated) |

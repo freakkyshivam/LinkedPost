@@ -11,11 +11,8 @@ import {
   getGoogleUser,
 } from "../../../../integrations/identity/google/google.strategy.js";
 import { saveUser } from "../../utils/save-user-in-db.js";
-import { saveSessions } from "../../utils/auth.utils.js";
+import { saveSessions, needsTwoFactor } from "../../utils/auth.utils.js";
 import { emailQueue } from "../../../../jobs/queues/v1/email.queue.js";
-import db from "../../../../db/db.js";
-import { two_fa_schema } from "../../../../db/index.js";
-import { eq } from "drizzle-orm";
 import logger from "../../../../shared/logger/logger.js";
 
 // initiate google
@@ -49,7 +46,7 @@ export const googleCallback = async (req: Request, res: Response) => {
     if (q.error) {
       logger.warn({ module: "auth", controller: "google_v2", subController: "googleCallback", oauthError: q.error }, "google oauth returned error");
       return res.redirect(`${clientUrl}/login?error=${q.error}`);
-    } else if (q.state !== req.session.oauthState) {
+    } else if (!req.session.oauthState || q.state !== req.session.oauthState) {
       logger.warn({ module: "auth", controller: "google_v2", subController: "googleCallback" }, "state mismatch in google oauth v2 callback");
       return res.redirect(`${clientUrl}/login?error=state_mismatch`);
       //  return res.status(403).end("State mismatch. Possible CSRF attack");
@@ -61,6 +58,7 @@ export const googleCallback = async (req: Request, res: Response) => {
         return res.redirect(`${clientUrl}/login?error=missing_code`);
       }
 
+      delete req.session.oauthState;
       const data = await getGoogleUser(code);
 
       if (!data) {
@@ -95,12 +93,7 @@ export const googleCallback = async (req: Request, res: Response) => {
         });
       }
 
-      // Check 2FA from two_fa_schema table
-      const [twoFaRow] = await db.select().from(two_fa_schema).where(eq(two_fa_schema.user_id, user.id));
-
-      if (twoFaRow?.twoFactorEnabled) {
-        req.session.pendingUserId = user.id;
-        await new Promise((resolve) => req.session.save(resolve));
+      if (await needsTwoFactor(req, user.id)) {
         logger.info({ module: "auth", controller: "google_v2", subController: "googleCallback", userId: user.id }, "2fa challenge required for google login");
         return res.redirect(`${clientUrl}/auth/2fa/verify`);
       }
@@ -108,7 +101,6 @@ export const googleCallback = async (req: Request, res: Response) => {
       const result = await saveSessions(user, req, res);
 
       if (result?.hasActiveSession) {
-        req.session.pendingUserId = user.id;
         await new Promise((resolve) => req.session.save(resolve));
         logger.info({ module: "auth", controller: "google_v2", subController: "googleCallback", userId: user.id }, "active session detected, redirecting");
         return res.redirect(`${clientUrl}/auth/active-session`);

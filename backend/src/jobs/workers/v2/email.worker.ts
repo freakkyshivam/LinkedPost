@@ -5,6 +5,7 @@ import { users, user_preferences } from "../../../db/index.js";
 import { eq } from "drizzle-orm";
 
 import {
+  sendGenerationFailureEmail,
   sendPostSuccessEmailV2,
   sendPostFailedEmailV2,
   sendReviewDraftEmailV2,
@@ -35,6 +36,7 @@ export interface SecurityMeta {
 }
 
 export type EmailJobData =
+  | (BaseEmailJob & { type: "generation_failed"; reason: string })
   // v2 post alert
   | (BaseEmailJob & {
       type: "post_failed_v2";
@@ -92,7 +94,7 @@ const emailWorkerV2 = new Worker<EmailJobData>(
   async (job: Job<EmailJobData>) => {
     const { type, to, name } = job.data;
 
-    if (["post_success_v2", "post_failed_v2"].includes(type)) {
+    if (["post_success_v2", "post_failed_v2", "generation_failed"].includes(type)) {
       const enabled = await isEmailNotificationEnabled(to);
       if (!enabled) {
         logger.warn({jobId : job.id, emailType : type, module : "notification", worker : "email-send-v2"}, 'skipping email because user notifications are disabled');
@@ -103,6 +105,10 @@ const emailWorkerV2 = new Worker<EmailJobData>(
     logger.info({jobId : job.id, emailType : type , module : "notification", worker : "email-send-v2"}, "sending email")
 
     switch (job.data.type) {
+      case "generation_failed":
+        await sendGenerationFailureEmail(to, job.data.reason);
+        break;
+
       case "post_failed_v2":
         await sendPostFailedEmailV2(
           name,

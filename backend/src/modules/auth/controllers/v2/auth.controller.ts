@@ -1,10 +1,10 @@
 import type { Request, Response } from "express";
 import argon2 from "argon2";
 import db from "../../../../db/db.js";
-import { sessions, users, user_password, two_fa_schema } from "../../../../db/index.js";
+import { users, user_password } from "../../../../db/index.js";
 import { eq } from "drizzle-orm";
 import { env } from "../../../../config/env.js";
-import { saveSessions } from "../../utils/auth.utils.js";
+import { saveSessions, needsTwoFactor } from "../../utils/auth.utils.js";
 import { generateOtp } from "../../utils/generate-otp.js";
 import { emailQueue } from "../../../../jobs/queues/v1/email.queue.js";
 import redis from "../../../../config/redis.js";
@@ -56,12 +56,7 @@ export const loginWithPassword = async (req: Request, res: Response) => {
     });
   }
 
-  // Fetch 2FA status from two_fa_schema table
-  const [twoFaRow] = await db.select().from(two_fa_schema).where(eq(two_fa_schema.user_id, user.id));
-
-  if (twoFaRow?.twoFactorEnabled) {
-    req.session.pendingUserId = user.id;
-    await new Promise((resolve) => req.session.save(resolve));
+  if (await needsTwoFactor(req, user.id)) {
     logger.info({ module: "auth", controller: "auth_v2", subController: "loginWithPassword", userId: user.id }, "2fa challenge required for login");
     return res.status(200).json({
         success : false,
@@ -75,7 +70,6 @@ export const loginWithPassword = async (req: Request, res: Response) => {
   const result = await saveSessions(user, req, res);
 
   if (result?.hasActiveSession) {
-    req.session.pendingUserId = user.id;
     await new Promise((resolve) => req.session.save(resolve));
     logger.info({ module: "auth", controller: "auth_v2", subController: "loginWithPassword", userId: user.id }, "active session exists during password login");
     return res.status(200).json({
@@ -94,7 +88,7 @@ export const loginWithPassword = async (req: Request, res: Response) => {
     data : {
       name : user.name,
       email : user.email,
-      twoFactorEnabled : twoFaRow?.twoFactorEnabled ?? false,
+      twoFactorEnabled : false,
       hasPassword : !!pwRow?.hashPassword
     }
   })

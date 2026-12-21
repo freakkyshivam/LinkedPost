@@ -5,7 +5,7 @@ import {
   draft_tokens,
   user_preferences,
 } from "../../../db/index.js";
-import { and, eq, lte } from "drizzle-orm";
+import { and, eq, lte, isNull } from "drizzle-orm";
 import { autoPublishQueue } from "../../queues/v2/auto-publish.queue.js";
 import logger from "../../../shared/logger/logger.js";
 
@@ -46,7 +46,7 @@ export const startAutoPublishCron = async () => {
           const [post] = await db
             .select()
             .from(posts_v2)
-            .where(eq(posts_v2.id, token.post_id));
+            .where(and(eq(posts_v2.id, token.post_id), eq(posts_v2.status, "draft"), isNull(posts_v2.deleted_at)));
 
           if (!post) {
             // mark token used to avoid re-processing
@@ -112,7 +112,7 @@ export const startAutoPublishCron = async () => {
             await db
               .update(posts_v2)
               .set({ status: "archived", updated_at: new Date() })
-              .where(eq(posts_v2.id, post.id));
+              .where(and(eq(posts_v2.id, post.id), eq(posts_v2.status, "draft"), isNull(posts_v2.deleted_at)));
 
             await db
               .update(draft_tokens)

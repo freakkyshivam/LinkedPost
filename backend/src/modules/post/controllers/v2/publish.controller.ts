@@ -3,7 +3,7 @@ import db from "../../../../db/db.js";
 import { posts_v2, users } from "../../../../db/index.js";
 import { and, eq, isNull } from "drizzle-orm";
 
-import { publishToLinkedIn } from "../../../automation/services/linkedin-publish.service.js";
+import { publishStoredPost } from "../../services/post.service.js";
 import { getLinkedInPostUrl } from "../../../../integrations/social/linkedin/linkedin.publisher.js";
 import { emailQueueV2 } from "../../../../jobs/queues/v2/email.queue.js";
 import { saveUserInsights } from "../../../automation/services/insights.service.js";
@@ -59,18 +59,9 @@ export const publishPost = async (req: Request, res: Response) => {
   logger.info({ module: "post", controller: "post_publish", subController: "publishPost", userId: user_id, postId }, "publishing post to linkedin");
 
   try {
-    const data = await publishToLinkedIn(user_id, content);
-
-    await db
-      .update(posts_v2)
-      .set({
-        published_content: content,
-        published_at: new Date(),
-        linkedin_post_urn: data.id,
-        status: "published",
-        updated_at: new Date(),
-      })
-      .where(eq(posts_v2.id, postId as string));
+    const result = await publishStoredPost(postData.id, { userId: user_id });
+    if (!result) return res.status(409).json({ success: false, msg: "Post is no longer available for publishing." });
+    const { data, content, postData: current } = result;
 
     logger.info(
       { module: "post", controller: "post_publish", subController: "publishPost", userId: user_id, postId, linkedinPostUrn: data.id },
@@ -79,8 +70,8 @@ export const publishPost = async (req: Request, res: Response) => {
 
     insightsQueue.add("user_insights", {
       user_id,
-      generated_content: postData.generated_content,
-      edited_content: postData?.edited_content!,
+      generated_content: current.generated_content,
+      edited_content: current.edited_content!,
       published_content: content,
     }).catch((err: unknown) => {
       const error = err instanceof Error ? err : new Error(String(err));
@@ -117,7 +108,7 @@ export const publishPost = async (req: Request, res: Response) => {
         status: "failed",
         updated_at: new Date(),
       })
-      .where(and(eq(posts_v2.user_id, user_id), eq(posts_v2.id, postData.id)));
+      .where(and(eq(posts_v2.user_id, user_id), eq(posts_v2.id, postData.id), isNull(posts_v2.deleted_at), isNull(posts_v2.linkedin_post_urn)));
 
     if (user) {
       emailQueueV2.add("post_failed_v2", {

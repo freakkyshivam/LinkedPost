@@ -61,6 +61,7 @@ export const startSchedular = async () => {
             dayNumber: (topic.post_count ?? 0) + 1,
             aiProvider: userKeys.ai_key_provider,
             encryptedAiKey: userKeys.ai_api_key,
+            modelName: userKeys.model_name,
           });
 
           logger.info({ module: "automation", worker: "scheduler-cron-v1", scheduleId: schedule.id, topicId: topic.id, userId: schedule.user_id }, "job queued");

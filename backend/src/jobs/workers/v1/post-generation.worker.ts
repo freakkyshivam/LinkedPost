@@ -1,3 +1,4 @@
+import { ModelError } from "../../../integrations/ai/models.js";
 import { Worker, type Job } from "bullmq";
 import redis from "../../../config/redis.js";
 import { generateContent } from "../../../modules/automation/services/v1/content-generation.service.js";
@@ -6,6 +7,7 @@ import { posts, topics, users } from "../../../db/index.js";
 import { publishToLinkedIn } from "../../../modules/automation/services/linkedin-publish.service.js";
 import { getLinkedInPostUrl } from "../../../integrations/social/linkedin/linkedin.publisher.js";
 import { eq, sql } from "drizzle-orm";
+import { emailQueueV2 } from "../../queues/v2/email.queue.js";
 import { emailQueue } from "../../queues/v1/email.queue.js";
 import logger from "../../../shared/logger/logger.js";
 export interface PostJobData {
@@ -14,6 +16,7 @@ export interface PostJobData {
   topicName: string;
   aiProvider: string;
   encryptedAiKey: string;
+  modelName?: string | null;
   dayNumber: number;
 }
 
@@ -40,6 +43,7 @@ const worker = new Worker<PostJobData>(
       aiProvider,
       encryptedAiKey,
       userId,
+      job.data.modelName,
     );
 
      logger.info({ jobId: job.id, userId, topicId, module: "automation", worker: "post-generation-v1" }, "content generated");
@@ -142,6 +146,19 @@ worker.on("failed", async (job, err) => {
 
   if (job && job.attemptsMade >= (job.opts.attempts ?? 3)) {
      const { userId, topicName, topicId } = job.data;
+
+    if (err instanceof ModelError) {
+      // Generation failed before a post was inserted. Never mark past posts failed.
+      try {
+        const [user] = await db.select().from(users).where(eq(users.id, userId));
+        if (user) await emailQueueV2.add("generation_failed", {
+          type: "generation_failed", to: user.email, name: user.name, reason: err.message,
+        });
+      } catch {
+        logger.error({ userId }, "AI failure notification could not be queued");
+      }
+      return;
+    }
 
     const [updatedPost] = await db
       .update(posts)

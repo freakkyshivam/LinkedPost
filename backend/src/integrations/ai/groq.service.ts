@@ -1,15 +1,17 @@
+import { defaults, modelError } from "./models.js";
 import Groq from 'groq-sdk'
 import logger from '../../shared/logger/logger.js'
 
 export const generateWithGroq = async (
   prompt: string,
-  apiKey: string
+  apiKey: string,
+  model: string = defaults.groq,
 ): Promise<string> => {
   const groq = new Groq({ apiKey })
 
   try {
     const response = await groq.chat.completions.create({
-      model: 'openai/gpt-oss-20b',
+      model,
       messages: [{ role: 'user', content: prompt }],
       max_tokens: 300,
       temperature: 0.7,
@@ -23,8 +25,8 @@ export const generateWithGroq = async (
     logger.info({ module: 'automation', provider: 'groq' }, 'groq content generated')
     return text
   } catch (error) {
-    const err = error instanceof Error ? error : new Error(String(error))
-    logger.error({ module: 'automation', provider: 'groq', err: err.message, stack: err.stack }, 'groq generation failed')
-    throw error
+    const safe = modelError(error, true)
+    logger.error({ module: 'automation', provider: 'groq', status: safe.status }, safe.message)
+    throw safe
   }
 }

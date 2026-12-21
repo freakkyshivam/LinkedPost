@@ -7,6 +7,8 @@ declare module 'express-session' {
     accessToken: string;
     refreshToken: string;
     pendingUserId?: string;
+    twoFactorUserId?: string;
+    conflict?: { userId: string; started: number };
     twoFactorSecret ?: string
   }
 }

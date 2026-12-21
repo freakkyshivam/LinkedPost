@@ -2,16 +2,16 @@
 // edit draft for only particular post which is assign to particular token
 
 import type { Request, Response } from "express";
-import { draft_tokens, posts_v2 } from "../../../../db/index.js";
+import { posts_v2 } from "../../../../db/index.js";
 import db from "../../../../db/db.js";
 import { eq } from "drizzle-orm";
 import {
   hashDraftToken,
   validateDraftToken,
 } from "../../services/token.service.js";
-import { publishToLinkedIn } from "../../../automation/services/linkedin-publish.service.js";
+import { publishStoredPost } from "../../services/post.service.js";
 import logger from "../../../../shared/logger/logger.js";
-import { log } from "node:console";
+
 
 // get draft for frontend view
 export const getDraft = async (req: Request, res: Response) => {
@@ -158,65 +158,17 @@ export const publishDraftViaToken = async (req: Request, res: Response) => {
     return res.status(401).json({ success: false, msg: "Unauthorized" });
   }
 
-  const [postData] = await db
-    .select()
-    .from(posts_v2)
-    .where(eq(posts_v2.id, postId as string));
-
-  if (!postData) {
-    logger.error({module : "post", controller : "post_draft", subController : 'publishDraftViaToken', postId}, "post data not found")
-    return res.status(400).json({
-      success: false,
-      msg: "Post data not found",
-    });
-  }
-
-  const content = postData.edited_content ?? postData.generated_content;
-
-  let postUrn : string;
+  let result;
   try {
-    const data = await publishToLinkedIn(postData.user_id, content);
-    postUrn = data.id
-  } catch (error : any) {
-    logger.error({module : "post", controller : "post_draft", subController : "publishDraftViaToken", err : error.message, stack : error.stack}, "error to post publish on linkedin")
+    result = await publishStoredPost(postId, { draftTokenHash: hashDraftToken(token as string) });
+  } catch {
+    logger.error({ postId }, "Review publication failed");
+    return res.status(502).json({ success: false, msg: "Could not confirm publication. Check LinkedIn before retrying." });
   }
-  
-
-  try {
-      await db
-    .update(posts_v2)
-    .set({
-      status: "published",
-      published_content: content,
-      updated_at: new Date(),
-    })
-    .where(eq(posts_v2.id, postId));
-  } catch (error : any) {
-    logger.error({module : "post", controller : "post_draft", subSontroller : "publishDraftViaToken", err : error.message, stack : error.stack}, "post status chnaged to published error in database")
-  }
-
-
-
-  const tokenHash = hashDraftToken(token as string);
-
-  try {
-      await db
-    .update(draft_tokens)
-    .set({
-      used: true,
-      used_at: new Date(),
-      updated_at: new Date(),
-    })
-    .where(eq(draft_tokens.token_hash, tokenHash));
-  } catch (error : any) {
-    logger.error({module : "post", controller : "post_draft", subSontroller : "publishDraftViaToken", err : error.message, stack : error.stack}, "token status used upadate error in db")
-  }
-
-
-  logger.info({module : "post", controller : "post_draft", subController : "publishDraftViaToken"}, "post publish via token is successfully")
+  if (!result) return res.status(409).json({ success: false, msg: "Draft is no longer available." });
   return res.status(201).json({
     success: true,
     msg: "Content is successfully published on linkedin",
-    post_url: postUrn!,
+    post_url: result.data.id,
   });
 };

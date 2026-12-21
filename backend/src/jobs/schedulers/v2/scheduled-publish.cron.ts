@@ -47,10 +47,11 @@ export const startScheduledPublishCron = async () => {
       for (const post of duePosts) {
         try {
           // Update status to "draft" so the auto-publish worker picks it up
-          await db
+          const [changed] = await db
             .update(posts_v2)
             .set({ status: "draft", updated_at: new Date() })
-            .where(eq(posts_v2.id, post.id));
+            .where(and(eq(posts_v2.id, post.id), eq(posts_v2.status, "scheduled"), isNull(posts_v2.deleted_at))).returning();
+          if (!changed) continue;
 
           // Queue the publish job (reuses auto-publish worker)
           await autoPublishQueue.add(
@@ -84,10 +85,11 @@ export const startScheduledPublishCron = async () => {
 
           try {
             // Mark post as failed if queuing errors
-            await db
+            const [changed] = await db
               .update(posts_v2)
               .set({ status: "failed", updated_at: new Date() })
-              .where(eq(posts_v2.id, post.id));
+              .where(and(eq(posts_v2.id, post.id), eq(posts_v2.status, "draft"), isNull(posts_v2.deleted_at))).returning();
+            if (!changed) continue;
 
             // fetch user details
             const [user] = await db

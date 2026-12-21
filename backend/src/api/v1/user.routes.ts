@@ -4,7 +4,7 @@ import {
   getAllTopics,
   deleteTopic,
 } from "../../modules/user/controllers/v1/topic.controller.js";
-import { saveKeys, getApiKey } from "../../modules/user/controllers/v1/keys.controller.js";
+import { saveKeys, discoverModels, getApiKey } from "../../modules/user/controllers/v1/keys.controller.js";
 import { getAllSchedule, getMe, updateProfile } from "../../modules/user/controllers/v1/user.controller.js";
 import { requireToken } from "../../shared/middlewares/auth.middleware.js";
 
@@ -23,6 +23,7 @@ router.get("/topics", requireToken, asyncHandler(getAllTopics));
 router.delete("/topics/:id", requireToken, asyncHandler(deleteTopic));
 
 //keys routes
+router.post("/keys/models", requireToken, asyncHandler(discoverModels));
 router.post("/keys", requireToken, asyncHandler(saveKeys));
 router.get("/keys", requireToken, asyncHandler(getApiKey));
 

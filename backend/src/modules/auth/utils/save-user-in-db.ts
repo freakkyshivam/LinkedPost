@@ -19,20 +19,20 @@ export const saveUser = async (
 
   const isNewUser = existingUser.length === 0;
 
-  await db
+  const insertUser = db
     .insert(users)
     .values({
       name,
       email,
       avatar,
       updated_at : new Date()
-    })
-    .onConflictDoUpdate({
-      target: users.email,
-      set: {
-        ...(avatar && { avatar }),
-      }
-    })
+    });
+  if (avatar) {
+    await insertUser.onConflictDoUpdate({ target: users.email, set: { avatar } });
+  } else {
+    // Providers may omit the optional picture. Preserve any existing avatar.
+    await insertUser.onConflictDoNothing({ target: users.email });
+  }
 
   const [user] = await db
     .select()

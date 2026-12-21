@@ -27,60 +27,47 @@ export function extractErrorMessage(
   return fallback;
 }
 
-api.interceptors.request.use((config) => {
-  return config;
+// The refresh request itself must never enter the retry interceptor.
+const sessionClient = axios.create({ baseURL: API_BASE_URL, withCredentials: true });
+let refreshing: Promise<void> | undefined;
+
+export async function withSessionLock<T>(task: () => Promise<T>): Promise<T> {
+  return navigator.locks ? await navigator.locks.request("linkedpost-session", task) : await task();
+}
+
+async function restore() {
+  // A different tab may already have rotated the shared HttpOnly cookies.
+  try {
+    await sessionClient.get("/api/v2/user/me");
+    return;
+  } catch (error) {
+    if (!axios.isAxiosError(error) || error.response?.status !== 401) throw error;
+  }
+  try {
+    await sessionClient.post("/api/v1/auth/refresh", {});
+  } catch (error) {
+    if (!axios.isAxiosError(error) || error.response?.status !== 401) throw error;
+    // Browsers without Web Locks can lose a race to a sibling tab.
+    await sessionClient.get("/api/v2/user/me");
+  }
+}
+
+api.interceptors.response.use(response => response, async error => {
+  const request = error.config;
+  if (!request || request._retry || error.response?.status !== 401) throw error;
+  const path = new URL(request.url, API_BASE_URL).pathname;
+  if (/\/auth\/(login|refresh|logout|active-session|terminate-other|forgot-password|reset-password|2fa\/login)|\/posts\/review\//.test(path)) throw error;
+  request._retry = true;
+  try {
+    refreshing ??= withSessionLock(restore).finally(() => { refreshing = undefined; });
+    await refreshing;
+  } catch (failure) {
+    if (axios.isAxiosError(failure) && failure.response?.status === 401) {
+      window.dispatchEvent(new Event("session-expired"));
+    }
+    throw failure;
+  }
+  return api(request);
 });
 
-let isRefreshing = false;
-let queue: Array<{ resolve: Function; reject: Function }> = [];
-
-api.interceptors.response.use(
-  (response) => response,
-
-  async (error) => {
-    const originalRequest = error.config;
-
-    if (error.response) {
-      const status = error.response.status;
-
-      if (status === 401 && !originalRequest._retry) {
-        if (isRefreshing) {
-          return new Promise((resolve, reject) => {
-            queue.push({ resolve, reject });
-          })
-            .then(() => api(originalRequest))
-            .catch((err) => Promise.reject(err));
-        }
-
-        originalRequest._retry = true;
-        isRefreshing = true;
-        try {
-          await api.post("/api/v1/auth/refresh", {}, { withCredentials: true });
-
-          isRefreshing = false;
-          queue.forEach(({ resolve }) => resolve());
-          queue = [];
-
-          return api(originalRequest);
-        } catch (refreshError) {
-          isRefreshing = false;
-          queue.forEach(({ reject }) => reject(refreshError));
-          queue = [];
-          if (window.location.pathname !== "/login" && window.location.pathname !== "/") {
-            window.location.href = "/login";
-          }
-          return Promise.reject(refreshError);
-        }
-      }
-
-      // Re-throw the original axios error so catch blocks can read
-      // err.response.data.msg (or any other field) directly.
-      return Promise.reject(error);
-    }
-
-    return Promise.reject(new Error("Network error — please check your connection"));
-  },
-);
-
 export default api;
-

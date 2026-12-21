@@ -1,5 +1,6 @@
  import type {NextFunction, Request, Response} from 'express';
- import jwt, { type JwtPayload } from 'jsonwebtoken';
+import jwt from 'jsonwebtoken';
+import { validSession } from '../../modules/auth/utils/auth.utils.js';
 import { env } from '../../config/env.js';
 import db from '../../db/db.js';
 import { sessions } from '../../db/index.js';
@@ -37,7 +38,7 @@ import logger from '../logger/logger.js';
         })
     }
 
-    if(session.expires_at < new Date()){
+    if(!validSession(session)){
         logger.warn({ module: 'shared', middleware: 'requireToken', userId: session.user_id }, 'session expired');
         return res.status(401).json({
             success:false,
@@ -47,6 +48,9 @@ import logger from '../logger/logger.js';
 
     const decoded = jwt.verify(token, env.JWT_ACCESS_SECRET);
 
+    if (typeof decoded === "string" || decoded.id !== session.user_id) {
+      return res.status(401).json({ success: false, msg: "Invalid session" });
+    }
     req.user = decoded as { id: string; email: string; iat: number; exp: number };
 
     next();

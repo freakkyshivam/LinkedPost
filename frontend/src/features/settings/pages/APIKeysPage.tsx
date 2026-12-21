@@ -1,7 +1,4 @@
 import { useEffect, useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
 import { Link } from 'react-router-dom';
 import { Eye, EyeOff, Key, Save, Sparkles, Linkedin, CheckCircle2, AlertTriangle, Pencil, X, ShieldCheck } from 'lucide-react';
 import { keyService } from '../services/key.service';
@@ -15,37 +12,13 @@ import { extractErrorMessage } from '../../../lib/api';
 //  Config  
 
 const providerConfig = {
-  openai: { bg: 'bg-emerald-500/10', text: 'text-emerald-400', label: 'OpenAI', sub: 'GPT-4o-mini',  short: 'OAI', placeholder: 'sk-proj-...', hint: 'Find in platform.openai.com' },
-  gemini: { bg: 'bg-blue-500/10',    text: 'text-blue-400',    label: 'Gemini', sub: 'Flash Lite',   short: 'G',   placeholder: 'AIza...',      hint: 'Find in Google AI Studio' },
-  claude: { bg: 'bg-orange-500/10',  text: 'text-orange-400',  label: 'Claude', sub: 'Haiku',        short: 'C',   placeholder: 'sk-ant-...',   hint: 'Find in console.anthropic.com' },
-  groq:   { bg: 'bg-red-500/10',     text: 'text-red-400',     label: 'Groq',   sub: 'Llama 3.3',   short: 'GQ',  placeholder: 'gsk_...',      hint: 'Find in console.groq.com' },
+  openai: { bg: 'bg-emerald-500/10', text: 'text-emerald-400', label: 'OpenAI', short: 'OAI', placeholder: 'sk-proj-...', hint: 'Find in platform.openai.com' },
+  gemini: { bg: 'bg-blue-500/10',    text: 'text-blue-400',    label: 'Gemini', short: 'G',   placeholder: 'AIza...',      hint: 'Find in Google AI Studio' },
+  claude: { bg: 'bg-orange-500/10',  text: 'text-orange-400',  label: 'Claude', short: 'C',   placeholder: 'sk-ant-...',   hint: 'Find in console.anthropic.com' },
+  groq:   { bg: 'bg-red-500/10',     text: 'text-red-400',     label: 'Groq',   short: 'GQ',  placeholder: 'gsk_...',      hint: 'Find in console.groq.com' },
 };
 
 type EditingKey = 'linkedin' | 'ai' | null;
-
-//  Schemas 
-
-const aiSchema = z.object({
-  aiApiKey: z.string().min(1, 'AI API Key is required'),
-  aiProvider: z.enum(['openai', 'gemini', 'claude','groq'] as const),
-}).superRefine((data, ctx) => {
-  const prefixMap = {
-    openai: { prefix: 'sk-proj', label: 'OpenAI' },
-    gemini: { prefix: 'AIza',   label: 'Gemini' },
-    claude: { prefix: 'sk-ant', label: 'Claude' },
-    groq: { prefix: 'gsk_', label: 'Groq' },
-  };
-  const { prefix, label } = prefixMap[data.aiProvider];
-  if (!data.aiApiKey.startsWith(prefix)) {
-    ctx.addIssue({
-      path: ['aiApiKey'],
-      message: `${label} API Key must start with "${prefix}"`,
-      code: z.ZodIssueCode.custom,
-    });
-  }
-});
-
-type AIForm = z.infer<typeof aiSchema>;
 
 // Secret Input
 
@@ -113,38 +86,83 @@ function KeyRow({ label, icon, masked, onEdit }: {
 
 //   AI Edit Form  
 
-function AIEditForm({ defaultProvider, onSave, onCancel }: {
-  defaultProvider: AIProvider;
-  onSave: (key: string, provider: AIProvider) => Promise<void>;
+function AIEditForm({ existing, onSave, onCancel }: {
+  existing: APIKeys | null;
+  onSave: (key: string | undefined, provider: AIProvider, modelName: string) => Promise<void>;
   onCancel: () => void;
 }) {
-  const { register, handleSubmit, setValue, watch, formState: { errors, isSubmitting } } = useForm<AIForm>({
-    resolver: zodResolver(aiSchema),
-    defaultValues: { aiProvider: defaultProvider },
-  });
-  const aiProvider = watch('aiProvider');
-  const val = watch('aiApiKey');
+  const [aiProvider, setProvider] = useState<AIProvider>(existing?.aiProvider ?? 'openai');
+  const [key, setKey] = useState('');
+  const [models, setModels] = useState<string[] | null>(null);
+  const [model, setModel] = useState(existing?.modelName ?? '');
+  const [custom, setCustom] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [isSubmitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
   const config = providerConfig[aiProvider];
-  useEffect(() => { register('aiApiKey'); }, [register]);
+  const reuse = existing?.aiProvider === aiProvider;
+  const busy = loading || isSubmitting;
+  const entered = key.trim() || undefined;
 
+  const chooseProvider = (provider: AIProvider) => {
+    if (provider === aiProvider) return;
+    setProvider(provider);
+    setKey('');
+    setModels(null);
+    setModel(provider === existing?.aiProvider ? existing.modelName ?? '' : '');
+    setCustom(false);
+    setError('');
+  };
+
+  const discover = async () => {
+    if (!reuse && !entered) return setError('Enter your API key to list models.');
+    setLoading(true);
+    setError('');
+    try {
+      const list = await keyService.models({ aiProvider, aiApiKey: entered });
+      setModels(list);
+      setCustom(list.length === 0 || (!!model && !list.includes(model)));
+    } catch (err) {
+      setError(extractErrorMessage(err, 'Unable to load models. Try a custom ID.'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (busy) return;
+    if (!reuse && !entered) return setError('Enter your API key for this provider.');
+    if (!model.trim()) return setError('Select a text model or enter its ID.');
+    setError('');
+    setSubmitting(true);
+    try {
+      await onSave(entered, aiProvider, model.trim());
+    } catch (err) {
+      setError(extractErrorMessage(err, 'Unable to save configuration.'));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+  const control = 'w-full h-10 rounded-lg border border-border-subtle bg-bg-base px-3 text-sm text-text-primary';
   return (
-    <form onSubmit={handleSubmit(d => onSave(d.aiApiKey, d.aiProvider))}
+    <form onSubmit={submit}
       className="mt-3 p-4 bg-bg-elevated border border-border-subtle rounded-xl space-y-3">
       <div className="flex items-center justify-between">
-        <p className="text-xs font-semibold text-text-primary">Update AI Key</p>
+        <p className="text-xs font-semibold text-text-primary">AI configuration</p>
         <button type="button" onClick={onCancel} className="text-text-muted hover:text-text-primary transition-colors">
           <X className="w-4 h-4" />
         </button>
       </div>
 
-      {/* Provider selector */}
+      <fieldset disabled={busy} className="min-w-0 space-y-3">
       <div className="space-y-1.5">
         <label className="text-xs font-medium text-text-secondary uppercase tracking-wider">Provider</label>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {(['openai', 'gemini', 'claude', 'groq'] as AIProvider[]).map(provider => {
             const c = providerConfig[provider];
             return (
-              <button key={provider} type="button" onClick={() => setValue('aiProvider', provider)}
+              <button key={provider} type="button" onClick={() => chooseProvider(provider)}
                 className={`flex items-center gap-2 p-2.5 rounded-xl border text-left transition-all duration-150 ${
                   aiProvider === provider
                     ? 'border-accent-blue/40 bg-accent-blue/5 text-text-primary'
@@ -159,20 +177,42 @@ function AIEditForm({ defaultProvider, onSave, onCancel }: {
             );
           })}
         </div>
-        <input type="hidden" {...register('aiProvider')} />
       </div>
 
       <SecretInput
-        label="New AI API Key"
-        placeholder={config.placeholder}
+        label={reuse ? 'Replace API key (optional)' : 'API key'}
+        placeholder={reuse ? 'Leave blank to keep the saved key' : config.placeholder}
         hint={config.hint}
-        error={errors.aiApiKey?.message}
-        value={val}
-        onChange={v => setValue('aiApiKey', v)}
+        value={key}
+        onChange={v => { setKey(v); setModels(null); setError(''); }}
         icon={<Key className="w-3 h-3" />}
       />
+      <div className="flex items-center justify-between gap-2">
+        <label htmlFor="model-list" className="text-xs font-medium text-text-secondary">Text generation model</label>
+        <button type="button" onClick={discover} className="text-xs text-accent-blue-bright">
+          {loading ? 'Loading…' : models ? 'Refresh models' : 'Load models'}
+        </button>
+      </div>
+      <select id="model-list" className={control} value={custom ? '__custom' : model}
+        onChange={e => {
+          const next = e.target.value;
+          setCustom(next === '__custom');
+          setModel(next === '__custom' ? '' : next);
+          setError('');
+        }}>
+        <option value="" disabled>Load models or enter a custom ID</option>
+        {!custom && model && !models?.includes(model) && <option value={model}>{model}</option>}
+        {models?.map(id => <option key={id} value={id}>{id}</option>)}
+        <option value="__custom">Custom model ID</option>
+      </select>
+      {models?.length === 0 && <p className="text-xs text-text-muted">No compatible models listed. Enter a text model ID.</p>}
+      {custom && <input aria-label="Custom model ID" className={control} placeholder="Model ID from provider"
+        maxLength={255} value={model} onChange={e => setModel(e.target.value)} />}
+      <p className="text-xs text-text-muted">Saving checks model access without generating content. Some models may not support chat.</p>
+      {error && <p role="alert" className="text-xs text-accent-red">{error}</p>}
+      </fieldset>
       <div className="flex gap-2 pt-1">
-        <Button type="submit" size="sm" isLoading={isSubmitting} className="flex-1">
+        <Button type="submit" size="sm" disabled={busy} isLoading={isSubmitting} className="flex-1">
           {!isSubmitting && <Save className="w-3.5 h-3.5" />}
           {!isSubmitting && 'Save'}
         </Button>
@@ -210,15 +250,11 @@ export function APIKeysPage() {
     fetchKeys().finally(() => setIsLoading(false));
   }, []);
 
-  const handleSaveAI = async (aiApiKey: string, aiProvider: AIProvider) => {
-    try {
-      await keyService.saveKeys({ aiApiKey, aiProvider });
-      await fetchKeys();
-      setEditingKey(null);
-      toast('AI API key updated', 'success');
-    } catch (err) {
-      toast(extractErrorMessage(err, 'Failed to save AI key'), 'error');
-    }
+  const handleSaveAI = async (aiApiKey: string | undefined, aiProvider: AIProvider, modelName: string) => {
+    await keyService.saveKeys({ aiApiKey, aiProvider, modelName });
+    await fetchKeys();
+    setEditingKey(null);
+    toast('AI configuration updated', 'success');
   };
 
   if (isLoading) {
@@ -311,7 +347,7 @@ export function APIKeysPage() {
           </div>
           <div>
             <p className="text-sm font-semibold text-text-primary">AI Provider</p>
-            <p className="text-xs text-text-muted">Used for post generation</p>
+            <p className="text-xs text-text-muted break-all">{existingKeys?.modelName ?? 'Used for post generation'}</p>
           </div>
           {existingKeys?.aiProvider && (
             <span className={`ml-auto text-xs font-semibold px-2 py-0.5 rounded-full ${providerConfig[existingKeys.aiProvider].bg} ${providerConfig[existingKeys.aiProvider].text}`}>
@@ -321,7 +357,7 @@ export function APIKeysPage() {
         </div>
 
         {/* saved */}
-        {existingKeys?.aiApiKey && editingKey !== 'ai' && (
+        {existingKeys?.hasKeys && editingKey !== 'ai' && (
           <KeyRow
             label="AI API Key"
             icon={<Key className="w-3.5 h-3.5 text-text-muted" />}
@@ -331,7 +367,7 @@ export function APIKeysPage() {
         )}
 
         {/* not saved yet */}
-        {!existingKeys?.aiApiKey && editingKey !== 'ai' && (
+        {!existingKeys?.hasKeys && editingKey !== 'ai' && (
           <div className="flex items-center justify-between py-2">
             <p className="text-xs text-text-dim italic">No key saved yet</p>
             <button onClick={() => setEditingKey('ai')}
@@ -344,7 +380,7 @@ export function APIKeysPage() {
         {/* inline edit form */}
         {editingKey === 'ai' && (
           <AIEditForm
-            defaultProvider={existingKeys?.aiProvider ?? 'openai'}
+            existing={existingKeys}
             onSave={handleSaveAI}
             onCancel={() => setEditingKey(null)}
           />

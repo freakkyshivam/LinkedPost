@@ -12,9 +12,8 @@
     "start": "node dist/server.js",
     "debug": "node --import tsx --inspect src/server.ts",
     "db:push": "npx drizzle-kit push",
-    "test": "vitest",
-    "test:ui": "vitest --ui",
-    "test:run": "vitest run"
+    "test": "npm run test:run",
+    "test:run": "npm run build && node --experimental-test-module-mocks --test test/*.test.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.80.0",

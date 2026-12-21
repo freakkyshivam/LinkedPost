@@ -5,14 +5,14 @@ import { eq } from "drizzle-orm";
 import { decrypt } from "../../../shared/utils/encrypt-decrypt-key.js";
 import logger from "../../../shared/logger/logger.js";
 
-export const publishToLinkedIn = async (userId: string, content: string) => {
+export const publishToLinkedIn = async (userId: string, content: string, connection: Pick<typeof db, "select"> = db) => {
   logger.info(
     { module: "automation", service: "publish-linkedin", userId },
     "publish content on linkedin service started",
   );
 
   //   get stored token
-  const [tokenRow] = await db
+  const [tokenRow] = await connection
     .select()
     .from(linkedinTokens)
     .where(eq(linkedinTokens.user_id, userId))
@@ -35,7 +35,7 @@ export const publishToLinkedIn = async (userId: string, content: string) => {
   }
 
   //   get linkedin_id from linkedin_oauth_token table
-  const [oauthRow] = await db
+  const [oauthRow] = await connection
     .select({ linkedin_id: linkedin_oauth_token.google_id })
     .from(linkedin_oauth_token)
     .where(eq(linkedin_oauth_token.user_id, userId))

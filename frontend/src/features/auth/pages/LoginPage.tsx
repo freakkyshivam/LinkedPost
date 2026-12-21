@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { Linkedin, Eye, EyeOff, AlertTriangle, Loader2, Mail, Lock, Sparkles, ArrowLeft } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import { authService } from '../services/auth.service';
@@ -18,7 +18,7 @@ function GoogleIcon({ className }: { className?: string }) {
 }
 
 export function LoginPage() {
-  const { redirectToGoogle, refreshSession } = useAuth();
+  const { isAuthenticated, redirectToGoogle, refreshSession } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
@@ -66,6 +66,8 @@ export function LoginPage() {
       setIsLoading(false);
     }
   };
+
+  if (isAuthenticated) return <Navigate to="/dashboard" replace />;
 
   const displayedError = error || (oauthError ? (oauthErrorMsg[oauthError] ?? 'Authentication error. Please try again.') : '');
 

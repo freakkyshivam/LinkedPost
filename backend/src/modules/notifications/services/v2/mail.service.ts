@@ -245,3 +245,12 @@ const { subject, html, text } = reviewDraftEmailTemplateV2(name, content, genera
      logger.error({emailType : "review-draft-email", module : "notification", service : "email-service-v2", err : error.message}, "review draft email sending error")
   }
 }
+
+export async function sendGenerationFailureEmail(to: string, reason: string) {
+  await transporter.sendMail({
+    from: `"LinkedPost" <${env.SENDER_EMAIL}>`,
+    to,
+    subject: "LinkedPost could not generate your scheduled post",
+    text: `Scheduled content generation failed. ${reason}\n\nReview your provider, key and model in API Keys before the next scheduled run.`,
+  });
+}

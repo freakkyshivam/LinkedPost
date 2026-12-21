@@ -13,7 +13,7 @@ import {
 } from "../../utils/auth.utils.js";
 import { env } from "../../../../config/env.js";
  import { emailQueueV2 } from "../../../../jobs/queues/v2/email.queue.js";
-import { type EmailJobData } from "../../../../jobs/workers/v2/email.worker.js";
+import type { EmailJobData } from "../../../../jobs/workers/v2/email.worker.js";
 import { generateOtp } from "../../utils/generate-otp.js"; 
 import redis from "../../../../config/redis.js";
 import argon2 from 'argon2'
@@ -157,11 +157,11 @@ export const verifyTwoFactorLogin = async (req: Request, res: Response) => {
     });
   }
 
-  const userId = req.session.pendingUserId;
+  const userId = req.session.twoFactorUserId;
 
   if (!userId) {
-    logger.warn({ module: "auth", controller: "two_fa", subController: "verifyTwoFactorLogin", type }, "pendingUserId missing in session");
-    throw new Error("Session expired");
+    logger.warn({ module: "auth", controller: "two_fa", subController: "verifyTwoFactorLogin", type }, "2FA login challenge missing");
+    return res.status(401).json({ success: false, msg: "Login expired. Sign in again." });
   }
   const [user] = await db.select().from(users).where(eq(users.id, userId));
   if (!user) {
@@ -189,16 +189,14 @@ export const verifyTwoFactorLogin = async (req: Request, res: Response) => {
     logger.debug({ module: "auth", controller: "two_fa", subController: "verifyTwoFactorLogin", userId, type }, "starting backup code verification");
     const hash = crypto.createHash("sha256").update(token).digest("hex");
 
-    const [data] = await db
-      .select()
-      .from(backupCodesTable)
+    const [data] = await db.delete(backupCodesTable)
       .where(
         and(
           eq(backupCodesTable.user_id, userId),
           eq(backupCodesTable.codes, hash),
           eq(backupCodesTable.used, false),
         ),
-      );
+      ).returning({ id: backupCodesTable.id });
 
     if (!data) {
       logger.warn({ module: "auth", controller: "two_fa", subController: "verifyTwoFactorLogin", userId, type }, "invalid or already used backup code");
@@ -208,13 +206,6 @@ export const verifyTwoFactorLogin = async (req: Request, res: Response) => {
       });
     }
 
-    await db.delete(backupCodesTable)
-    .where(
-        and(
-            eq(backupCodesTable.user_id, userId),
-            eq(backupCodesTable.codes, hash)
-        )
-    );
     logger.info({ module: "auth", controller: "two_fa", subController: "verifyTwoFactorLogin", userId, type }, "backup code verification complete");
   } else {
     logger.warn({ module: "auth", controller: "two_fa", subController: "verifyTwoFactorLogin", userId, type }, "invalid 2fa verification type");
@@ -228,7 +219,7 @@ export const verifyTwoFactorLogin = async (req: Request, res: Response) => {
 
   if (result?.hasActiveSession) {
     logger.info({ module: "auth", controller: "two_fa", subController: "verifyTwoFactorLogin", userId }, "active session exists during 2fa login");
-     req.session.pendingUserId;
+    await new Promise((resolve) => req.session.save(resolve));
     return res.status(200).json({
       success: false,
       hasActiveSession: true,
@@ -236,7 +227,6 @@ export const verifyTwoFactorLogin = async (req: Request, res: Response) => {
     });
   }
 
-  delete req.session.pendingUserId;
   logger.info({ module: "auth", controller: "two_fa", subController: "verifyTwoFactorLogin", userId, type }, "2fa login verified");
   return res.status(200).json({
     success: true,

@@ -1,3 +1,4 @@
+import { ModelError } from "../../../../integrations/ai/models.js";
 import type { Request, Response } from "express";
 
 import { generatePostContent } from "../../services/post.service.js";
@@ -51,6 +52,7 @@ export const generatePost = async (req: Request, res: Response) => {
       content: data.content,
     });
   } catch (error: unknown) {
+    if (error instanceof ModelError) return res.status(error.status).json({ success: false, msg: error.message });
     const err = error instanceof Error ? error : new Error(String(error));
 
     logger.error(

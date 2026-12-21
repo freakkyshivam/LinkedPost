@@ -1,3 +1,4 @@
+import { ModelError } from "../../../../integrations/ai/models.js";
 import type { Request, Response } from "express";
 import { keys, posts, topics, users } from "../../../../db/index.js";
 import db from "../../../../db/db.js";
@@ -255,13 +256,15 @@ export const generateManualPost = async (req: Request, res: Response) => {
     });
   }
 
-  const content = await generateContent(
-    topicData.topic_name,
-    1,
-    apiKey.ai_key_provider,
-    apiKey.ai_api_key,
-    req.user.id,
-  );
+  let content: string;
+  try {
+    content = await generateContent(
+      topicData.topic_name, 1, apiKey.ai_key_provider, apiKey.ai_api_key, req.user.id, apiKey.model_name,
+    );
+  } catch (error) {
+    if (!(error instanceof ModelError)) throw error;
+    return res.status(error.status).json({ success: false, msg: error.message });
+  }
 
   logger.info({ module: "user", controller: "post_v1", subController: "generateManualPost", userId: req.user.id, topicId }, "manual v1 post content generated");
 

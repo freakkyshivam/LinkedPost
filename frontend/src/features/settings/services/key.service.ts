@@ -1,5 +1,5 @@
 import api from "../../../lib/api";
-import type { APIKeys, CreateAPIKeysPayload, UpdateAPIKeysPayload } from "../../../types";
+import type { APIKeys, CreateAPIKeysPayload } from "../../../types";
  
 
 export const keyService = {
@@ -10,13 +10,12 @@ export const keyService = {
   },
 
  
-  async saveKeys(payload: CreateAPIKeysPayload): Promise<APIKeys> {
- 
-    
-    const response = await api.post("/api/v1/user/keys", payload);
-     
-    return response.data;
+  async models(payload: CreateAPIKeysPayload): Promise<string[]> {
+    const { data } = await api.post("/api/v1/user/keys/models", payload);
+    return data.data.models;
   },
 
-
+  async saveKeys(payload: CreateAPIKeysPayload): Promise<void> {
+    await api.post("/api/v1/user/keys", payload);
+  },
 };
